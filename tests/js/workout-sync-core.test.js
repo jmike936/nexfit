@@ -10,6 +10,19 @@ test('session snapshot is scoped to its owning account',()=>{
  assert.equal(sync.isOwnedSessionSnapshot({...saved,sessionId:null},'athlete-a'),false);
 });
 
+test('session snapshot rejects mismatched session identity and athlete ownership',()=>{
+ const base={userId:'athlete-a',sessionId:'session-1',session:{id:'session-1',athlete_id:'athlete-a'}};
+ assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,session:{...base.session,id:'session-2'}},'athlete-a'),false);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,session:{...base.session,athlete_id:'athlete-b'}},'athlete-a'),false);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,userId:'athlete-b'},'athlete-a'),false);
+});
+
+test('session payload builders reject mismatched snapshot identities',()=>{
+ assert.throws(()=>sync.buildSessionPayload({id:'session-2'},{userId:'athlete-a',sessionId:'session-1'},'athlete-a'),/identidade inconsistente/);
+ assert.throws(()=>sync.buildCompletedActivityPayload({pendingSession:{id:'session-2'},saved:{userId:'athlete-a',sessionId:'session-1'},userId:'athlete-a'}),/identidade inconsistente/);
+});
+
 test('server set logs win conflicts while local-only logs are retained',()=>{
  const server=[{exercise_id:'e1',set_number:1,reps_completed:10,load_kg:40}];
  const local=[
