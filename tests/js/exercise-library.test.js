@@ -88,3 +88,12 @@ test('exercise library renders only populated structured guidance using text nod
 test('exercise library closes the exercise detail before a navigation menu changes page', () => {
   assert.match(library, /document\.querySelectorAll\('\.nav button'\)\.forEach\(button=>button\.addEventListener\('click',closeDetail,\{capture:true\}\)\)/);
 });
+
+
+test('exercise library exposes an explicit accessible clear-search button on mobile', () => {
+  assert.match(index, /id="exerciseLibrarySearchClear"/);
+  assert.match(index, /\.exercise-library-search-clear\.is-visible\\{display:inline-flex\\}/);
+  assert.match(library, /clearSearch\.addEventListener\('click'/);
+  assert.match(library, /search\.value=''/);
+  assert.match(library, /aria-label="Limpar pesquisa"/);
+});
