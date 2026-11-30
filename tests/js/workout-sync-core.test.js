@@ -168,6 +168,20 @@ function completedSnapshot(){
  };
 }
 
+test('sync refuses inconsistent snapshot identity before any database operation',async()=>{
+ for(const mutate of [
+  saved=>{saved.session.id='another-session'},
+  saved=>{saved.session.athlete_id='athlete-b'}
+ ]){
+  const saved=completedSnapshot();mutate(saved);
+  let calls=0;
+  const db=new Proxy({}, {get(){return async()=>{calls++;return {data:null,error:null}}}});
+  const result=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db});
+  assert.deepEqual(result,{ok:false,reason:'invalid_snapshot'});
+  assert.equal(calls,0);
+ }
+});
+
 test('offline completion retry is idempotent and creates one activity',async()=>{
  const saved=completedSnapshot(),db=makeSyncAdapter({failLogOnce:true}),isCurrent=()=>true;
  const first=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent,now:()=> '2026-11-23T10:45:00Z'});
