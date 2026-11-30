@@ -70,7 +70,7 @@ test('completed activity has a deterministic session marker and duration',()=>{
  assert.equal(payload.activity_date,'2026-11-23');
  assert.deepEqual(sync.buildCompletedActivityPayload({
   pendingSession:{id:'s1',started_at:'2026-11-23T10:00:00Z'},
-  saved:{subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'}},
+  saved:{userId:'athlete-a',sessionId:'s1',subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'}},
   userId:'athlete-a',finishedAt:'2026-11-23T10:42:00Z'
  }),payload);
 });
