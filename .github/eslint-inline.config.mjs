@@ -145,6 +145,8 @@ export default [
       'no-case-declarations': 'error',
       'no-empty-pattern': 'error',
       'no-useless-rename': 'error',
+      'no-useless-call': 'error',
+      'no-useless-constructor': 'error',
       'no-extend-native': 'error',
       'no-global-assign': 'error',
       'no-proto': 'error',
