@@ -6,6 +6,8 @@ export default [
       sourceType: 'script',
       globals: {
         window: 'readonly',
+        CSS: 'readonly',
+        createImageBitmap: 'readonly',
         document: 'readonly',
         navigator: 'readonly',
         localStorage: 'readonly',
