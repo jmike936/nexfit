@@ -359,6 +359,7 @@ Evolução planejada da Biblioteca NEXFIT:
     - [ ] Bloqueio operacional: o backup pelo painel do Supabase não está disponível para o usuário; não aplicar hardening em produção até existir cópia recuperável verificada ou estratégia alternativa de recuperação aprovada.
     - [x] Documentado procedimento alternativo com Supabase CLI, proteção externa dos dumps, itens que exigem backup separado (Storage e configurações), e teste de restauração isolado em docs/procedimentos/backup-e-recuperacao-supabase.md. O backup real e o teste de restore continuam pendentes; nenhum dado foi exportado e nenhuma mudança foi feita no Supabase.
 - [ ] Separar o JS da raiz em módulos (`src/`), sem alterar o comportamento.
+  - [x] Inventariar a estrutura atual, contratos globais, dependências do HTML e requisitos do Service Worker; documentar sequência de migração incremental e checklist de regressão em `docs/auditorias/2026-11-30-js-modularization-plan.md`. Auditoria documental; nenhum arquivo de runtime foi movido.
 
 ## Prioridade 7 — Análise de evolução do atleta
 
