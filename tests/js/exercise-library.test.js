@@ -95,5 +95,5 @@ test('exercise library exposes an explicit accessible clear-search button on mob
   assert.match(index, /\.exercise-library-search-clear\.is-visible/);
   assert.match(library, /clearSearch\.addEventListener\('click'/);
   assert.match(library, /search\.value=''/);
-  assert.match(library, /aria-label="Limpar pesquisa"/);
+  assert.match(index, /aria-label="Limpar pesquisa"/);
 });
