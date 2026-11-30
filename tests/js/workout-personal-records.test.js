@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {detectNewRecords}=require('../../workout-personal-records.js');
+const {detectNewRecords}=require('../../src/workouts/workout-personal-records.js');
 const fs=require('node:fs');
 const workout=fs.readFileSync('musculacao.js','utf8');
 const exercise={id:'current',identity_id:'stable-1',name:'Supino reto'};
@@ -37,4 +37,15 @@ test('first completed workout can create personal records without a prior sessio
  assert.match(workout,/if\(sessionIds\.length&&exerciseIds\.length\)/);
  assert.doesNotMatch(workout,/!sessionsQ\.data\?\.length/);
  assert.match(workout,/historicalLogs,historicalExercises:exercisesQ\.data\|\|\[\]/);
+});
+
+const index = fs.readFileSync('index.html', 'utf8');
+const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+
+test('browser entry point loads personal records before the strength app and caches the relocated module', () => {
+ const modulePath = './src/workouts/workout-personal-records.js?v=20261130.030';
+ assert.ok(index.indexOf('src="' + modulePath + '"') < index.indexOf('src="./musculacao.js?v=20261130.030"'));
+ assert.match(serviceWorker, /\.\/src\/workouts\/workout-personal-records\.js\?v=20261130\.030/);
+ assert.doesNotMatch(index, /src="\.\/workout-personal-records\.js/);
+ assert.doesNotMatch(serviceWorker, /\.\/workout-personal-records\.js\?v=/);
 });

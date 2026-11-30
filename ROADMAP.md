@@ -364,7 +364,8 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Segunda migração mecânica: mover `exercise-plateau.js` para `src/evolution/exercise-plateau.js`, mantendo API global/CommonJS e atualizando HTML, teste, ESLint, CI e pré-cache offline. PR #434 integrada e publicada em produção; PWA 1.5.28 / build `20261130.027`, SW v155.
   - [x] Terceira migração mecânica: mover `exercise-evolution-core.js` para `src/evolution/exercise-evolution-core.js`, preservando os helpers globais de evolução/1RM e CommonJS; atualizar HTML, dois testes, ESLint, CI e cache offline. PR #435 integrada e publicada em produção; PWA 1.5.29 / build `20261130.028`, SW v156.
   - [x] Quarta migração: mover a interface `exercise-evolution.js` para `src/evolution/exercise-evolution.js`, preservando script clássico e sua proteção de inicialização; atualizar HTML, dois testes de contrato por leitura de arquivo, ESLint, CI e cache offline. PR #436 integrada à main; publicação em produção ainda pendente de confirmação. PWA 1.5.30 / build `20261130.029`, SW v157.
-  - [x] Auditar os próximos módulos candidatos: mapear `workout-personal-records.js` e `workout-sync-core.js`, consumidores em `musculacao.js`, testes CommonJS e ordem de carregamento; documentar a sequência segura. Auditoria documental concluída; migração executável aguarda confirmação da publicação da PR #436.
+  - [x] Auditar os próximos módulos candidatos: mapear `workout-personal-records.js` e `workout-sync-core.js`, consumidores em `musculacao.js`, testes CommonJS e ordem de carregamento; documentar a sequência segura. Auditoria documental concluída na PR #437.
+  - [x] Quinta migração mecânica: mover `workout-personal-records.js` para `src/workouts/workout-personal-records.js`, preservando a API global `NexfitWorkoutPersonalRecords` e CommonJS; atualizar HTML, teste de contrato, ESLint, CI e pré-cache offline. PR em validação; PWA 1.5.31 / build `20261130.030`, SW v158.
 
 ## Prioridade 7 — Análise de evolução do atleta
 
