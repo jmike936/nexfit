@@ -136,6 +136,9 @@ export default [
       'no-global-assign': 'error',
       'no-proto': 'error',
       'no-prototype-builtins': 'error',
+      'no-extra-label': 'error',
+      'no-labels': 'error',
+      'no-redeclare': ['error', { builtinGlobals: true }],
       'no-unexpected-multiline': 'error',
       'use-isnan': 'error'
     }
