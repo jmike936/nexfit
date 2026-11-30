@@ -1515,8 +1515,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  function assignRestoredSession(value){session=value}
  async function restoreWorkoutState(){
   if(session)return true;const u=userRef(),db=dbRef(),generation=restoreGeneration;if(!u||!db)return false;
-  let saved;try{saved=JSON.parse(localStorage.getItem(sessionStorageKey())||'null')}catch{saved=null}
-  if(!workoutSyncCore.isOwnedSessionSnapshot(saved,u.id))return false;
+  let saved;try{saved=workoutSyncCore.parseOwnedSessionSnapshot(localStorage.getItem(sessionStorageKey()),u.id)}catch{saved=null}
+  if(!saved)return false;
   if(saved.session?.status==='completed'||saved.session?.finished_at){await syncPendingWorkout();return false}
   let remoteSession=null,remoteLogs=null;
   if(navigator.onLine&&!saved.localOnly){
@@ -1590,8 +1590,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(!navigator.onLine||!isSameAccount())return false;
   if(!await syncPendingWorkoutCancellations(syncUserId,syncDb)||!isSameAccount())return false;
   const storageKey=sessionStorageKeyFor(syncUserId);
-  let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{saved=null}
-  if(!saved||saved.userId!==syncUserId||!saved.session)return false;
+  let saved;try{saved=workoutSyncCore.parseOwnedSessionSnapshot(localStorage.getItem(storageKey),syncUserId)}catch{saved=null}
+  if(!saved||!saved.session)return false;
   try{
   const adapter={
    upsertSession:payload=>syncDb.from('training_sessions').upsert(payload,{onConflict:'id',ignoreDuplicates:true}),
