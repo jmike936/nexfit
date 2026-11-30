@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const core=require('../../exercise-evolution-core.js');
+const core=require('../../src/evolution/exercise-evolution-core.js');
 
 test('muscle aliases are grouped into consistent Portuguese labels',()=>{
  assert.equal(core.canonicalMuscle('Peitoral maior'),'Peito');
