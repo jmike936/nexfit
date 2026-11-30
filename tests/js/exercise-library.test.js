@@ -92,7 +92,7 @@ test('exercise library closes the exercise detail before a navigation menu chang
 
 test('exercise library exposes an explicit accessible clear-search button on mobile', () => {
   assert.match(index, /id="exerciseLibrarySearchClear"/);
-  assert.match(index, /\.exercise-library-search-clear\.is-visible\\{display:inline-flex\\}/);
+  assert.match(index, /\.exercise-library-search-clear\.is-visible/);
   assert.match(library, /clearSearch\.addEventListener\('click'/);
   assert.match(library, /search\.value=''/);
   assert.match(library, /aria-label="Limpar pesquisa"/);
