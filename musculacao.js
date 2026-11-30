@@ -1505,12 +1505,15 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(!pending.length)return true;
   for(const item of pending){
    if(userRef()?.id!==syncUserId)return false;
-   const owned=await syncDb.from('training_sessions').select('id').eq('id',item.sessionId).eq('athlete_id',syncUserId).maybeSingle();
-   if(owned.error||!owned.data||userRef()?.id!==syncUserId)return false;
-   const logs=await syncDb.from('training_set_logs').delete().eq('session_id',item.sessionId);
-   if(logs.error||userRef()?.id!==syncUserId)return false;
-   const removed=await syncDb.from('training_sessions').delete().eq('id',item.sessionId).eq('athlete_id',syncUserId);
-   if(removed.error||userRef()?.id!==syncUserId)return false;
+   const cancelled=await workoutSyncCore.cancelOwnedWorkoutSession({
+    sessionId:item.sessionId,userId:syncUserId,isCurrent:()=>userRef()?.id===syncUserId,
+    db:{
+     findOwnedSession:(id,user)=>syncDb.from('training_sessions').select('id').eq('id',id).eq('athlete_id',user).maybeSingle(),
+     deleteSetLogs:id=>syncDb.from('training_set_logs').delete().eq('session_id',id),
+     deleteSession:(id,user)=>syncDb.from('training_sessions').delete().eq('id',id).eq('athlete_id',user)
+    }
+   });
+   if(!cancelled.ok)return false;
    pending=workoutSyncCore.removePendingCancellation(pending,item.sessionId,syncUserId);
    try{localStorage.setItem(key,JSON.stringify(pending))}catch(error){console.warn('Cancelamento concluído, mas não foi possível atualizar a fila local',error);return false}
   }
@@ -1930,18 +1933,23 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    await showWorkoutDialog({title:'Treino cancelado',message:'A sessão foi removida deste aparelho. A exclusão no servidor será concluída quando a conexão voltar.',confirmLabel:'Entendi'});return;
   }
   if(localOnly){if(resetCancelledSession())home();return}
-  const {error:logsError}=await cancelDb.from('training_set_logs').delete().eq('session_id',sessionId);
+  const cancelled=await workoutSyncCore.cancelOwnedWorkoutSession({
+   sessionId,userId:cancelUserId,isCurrent:isSameAccount,
+   db:{
+    findOwnedSession:(id,user)=>cancelDb.from('training_sessions').select('id').eq('id',id).eq('athlete_id',user).maybeSingle(),
+    deleteSetLogs:id=>cancelDb.from('training_set_logs').delete().eq('session_id',id),
+    deleteSession:(id,user)=>cancelDb.from('training_sessions').delete().eq('id',id).eq('athlete_id',user)
+   }
+  });
   if(!isSameAccount()){
-   if(!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
+   if(cancelled.ok)clearPersistedWorkout(cancelUserId);
+   else if(!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
    return;
   }
-  if(logsError){await showWorkoutDialog({title:'Não foi possível cancelar',message:'Não conseguimos apagar as séries registradas: '+logsError.message,confirmLabel:'Entendi',danger:true});return;}
-  const {error:sessionError}=await cancelDb.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',cancelUserId);
-  if(!isSameAccount()){
-   if(!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
-   return;
+  if(!cancelled.ok){
+   const detail=cancelled.error?.message||'Não foi possível confirmar a titularidade ou concluir a exclusão da sessão.';
+   await showWorkoutDialog({title:'Não foi possível cancelar',message:detail,confirmLabel:'Entendi',danger:true});return;
   }
-  if(sessionError){await showWorkoutDialog({title:'Cancelamento incompleto',message:'As séries foram apagadas, mas não foi possível remover a sessão. Tente novamente ou contate o suporte: '+sessionError.message,confirmLabel:'Entendi',danger:true});return;}
   if(!resetCancelledSession())return;
   const homeButton=document.querySelector('.nav button[data-page="home"]');
   if(homeButton){homeButton.click();return}

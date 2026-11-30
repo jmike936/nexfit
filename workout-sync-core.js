@@ -103,6 +103,23 @@
  function removePendingCancellation(pending,sessionId,userId){
   return (Array.isArray(pending)?pending:[]).filter(item=>!(item?.sessionId===sessionId&&(!userId||item?.userId===userId)));
  }
+ async function cancelOwnedWorkoutSession({sessionId,userId,db,isCurrent}={}){
+  if(!isValidCancellationSessionId(sessionId)||typeof userId!=='string'||!userId||!db||typeof db.findOwnedSession!=='function'||typeof db.deleteSetLogs!=='function'||typeof db.deleteSession!=='function'||typeof isCurrent!=='function')return {ok:false,reason:'invalid'};
+  if(!isCurrent())return {ok:false,reason:'account-changed'};
+  let owned;
+  try{owned=await db.findOwnedSession(sessionId,userId)}catch(error){return {ok:false,reason:'lookup-failed',error}}
+  if(!isCurrent())return {ok:false,reason:'account-changed'};
+  if(owned?.error)return {ok:false,reason:'lookup-failed',error:owned.error};
+  if(!owned?.data)return {ok:true,reason:'already-absent'};
+  let logs;
+  try{logs=await db.deleteSetLogs(sessionId)}catch(error){return {ok:false,reason:'logs-delete-failed',error}}
+  if(logs?.error)return {ok:false,reason:'logs-delete-failed',error:logs.error};
+  if(!isCurrent())return {ok:false,reason:'account-changed'};
+  let removed;
+  try{removed=await db.deleteSession(sessionId,userId)}catch(error){return {ok:false,reason:'session-delete-failed',error}}
+  if(removed?.error)return {ok:false,reason:'session-delete-failed',error:removed.error};
+  return {ok:true,reason:'deleted'};
+ }
  function createOnce(operation){
   if(typeof operation!=='function')throw new Error('A transição exige uma operação válida.');
   let called=false;
@@ -175,5 +192,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
+  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,cancelOwnedWorkoutSession,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });
