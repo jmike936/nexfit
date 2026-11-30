@@ -1,6 +1,6 @@
 export default [
   {
-    files: ['tests/js/**/*.js', 'workout-sync-core.js', 'exercise-evolution-core.js', 'exercise-plateau.js', 'evolution-periods.js'],
+    files: ['tests/js/**/*.js', 'workout-sync-core.js', 'exercise-evolution-core.js', 'exercise-plateau.js', 'evolution-periods.js', 'exercise-library.js', 'exercise-evolution.js', 'workout-history.js', 'workout-personal-records.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'commonjs',
