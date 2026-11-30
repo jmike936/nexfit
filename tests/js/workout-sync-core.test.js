@@ -25,6 +25,17 @@ test('session snapshot rejects malformed persisted structures before restoration
   {...base,sessionIndex:1.5},
   {...base,updatedAt:NaN},
   {...base,updatedAt:-1},
+  {...base,sessionSetLogs:[null]},
+  {...base,sessionExerciseRows:[{id:'e1',sets:{}}]},
+  {...base,sessionExerciseRows:[{id:'e1',sets:[null]}]},
+  {...base,skippedSetKeys:[1]},
+  {...base,skippedExerciseIndices:[-1]},
+  {...base,subworkouts:[null]},
+  {...base,sessionLoads:{'e1:1':{load:30}}},
+  {...base,current:[]},
+  {...base,version:'legacy'},
+  {...base,rest:[]},
+  {...base,exerciseTimer:'running'},
   []
  ])assert.equal(sync.isOwnedSessionSnapshot(invalid,'athlete-a'),false);
 });
