@@ -202,7 +202,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Adicionar lint e verificação automática no GitHub Actions a cada PR.
   - [x] Verificar sintaxe de todos os arquivos JavaScript da aplicação e dos testes em cada PR que altera JavaScript (incluído nesta PR).
   - [ ] Adotar lint sem mascarar problemas legados nem introduzir dependências desnecessárias.
-  - [x] Iniciada adoção incremental de ESLint 9.39.1 na suíte `tests/js`, com configuração flat e regras de correção do núcleo do ESLint, sem supressões; execução no GitHub Actions a cada PR que altera JavaScript (PR #314).
+  - [x] Iniciada adoção incremental de ESLint 10.16.0 na suíte `tests/js`, com configuração flat e regras de correção do núcleo do ESLint, sem supressões; execução no GitHub Actions a cada PR que altera JavaScript (PR #314).
   - [ ] Expandir o lint para os scripts da aplicação após declarar os ambientes/globais reais e tratar os avisos existentes sem desabilitar regras.
   - [x] Expandido para os módulos puros e independentes de sincronização, evolução, platô e períodos, além da suíte de testes (PR #316); scripts browser acoplados seguem pendentes.
 - [x] Reescrever o README: apresenta o app e sua arquitetura, configuração/segurança do Supabase, ordem dos SQLs, execução local, testes automatizados e política de publicação.
