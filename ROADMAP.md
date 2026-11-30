@@ -92,7 +92,7 @@ Integração com o roadmap existente:
 - [ ] Validar concorrência entre dois dispositivos com a mesma sessão, quando o fluxo real permitir reproduzir o cenário.
 - [ ] Repetir a matriz em Chrome/Android, Safari/iOS (aba e PWA) e desktop; não extrapolar resultados entre navegadores.
   - Roteiro reproduzível: `docs/testes/roteiro-integracao-sync-offline-browser.md`.
-  - Os testes automatizados atuais usam adaptadores simulados e cobrem falhas temporárias, idempotência e corrida entre coordenadores independentes. Eles não substituem a execução em navegador, PWA instalado ou dispositivos reais.
+  - Os testes automatizados usam adaptadores simulados e cobrem falhas temporárias, idempotência e corrida entre coordenadores independentes. A PR #349 extraiu o uso de Web Locks para `withCrossContextLock`, com modo `exclusive`, chave por atleta e fallback quando a API não existe; testes com duas instâncias e provedor de lock simulado confirmam exclusão mútua e fallback. Isso valida o contrato do helper, mas não substitui a execução da API nativa em navegador, PWA instalado ou dispositivos reais.
   - Ambiente obrigatório: homologação com contas descartáveis e dados isolados. Não executar estes cenários em produção nem alterar o Supabase de produção para viabilizá-los.
   - Manter todos os itens acima pendentes até anexar evidências reais por navegador/dispositivo.
 
