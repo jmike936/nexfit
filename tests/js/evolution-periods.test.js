@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {splitPeriods,sessionBest,summarize}=require('../../evolution-periods.js');
+const {splitPeriods,sessionBest,summarize}=require('../../src/evolution/evolution-periods.js');
 
 test('splits selected period from the immediately preceding equal period',()=>{
  const now=new Date('2026-11-24T12:00:00');
