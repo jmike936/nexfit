@@ -93,7 +93,7 @@ test('cross-context sync lock serializes independent coordinators when Web Locks
  };
  const tabA=sync.createSyncCoordinator(),tabB=sync.createSyncCoordinator();
  const run=(coordinator,label)=>coordinator.run('athlete-a',()=>sync.withCrossContextLock(locks,'nexfit-workout-sync:athlete-a',async()=>{
-  await new Promise(resolve=>setImmediate(resolve));
+  await new Promise(resolve=>{setImmediate(resolve)});
   return label;
  }));
  const results=await Promise.all([run(tabA,'tab-a'),run(tabB,'tab-b')]);
