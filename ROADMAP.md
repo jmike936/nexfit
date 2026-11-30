@@ -15,6 +15,33 @@ Atualizado em 30/11/2026.
 
   - [x] Validar visualmente no dispositivo do usuário após publicação: responsividade e ausência de corte horizontal confirmadas em 30/11/2026. Validação em iOS/Safari e Android adicionais permanece pendente.
 
+
+## Ideias de engajamento e progresso — sem prioridade definida
+
+Backlog de produto para evoluir gradualmente, sem ordem ou compromisso de execução. As ideias devem respeitar os princípios de registro em poucos toques, social opcional e leve, e celebração do progresso individual — não apenas do desempenho absoluto.
+
+- [ ] **Feed de treinos entre amigos + reações:** após a conclusão e sincronização de um treino, permitir que ele apareça no feed de pessoas que o atleta segue, com reações de um toque e comentários curtos. Participação social opcional, com controles de visibilidade e sem pressionar quem prefere treinar em privado.
+- [ ] **Resumo de treino compartilhável:** gerar um card visual ao fim da sessão com duração, volume total, exercícios e recordes, pronto para compartilhar em redes sociais e WhatsApp. Não expor dados privados sem ação explícita do atleta.
+- [x] **Recordes pessoais automáticos:** detectar e celebrar recordes de carga, repetições, 1RM estimado e duração, com histórico e destaque na conclusão/evolução. Implementação existente registrada na Prioridade 7; avaliar futuramente expansão para recordes de volume por exercício, sem duplicar a funcionalidade já entregue.
+- [ ] **Metas e sequências semanais:** permitir metas como quantidade de treinos por semana e acompanhar semanas cumpridas com anel ou barra de progresso. Priorizar sequência semanal, sem penalizar dias de descanso. Complementa as metas/conquistas leves já listadas na Prioridade 10.
+- [ ] **Gráfico de evolução por exercício:** apresentar linha do tempo de carga, volume e/ou 1RM estimado com leitura simples para responder “estou evoluindo?”. Evoluir a experiência já existente de gráficos por sessão e comparação de períodos, conforme Prioridade 7.
+- [ ] **Desafios mensais individuais e em grupo:** desafios como maior volume no mês, 20 treinos em 30 dias ou 100 séries de costas, com selos de conclusão e participação voluntária.
+- [ ] **Grupos e comunidades:** espaços por academia, turma ou equipe, com feed e atividades próprias; considerar também o uso por academias e personal trainers. Depende de desenho de permissões, privacidade e moderação.
+- [ ] **Ranking por exercício:** comparação voluntária entre amigos em exercícios específicos, com categorias por faixa de peso ou nível para reduzir comparações injustas. Não transformar ranking em requisito de participação.
+- [ ] **Resumo semanal, mensal e anual:** retrospectivas com treinos realizados, volume total, grupos musculares trabalhados e recordes; avaliar retrospectiva anual compartilhável. O resumo semanal básico já existe parcialmente; complementar com análises e períodos adicionais sem duplicar o que está implementado.
+- [ ] **Mapa de calor muscular:** visualização da distribuição do estímulo muscular na semana, aproveitando os grupos principais/secundários da taxonomia do catálogo. Deixar clara a natureza aproximada da estimativa e evitar apresentar séries como medida clínica de estímulo.
+- [ ] **Integrações com wearables e plataformas de saúde (futuro distante):** avaliar Apple Health, Google Health Connect, Garmin, Apple Watch e Wear OS para dados como frequência cardíaca, calorias e duração. Deixar explicitamente para uma etapa bem posterior; antes de qualquer integração, definir escopo, consentimento, minimização de dados, permissões, segurança, sincronização e compatibilidade.
+- [ ] **Compartilhamento de fichas:** exportar uma ficha e permitir que outro usuário a importe e salve, preservando autoria, identificação dos exercícios e validação de compatibilidade.
+- [x] **Diário e percepção de esforço (RPE/RIR):** registro opcional de percepção de esforço já disponível por série, com suporte offline, sincronização e histórico (Prioridade 7). Como evolução futura, avaliar observações rápidas por treino e percepção geral de como o atleta se sentiu.
+- [ ] **Plano premium:** avaliar futuramente recursos pagos como análises avançadas, comparação entre períodos, metas personalizadas, filtros de histórico e relatórios de volume por grupo muscular. Não iniciar cobrança ou bloqueio de recursos sem definir proposta de valor, transparência e regras de acesso.
+- [ ] **Privacidade granular:** permitir definir quem pode ver cada treino (público, amigos ou somente o próprio atleta) e ocultar dados sensíveis, como peso corporal. Deve anteceder ou acompanhar qualquer feed, comunidade, desafio ou ranking.
+
+Princípios para orientar a implementação gradual:
+- **Registro em poucos toques:** favorecer repetição do último treino e sugestões de carga baseadas na sessão anterior, sem criar etapas obrigatórias.
+- **Social opcional e leve:** feed, grupos e rankings somente para quem escolher participar, com controles claros de privacidade.
+- **Celebrar o progresso:** valorizar consistência e evolução individual, não apenas cargas absolutas ou comparação entre pessoas.
+- **Integrações por último:** wearables e plataformas externas ficam no horizonte distante e não bloqueiam a evolução das funcionalidades internas.
+
 ## Publicação e cota da Vercel
 
 - [x] Configurar Ignore Build Step na Vercel para pular deploy quando a alteração for somente Markdown, Supabase, testes ou workflows do GitHub Actions.
