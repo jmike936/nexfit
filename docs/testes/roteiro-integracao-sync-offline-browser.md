@@ -1,0 +1,86 @@
+# Roteiro de integração manual — sincronização offline
+
+Este roteiro valida o comportamento real do NEXFIT no navegador. Os testes devem ser executados em ambiente de homologação com duas contas de teste controladas, nunca com dados reais de atletas.
+
+## Pré-requisitos
+
+- Build de homologação identificada (commit/build e navegador).
+- Duas contas de teste independentes, A e B, com acesso somente aos próprios dados.
+- Um treino descartável por conta, com pelo menos dois exercícios e duas séries registradas.
+- DevTools aberto nas abas **Application/Storage**, **Network** e **Console**.
+- Sincronização automática habilitada e relógio do dispositivo correto.
+- Não executar migrations nem alterar políticas do Supabase para este roteiro.
+
+Registrar antes de começar: data/hora, commit/build, navegador e versão, sistema operacional, tipo de instalação (aba ou PWA), conta de teste (A/B) e resultado observado. Não registrar tokens, cookies, chaves ou dados pessoais.
+
+## Casos de teste
+
+### 1. Persistência offline e retomada
+
+1. Entrar com a conta A e iniciar um treino descartável.
+2. Registrar séries, cargas, repetições e uma observação.
+3. No DevTools, colocar a rede em **Offline** antes de concluir a sessão.
+4. Concluir o treino e confirmar que a interface informa estado pendente/offline sem declarar sincronização concluída.
+5. Fechar completamente a aba/PWA e abrir novamente ainda offline.
+6. Confirmar que a sessão pendente, exercícios, séries e valores continuam presentes.
+7. Restaurar a rede e aguardar a sincronização.
+8. Confirmar no histórico que há uma única atividade, uma única sessão e cada série aparece uma única vez.
+
+**Aprovação:** dados locais sobrevivem ao reinício; a interface não perde nem duplica registros; a sessão é sincronizada após a reconexão.
+
+### 2. Interrupção durante sincronização
+
+1. Com a conta A online, concluir outro treino descartável.
+2. Usar throttling/offline no Network para interromper a conexão durante o envio (repetir em pontos diferentes do fluxo quando possível).
+3. Restaurar a rede e aguardar a retomada automática ou acionar a ação de retry prevista na interface.
+4. Conferir sessão, séries e atividade no histórico.
+
+**Aprovação:** operações parcialmente concluídas podem ser repetidas sem duplicar sessão, séries ou atividade; falhas são sinalizadas e recuperáveis.
+
+### 3. Duas abas da mesma conta
+
+1. Abrir duas abas do NEXFIT autenticadas na conta A.
+2. Preparar a mesma sessão pendente nas duas abas (não criar dois treinos diferentes).
+3. Disparar a sincronização quase simultaneamente nas duas.
+4. Aguardar ambas terminarem e atualizar o histórico.
+
+**Aprovação:** existe somente um registro de sessão/atividade e cada série tem uma única identidade. Registrar se Web Locks está disponível e se a proteção entre abas foi observada; não inferir isso apenas pelo resultado final.
+
+### 4. Isolamento na troca de conta
+
+1. Com a conta A, criar uma sessão pendente e manter o dispositivo offline.
+2. Sem sincronizar a sessão A, encerrar a sessão autenticada.
+3. Entrar com a conta B no mesmo navegador.
+4. Confirmar que a sessão A não é exibida nem enviada como se pertencesse à conta B.
+5. Voltar à conta A e verificar que a sessão continua associada à conta correta e pode ser retomada.
+
+**Aprovação:** nenhum dado de A é gravado sob B; a troca de conta interrompe operações incompatíveis; o dado pendente permanece isolado ao proprietário.
+
+### 5. Concorrência entre dispositivos
+
+1. Preparar uma sessão pendente da conta A no dispositivo 1.
+2. Abrir a mesma conta A no dispositivo 2.
+3. Se a sessão pendente for disponibilizada aos dois dispositivos pelo fluxo real, tentar sincronizar em paralelo.
+4. Conferir o resultado no histórico e no banco de homologação por consultas somente leitura.
+
+**Aprovação:** não há duplicidade ou perda de séries. Se não for possível reproduzir a mesma sessão nos dois dispositivos pelo fluxo suportado, registrar como não executável — não fabricar o cenário.
+
+## Matriz de navegadores
+
+Executar, quando disponíveis:
+
+- Android: Chrome instalado como PWA e Chrome em aba.
+- iOS: Safari em aba e PWA adicionada à Tela de Início.
+- Desktop: Chrome/Edge em duas abas para o caso de concorrência.
+
+Não considerar um navegador validado por extrapolação de outro. Registrar separadamente versões e resultados.
+
+## Evidências e classificação
+
+Para cada caso, registrar **Aprovado**, **Falhou** ou **Não executado**, com passos, resultado esperado/observado e evidência sem dados sensíveis. Uma execução em adaptador simulado ou Node.js não conta como teste real de navegador.
+
+Não marcar os casos como concluídos no roadmap até haver evidência real. Problemas encontrados devem virar correção isolada e novo ciclo de teste. A validação de concorrência entre dispositivos depende de duas sessões reais e de dados de homologação.
+
+## Limpeza
+
+Após registrar os resultados, remover somente os treinos e contas descartáveis criados para o teste, usando os meios administrativos autorizados do ambiente de homologação. Não executar exclusões amplas nem limpeza em produção.
