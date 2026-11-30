@@ -729,7 +729,7 @@ function renderProfileGoals(){
  host.querySelectorAll('[data-goal-delete]').forEach(button=>{button.onclick=()=>deleteFitnessGoal(button.dataset.goalDelete)});
  host.querySelectorAll('[data-goal-edit]').forEach(button=>{button.onclick=()=>editFitnessGoal(button.dataset.goalEdit)});
 
- completedHost.querySelectorAll('[data-goal-delete]').forEach(button=>button.onclick=()=>deleteFitnessGoal(button.dataset.goalDelete));
+ completedHost.querySelectorAll('[data-goal-delete]').forEach(button=>{button.onclick=()=>deleteFitnessGoal(button.dataset.goalDelete)});
 }
 async function syncFitnessGoalAchievements(){
  const goals=getFitnessGoals().map(goal=>({...goal})),notifications=getFitnessNotifications();
