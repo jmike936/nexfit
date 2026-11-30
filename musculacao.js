@@ -1720,9 +1720,10 @@ function renderSessionStep(){
   const loadValue=sessionLoads[loadKey],loggedSets=sessionSetLogs.length,allSets=sessionPlan.length;
   let guidanceExercise=e;
   try{
-   const cacheUserId=userRef()?.id,raw=cacheUserId?localStorage.getItem('nexfit-exercise-library:v1:'+cacheUserId):null;
+   const cacheUserId=userRef()?.id,raw=cacheUserId?localStorage.getItem('nexfit-exercise-library:v2:'+cacheUserId):null;
    const libraryItems=raw?JSON.parse(raw).items:[];
-   const canonical=Array.isArray(libraryItems)?libraryItems.find(entry=>String(entry.id)===String(e.catalog_exercise_id)):null;
+   const normalizeLookupName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ');
+   const canonical=Array.isArray(libraryItems)?(libraryItems.find(entry=>String(entry.id)===String(e.catalog_exercise_id))||libraryItems.find(entry=>normalizeLookupName(entry.name)===normalizeLookupName(e.name))):null;
    if(canonical)guidanceExercise={...e,media_url:canonical.demonstration_image_url||e.media_url,media_end_url:canonical.demonstration_end_image_url||e.media_end_url,execution_instructions:canonical.execution_instructions||e.execution_instructions,primary_muscles:canonical.primary_muscles||e.primary_muscles,secondary_muscles:canonical.secondary_muscles||e.secondary_muscles};
   }catch(_){}
   const media=guidanceExercise.media_url?'<div class="execution-media-pair"><figure><img class="execution-media" data-guidance-src="'+esc(guidanceExercise.media_url)+'" alt="Posição inicial de '+esc(normalizeHumanText(guidanceExercise.name))+'"><figcaption>Posição inicial</figcaption></figure>'+(guidanceExercise.media_end_url&&guidanceExercise.media_end_url!==guidanceExercise.media_url?'<figure><img class="execution-media" data-guidance-src="'+esc(guidanceExercise.media_end_url)+'" alt="Posição final de '+esc(normalizeHumanText(guidanceExercise.name))+'"><figcaption>Posição final</figcaption></figure>':'')+'</div>':'';
