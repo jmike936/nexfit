@@ -111,10 +111,12 @@ Integração com o roadmap existente:
 - [x] Extrair o Ignore Build Step para `scripts/vercel-ignore-build.sh`, com diagnóstico explícito para SHA anterior ausente, commit anterior indisponível, mudanças executáveis e erro de comparação; preservar fallback seguro (PR #333).
   - [x] Adicionar testes shell para as decisões de skip/build e executá-los no GitHub Actions (PR #333, CI aprovado).
   - [x] Atualizar a configuração do projeto Vercel para executar `bash scripts/vercel-ignore-build.sh`.
-  - [ ] Validar o novo comando em um merge somente documental: deve ignorar quando o SHA anterior estiver disponível e não houver mudanças executáveis; se faltar SHA/commit ou houver erro, deve construir e registrar o motivo.
+  - [x] Validar o novo comando em merge somente documental: commit `01ea813` executou `bash scripts/vercel-ignore-build.sh`, registrou `No deployable application changes detected` e a Vercel cancelou o deployment com `Ignored Build Step` (exit code 0); nenhum build de produção foi consumido.
   - Primeiro uso do script: o deploy `e7e2246` ocorreu antes de a configuração nova ser ativada e usou o comando antigo. Depois, `a84e1b4` e `5732b63` executaram o script novo e construíram porque o único caminho executável detectado foi `scripts/vercel-ignore-build.sh` (adição/ajuste do próprio script). Ambos ficaram `READY`; nenhum alterou o app/PWA ou o Supabase.
   - [x] Corrigida a exclusão de Markdown na raiz com `:(exclude)*.md`; teste de integração usa repositório Git temporário real e confirma que Markdown raiz/subpastas, Supabase, testes e workflows não contam como mudança executável (PR #338).
-  - O deploy `2761445` acionou build somente pela alteração de `scripts/vercel-ignore-build.sh`, que era esperada; terminou `READY`. O próximo merge documental isolado após essa atualização é o teste efetivo do skip.
+  - O deploy `2761445` acionou build somente pela alteração de `scripts/vercel-ignore-build.sh`, que era esperada; terminou `READY`.
+  - Testes com repositório Git temporário confirmam exclusão de Markdown raiz/subpastas, Supabase, testes e workflows; alteração em `index.html`, SHA/commit ausente ou erro de comparação retorna build (exit code 1).
+  - [ ] Confirmar em uma alteração real do app que a Vercel continua publicando normalmente após a nova configuração; a matriz local/CI confirma exit code 1, mas não substitui um deploy funcional real.
   - O fallback continua seguro: SHA/commit ausente, erro de comparação ou mudança executável seguem para build; logs informam SHA anterior e caminhos que acionaram build.
 
 ## Infraestrutura PWA e atualizações
