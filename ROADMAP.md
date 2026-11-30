@@ -108,6 +108,10 @@ Integração com o roadmap existente:
 - [x] Documentar política de publicação: agrupar alterações, não forçar/repetir deploys, reservar produção para merges revisados e confirmar estado READY antes de declarar publicado.
 - [ ] Confirmar no painel Vercel que a opção de Preview desativado permanece ativa e validar que pushes em branches/PRs não criam deploys.
   - Em 27/11/2026, `previewDeploymentsDisabled=true` foi enviado à API de atualização do projeto. A leitura resumida do projeto não expõe esse campo; validar o efeito no próximo push de branch/PR.
+- [ ] Investigar por que o Ignore Build Step não ignorou o deploy de produção do commit `e57ba11` (PR #324, 30/11/2026), apesar de a alteração conter somente Markdown/documentação.
+  - Os logs mostram que o comando configurado foi executado, mas o processo seguiu para `vercel build`; a regra começa verificando a existência de `VERCEL_GIT_PREVIOUS_SHA` no clone e retorna código diferente de zero quando não consegue validar esse commit, acionando o fallback seguro de build.
+  - O deploy terminou `READY` e atualizou os aliases de produção. Não houve alteração funcional no app, PWA, versão ou Supabase.
+  - Não alterar a regra para ignorar quando o SHA anterior estiver ausente: primeiro identificar por que a referência/objeto não estava disponível. O fallback atual evita pular publicação de mudanças reais por engano.
 
 ## Infraestrutura PWA e atualizações
 
