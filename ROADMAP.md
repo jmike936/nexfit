@@ -301,7 +301,8 @@ Evolução planejada da Biblioteca NEXFIT:
   - [ ] Expandir o lint para todos os scripts da aplicação após declarar os ambientes/globais reais e tratar os avisos existentes sem desabilitar regras.
   - [x] Expandido para os módulos puros e independentes de sincronização, evolução, platô e períodos, além da suíte de testes (PR #316).
   - [x] Incluídos `exercise-evolution.js` e `workout-personal-records.js` no ESLint; removidos cinco valores/estados sem uso da Evolução sem alterar o comportamento (PR #326, CI aprovado).
-  - [ ] `exercise-library.js` e `workout-history.js` ainda apresentam variáveis sem uso e alertas `require-atomic-updates` em atribuições DOM após `await`; investigar/corrigir antes de incluí-los, sem suprimir regras.
+  - [x] Incluído `exercise-library.js` após remover parâmetros `catch` sem uso e trocar atribuições DOM após `await` por atualizações de atributos (PR #328; CI aprovado).
+  - [x] Incluído `workout-history.js` após remover estado sem consumo, substituir o handler de salvar por listener com ciclo de vida isolado e usar atributos para estado disabled (PR #329; CI aprovado).
   - [ ] `musculacao.js`, `sw.js` e scripts inline de `index.html` continuam fora do lint; mapear contexto browser/service worker e globais antes da inclusão.
 - [x] Reescrever o README: apresenta o app e sua arquitetura, configuração/segurança do Supabase, ordem dos SQLs, execução local, testes automatizados e política de publicação.
 - [ ] Concluir auditoria RLS ponta a ponta: validar policies extras/permissivas, chamadas PostgREST, Storage/Auth e chave pública no front-end.
