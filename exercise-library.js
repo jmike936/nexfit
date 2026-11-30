@@ -23,10 +23,10 @@ function formatExerciseName(value){
  }).join('');
 }
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeVideoUrl=value=>{try{const raw=String(value||'').trim();if(!raw)return '';const url=new URL(raw,window.location.origin);const media=/\\.(?:mp4|webm)$/i.test(url.pathname);if(!media)return '';if(url.protocol==='https:')return url.href;if(url.origin===window.location.origin&&url.pathname.startsWith('/exercise-videos/')&&!url.pathname.split('/').includes('..'))return url.href;return ''}catch(_){return ''}};
+const safeVideoUrl=value=>{try{const raw=String(value||'').trim();if(!raw)return '';const url=new URL(raw,window.location.origin);const media=/\\.(?:mp4|webm)$/i.test(url.pathname);if(!media)return '';if(url.protocol==='https:')return url.href;if(url.origin===window.location.origin&&url.pathname.startsWith('/exercise-videos/')&&!url.pathname.split('/').includes('..'))return url.href;return ''}catch{return ''}};
 const safeImageUrl=value=>{try{const raw=String(value||'').trim();if(!raw)return '';const url=new URL(raw,window.location.origin);if(url.protocol==='https:')return url.href;if(url.origin===window.location.origin&&(url.pathname.startsWith('/assets/exercises/')||url.pathname.startsWith('/exercise-images/'))&&!url.pathname.split('/').includes('..'))return url.href;return ''}catch(_){return ''}};
 function cacheKey(){return CACHE_KEY_PREFIX+activeUserId}
-function readCache(){try{const raw=localStorage.getItem(cacheKey());if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed.items)?parsed.items:null}catch(_){return null}}
+function readCache(){try{const raw=localStorage.getItem(cacheKey());if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed.items)?parsed.items:null}catch{return null}}
 function writeCache(data){try{localStorage.setItem(cacheKey(),JSON.stringify({savedAt:new Date().toISOString(),items:data}))}catch(error){console.warn('[NEXFIT] Biblioteca: cache local indisponível',error)}}
 function taxonomyNames(item,key){return (Array.isArray(item[key])?item[key]:[]).map(value=>typeof value==='string'?value:value?.name).filter(Boolean)}
 function equipmentSummary(item){
@@ -86,15 +86,15 @@ async function loadImage(url,img){
  try{
   if('caches' in window){
    const cache=await caches.open(IMAGE_CACHE),cached=await cache.match(safe);
-   if(cached){const blob=await cached.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.src=objectUrl;return}
+   if(cached){const blob=await cached.blob(),objectUrl=URL.createObjectURL(blob);if(!img.isConnected){URL.revokeObjectURL(objectUrl);return}objectUrls.push(objectUrl);img.setAttribute('src',objectUrl);return}
   }
-  if(!navigator.onLine){img.hidden=true;return}
+  if(!navigator.onLine){img.setAttribute('hidden','');return}
   const response=await fetch(safe,{mode:'cors'});
   if(!response.ok)throw Error('Imagem indisponível');
   const copy=response.clone();
-  if('caches' in window){try{const cache=await caches.open(IMAGE_CACHE);await cache.put(safe,copy)}catch(_){}}
-  const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.src=objectUrl;
- }catch(error){img.src=safe;img.hidden=false}
+  if('caches' in window){try{const cache=await caches.open(IMAGE_CACHE);await cache.put(safe,copy)}catch{}}
+  const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);if(!img.isConnected){URL.revokeObjectURL(objectUrl);return}objectUrls.push(objectUrl);img.setAttribute('src',objectUrl);
+ }catch{if(img.isConnected){img.setAttribute('src',safe);img.removeAttribute('hidden')}}
 }
 function closeDetail(){
  const modal=$('exerciseLibraryModal');if(modal)modal.hidden=true;
