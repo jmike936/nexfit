@@ -10,6 +10,25 @@ test('session snapshot is scoped to its owning account',()=>{
  assert.equal(sync.isOwnedSessionSnapshot({...saved,sessionId:null},'athlete-a'),false);
 });
 
+test('session snapshot rejects malformed persisted structures before restoration',()=>{
+ const base={userId:'athlete-a',sessionId:'session-1',session:{id:'session-1',athlete_id:'athlete-a'},sessionSetLogs:[],sessionExerciseRows:[],sessionLoads:{},sessionIndex:0,updatedAt:1763892000000};
+ assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
+ for(const invalid of [
+  {...base,session:[]},
+  {...base,sessionSetLogs:{}},
+  {...base,sessionExerciseRows:'invalid'},
+  {...base,skippedSetKeys:{}},
+  {...base,skippedExerciseIndices:'0'},
+  {...base,subworkouts:{}},
+  {...base,sessionLoads:[]},
+  {...base,sessionIndex:-1},
+  {...base,sessionIndex:1.5},
+  {...base,updatedAt:NaN},
+  {...base,updatedAt:-1},
+  []
+ ])assert.equal(sync.isOwnedSessionSnapshot(invalid,'athlete-a'),false);
+});
+
 test('session snapshot rejects mismatched session identity and athlete ownership',()=>{
  const base={userId:'athlete-a',sessionId:'session-1',session:{id:'session-1',athlete_id:'athlete-a'}};
  assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
