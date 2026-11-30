@@ -11,6 +11,8 @@ on:
       - 'tests/js/**'
       - 'supabase/migrations/**'
       - '.github/workflows/validate-js.yml'
+      - '.github/eslint-inline.config.mjs'
+      - 'eslint.config.mjs'
 jobs:
   syntax:
     runs-on: ubuntu-latest
