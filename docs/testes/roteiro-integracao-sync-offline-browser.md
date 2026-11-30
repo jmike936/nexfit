@@ -46,6 +46,36 @@ Registrar antes de começar: data/hora, commit/build, navegador e versão, siste
 
 **Aprovação:** existe somente um registro de sessão/atividade e cada série tem uma única identidade. Registrar se Web Locks está disponível e se a proteção entre abas foi observada; não inferir isso apenas pelo resultado final.
 
+#### Diagnóstico isolado da API Web Locks (duas abas)
+
+Antes do caso 3, é possível verificar a API nativa sem alterar dados de treino:
+
+1. Abra duas abas do mesmo navegador e mesma origem NEXFIT.
+2. Em cada aba, abra o Console.
+3. Execute o código abaixo na primeira aba e, logo em seguida, na segunda, mudando apenas o rótulo.
+
+```js
+async function nexfitWebLockProbe(label) {
+  if (!navigator.locks?.request) {
+    console.warn('Web Locks indisponível neste navegador/contexto');
+    return;
+  }
+  const startedAt = Date.now();
+  await navigator.locks.request('nexfit-web-lock-probe:manual', { mode: 'exclusive' }, async () => {
+    console.log(label, 'entrou no lock', new Date().toISOString());
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    console.log(label, 'liberando lock após', Date.now() - startedAt, 'ms');
+  });
+  console.log(label, 'concluído');
+}
+
+nexfitWebLockProbe('aba-1'); // na segunda aba, usar 'aba-2'
+```
+
+**Resultado esperado:** a segunda aba só registra “entrou no lock” depois que a primeira registrar “liberando lock”. Se ambas entrarem simultaneamente, registrar falha e navegador/contexto. O teste usa uma chave isolada `nexfit-web-lock-probe:manual`; não interfere na fila real de sincronização nem grava dados.
+
+**Limite:** esse diagnóstico confirma o comportamento nativo de Web Locks entre abas nessa origem. Não comprova, sozinho, a persistência offline, a retomada do treino ou a sincronização com o servidor; o caso 3 continua obrigatório.
+
 ### 4. Isolamento na troca de conta
 
 1. Com a conta A, criar uma sessão pendente e manter o dispositivo offline.
