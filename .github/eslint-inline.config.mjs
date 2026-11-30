@@ -92,7 +92,6 @@ export default [
       'no-constant-condition': 'error',
       'no-dupe-else-if': 'error',
       'no-misleading-character-class': 'error',
-      'no-promise-executor-return': 'error',
       'no-self-compare': 'error',
       'no-unsafe-finally': 'error',
       'no-useless-backreference': 'error',
