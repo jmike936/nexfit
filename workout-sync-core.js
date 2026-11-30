@@ -19,10 +19,13 @@
   return [...merged.values()];
  }
  function isOwnedSessionSnapshot(saved,userId){
-  return !!saved&&!!userId&&saved.userId===userId&&!!saved.sessionId;
+  if(!saved||!userId||saved.userId!==userId||!saved.sessionId)return false;
+  if(saved.session&&saved.session.id!==saved.sessionId)return false;
+  if(saved.session?.athlete_id&&saved.session.athlete_id!==userId)return false;
+  return true;
  }
  function buildSessionPayload(session,saved,userId){
-  if(!session?.id||!saved||!userId)throw new Error('Dados insuficientes para sincronizar a sessão.');
+  if(!session?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==session.id||(session.athlete_id&&session.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para sincronizar a sessão.');
   return {
    id:session.id,athlete_id:userId,program_id:saved.programId,
    version_id:saved.versionId,subworkout_id:saved.subworkoutId,
@@ -40,7 +43,7 @@
   }));
  }
  function buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt}){
-  if(!pendingSession?.id||!saved||!userId)throw new Error('Dados insuficientes para criar a atividade.');
+  if(!pendingSession?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==pendingSession.id||(pendingSession.athlete_id&&pendingSession.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para criar a atividade.');
   const completedAt=finishedAt||pendingSession.finished_at||new Date().toISOString();
   const started=new Date(pendingSession.started_at||Date.now()),finished=new Date(completedAt);
   const minutes=Math.max(1,Math.round((finished.getTime()-started.getTime())/60000));
