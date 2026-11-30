@@ -116,6 +116,14 @@ export default [
       'no-irregular-whitespace': 'error',
       'no-new-native-nonconstructor': 'error',
       'no-setter-return': 'error',
+      'no-debugger': 'error',
+      'no-eval': 'error',
+      'no-new-func': 'error',
+      'no-new-wrappers': 'error',
+      'no-octal': 'error',
+      'no-script-url': 'error',
+      'no-useless-catch': 'error',
+      'no-useless-return': 'error',
       'no-unexpected-multiline': 'error',
       'use-isnan': 'error'
     }
