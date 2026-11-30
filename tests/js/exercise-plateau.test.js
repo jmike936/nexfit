@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {analyze}=require('../../exercise-plateau.js');
-function series(values,days=7,metric='load'){
+function series(values,days=7){
  return values.map((value,index)=>({sessionId:'s'+index,date:new Date(Date.UTC(2026,0,1+index*days)).toISOString(),timestamp:new Date(Date.UTC(2026,0,1+index*days)).toISOString(),value}));
 }
 test('does not classify fewer than five sessions or a short observation window',()=>{

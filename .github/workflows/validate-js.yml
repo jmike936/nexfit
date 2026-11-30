@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Lint Node.js test suite with ESLint
+        run: npx --yes eslint@9.39.1 --config eslint.config.mjs tests/js
       - name: Check syntax of every JavaScript source and test file
         shell: bash
         run: |
