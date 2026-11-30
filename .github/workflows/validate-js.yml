@@ -54,6 +54,7 @@ jobs:
           node --test tests/js/workout-sync-core.test.js
           node --test tests/js/release-version.test.js
           node --test tests/js/inline-global-consumer-contract.test.js
+          node --test tests/js/profile-identity-guards.test.js
           node --check workout-history.js
           node --test tests/js/workout-history.test.js
           node --test tests/js/legacy-identity-preview.test.js
