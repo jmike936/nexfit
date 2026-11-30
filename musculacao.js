@@ -1942,7 +1942,8 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    }
   });
   if(!isSameAccount()){
-   if(!cancelled.ok&&!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
+   if(cancelled.ok)clearPersistedWorkout(cancelUserId);
+   else if(!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
    return;
   }
   if(!cancelled.ok){
