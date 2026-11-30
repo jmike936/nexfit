@@ -172,6 +172,36 @@ test('cross-context sync lock serializes independent coordinators when Web Locks
  assert.equal(state.maxActive,1);
 });
 
+test('cancellation queue read-modify-write is serialized across independent tabs',async()=>{
+ const state={tail:Promise.resolve(),values:new Map(),lockNames:[]};
+ const locks={request(name,options,callback){
+  state.lockNames.push(name);assert.deepEqual(options,{mode:'exclusive'});
+  const previous=state.tail;let release;state.tail=new Promise(resolve=>{release=resolve});
+  return previous.then(async()=>{try{return await callback()}finally{release()}});
+ }};
+ const key='nexfit-pending-workout-cancellations:athlete-a';
+ const enqueue=sessionId=>sync.withCrossContextLock(locks,'nexfit-workout-cancellations:athlete-a',async()=>{
+  const pending=JSON.parse(state.values.get(key)||'[]');
+  await new Promise(resolve=>{setImmediate(resolve)});
+  const next=sync.queueCancellation(pending,sessionId,'athlete-a','2026-11-30T10:00:00.000Z');
+  state.values.set(key,JSON.stringify(next));
+ });
+ await Promise.all([
+  enqueue('95b1d343-ec80-421c-9d12-c68528deba21'),
+  enqueue('bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae')
+ ]);
+ const stored=JSON.parse(state.values.get(key));
+ assert.equal(stored.length,2);
+ assert.deepEqual(new Set(stored.map(item=>item.sessionId)),new Set([
+  '95b1d343-ec80-421c-9d12-c68528deba21',
+  'bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae'
+ ]));
+ assert.deepEqual(state.lockNames,[
+  'nexfit-workout-cancellations:athlete-a',
+  'nexfit-workout-cancellations:athlete-a'
+ ]);
+});
+
 test('cross-context sync lock falls back to local operation when Web Locks is unavailable',async()=>{
  let calls=0;
  const result=await sync.withCrossContextLock(null,'nexfit-workout-sync:athlete-a',async()=>++calls);

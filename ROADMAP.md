@@ -86,6 +86,7 @@ Integração com o roadmap existente:
 
 ## Validação real da sincronização offline
 
+- Auditoria de concorrência da fila de cancelamentos (PR #363): a gravação e a normalização agora usam Web Locks com chave independente por atleta; após cada exclusão remota, o sincronizador relê a fila atual sob lock antes de remover somente a sessão concluída, preservando inclusões feitas durante a chamada de rede. A chave é separada do lock de sincronização e não permanece bloqueada durante operações de rede. Teste automatizado simula duas abas. Limitação registrada: sem Web Locks, o fallback não oferece exclusão mútua entre abas; a validação nativa em navegadores/dispositivos reais permanece pendente.
 - [ ] Executar testes de integração em navegador real para persistência offline, reinício do PWA/aba, retomada após reconexão e interrupção durante o envio.
 - [ ] Validar concorrência entre duas abas da mesma conta, com registro da disponibilidade/uso de Web Locks.
 - [ ] Validar troca de conta com sessão pendente, garantindo que dados de um atleta nunca sejam sincronizados sob outra identidade.
