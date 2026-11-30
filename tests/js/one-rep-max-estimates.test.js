@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const core=require('../../exercise-evolution-core');
+const core=require('../../src/evolution/exercise-evolution-core');
 
 test('Epley estimate supports sets from 1 through 12 reps',()=>{
  assert.equal(core.estimateOneRepMax(100,1,'epley'),100*(1+1/30));
