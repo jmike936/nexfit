@@ -299,7 +299,7 @@
  });
 }
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,showArchivedPlans=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSet=false,savingSetOwner=null,skippingSet=false,skippingExercise=false,finishingSession=false,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
+ let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSet=false,savingSetOwner=null,skippingSet=false,skippingExercise=false,finishingSession=false,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
  function canManageProgramLocally(p){const u=userRef();return !!u&&(p.athlete_id===u.id||p.created_by===u.id)}
  const editIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
@@ -343,7 +343,7 @@
    return;
   }
   if(!navigator.onLine||window.__nexfitOfflineMode){
-   let cached=[];try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(renderUserId))||'[]')}catch(_){}
+   let cached=[];try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(renderUserId))||'[]')}catch{}
    if(!cached.length){host.innerHTML='<div class="training-empty"><h3>Treinos disponíveis offline</h3><p class="muted">Abra esta tela com internet pelo menos uma vez para guardar seus programas neste aparelho.</p></div>';return}
    host.innerHTML='<p class="muted">Modo offline · programas guardados neste aparelho</p><div class="training-list">'+cached.map(x=>'<article class="training-card"><button class="training-card-main" data-offline-workout="'+esc(x.subworkout.id)+'"><div class="training-card-placeholder">↻</div><span class="training-card-copy"><strong>'+esc(normalizeHumanText(x.subworkout.title||'Treino'))+'</strong><small>'+esc(normalizeHumanText(x.program.title||'Programa'))+' · '+(x.exercises||[]).length+' exercícios</small></span><span class="training-chevron">›</span></button></article>').join('')+'</div>';
    host.querySelectorAll('[data-offline-workout]').forEach(b=>b.onclick=()=>runWorkoutStart(b,()=>startOfflineWorkout(b.dataset.offlineWorkout,renderUserId)));
@@ -366,12 +366,12 @@
    for(const workout of workoutsQuery.data||[]){const key=String(workout.version_id);if(!workoutsByVersion.has(key))workoutsByVersion.set(key,[]);workoutsByVersion.get(key).push(workout)}
    const workouts=[];
    const offlineKey='nexfit-offline-workouts:'+String(renderUserId);
-   let offlineSnapshots=[];try{const cached=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(cached))offlineSnapshots=cached}catch(_){}
+   let offlineSnapshots=[];try{const cached=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(cached))offlineSnapshots=cached}catch{}
    for(const p of programs){
     const versionRow=versionById.get(String(p.current_version_id));
     if(!versionRow)continue;
     const programWorkouts=workoutsByVersion.get(String(p.current_version_id))||[];
-    const cachedSubworkouts=programWorkouts.map(({training_exercises,...sub})=>sub);
+    const cachedSubworkouts=programWorkouts.map(workout=>Object.fromEntries(Object.entries(workout).filter(([key])=>key!=='training_exercises')));
     for(const workout of programWorkouts){
      const exercises=workout.training_exercises||[];
      workouts.push({program:p,workout,exercises});
@@ -517,7 +517,7 @@
  }
  async function startOfflineWorkout(workoutId,expectedUserId=userRef()?.id){
   const user=userRef();if(!user||user.id!==expectedUserId)return false;let cached=[];
-  try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(expectedUserId))||'[]')}catch(_){}
+  try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(expectedUserId))||'[]')}catch{}
   const snapshot=cached.find(x=>String(x.subworkout?.id)===String(workoutId));
   if(!snapshot||!snapshot.exercises?.length){await showWorkoutDialog({title:'Treino indisponível offline',message:'Este treino não está salvo neste aparelho. Abra-o com internet antes de iniciar para preparar a cópia offline.',confirmLabel:'Entendi'});return false}
   current=snapshot.program;version=snapshot.version;subworkouts=snapshot.subworkouts||[snapshot.subworkout];
@@ -530,7 +530,7 @@
   if(!db||!userId||!program){await showWorkoutDialog({title:'Programa não está ativo',message:'Não foi possível localizar um programa ativo para iniciar este treino.',confirmLabel:'Entendi'});return false}
   if(!navigator.onLine||window.__nexfitOfflineMode)return startOfflineWorkout(workoutId,userId);
   const key='nexfit-offline-workouts:'+String(userId);let cached=[];
-  try{cached=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){}
+  try{cached=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
   const snapshot=cached.find(x=>String(x.subworkout?.id)===String(workoutId));
   let vq,sq;
   try{
@@ -540,7 +540,7 @@
    sq=await db.from('training_subworkouts').select('*').eq('version_id',versionId).order('position');
    if(!isSameAccount())return false;
    if(sq.error){if(snapshot)return startOfflineWorkout(workoutId,userId);await showWorkoutDialog({title:'Não foi possível carregar os treinos',message:sq.error.message,confirmLabel:'Entendi',danger:true});return false}
-  }catch(error){if(!isSameAccount())return false;if(snapshot)return startOfflineWorkout(workoutId,userId);await showWorkoutDialog({title:'Sem conexão',message:'Não foi possível iniciar este treino e não há uma cópia offline disponível. Conecte-se à internet e tente novamente.',confirmLabel:'Entendi'});return false}
+  }catch{if(!isSameAccount())return false;if(snapshot)return startOfflineWorkout(workoutId,userId);await showWorkoutDialog({title:'Sem conexão',message:'Não foi possível iniciar este treino e não há uma cópia offline disponível. Conecte-se à internet e tente novamente.',confirmLabel:'Entendi'});return false}
   if(!isSameAccount())return false;
   current=program;version=vq.data;subworkouts=sq.data||[];
   await startSession(workoutId,snapshot?.exercises||null,userId,db);
@@ -603,7 +603,7 @@
      section.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>decideAccess(b.dataset.reject,false));
     }
     professionalPanelLoaded=true;
-   }catch(error){
+   }catch{
     if(!isSameAccount())return;
     if($('notifications'))$('notifications').textContent='Não foi possível carregar notificações.';
     if($('accessList'))$('accessList').textContent='Não foi possível carregar os acessos profissionais.';
@@ -614,7 +614,7 @@
   if(!isSameAccount())return;
   if(q.error){
    window.__nexfitOfflineMode=true;
-   try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch(_){plans=[]}
+   try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch{plans=[]}
    if(!plans.length){$('programList').textContent='Não foi possível carregar os programas. Conecte-se à internet e tente novamente.';return}
    $('programList').innerHTML='<p class="muted">Modo offline · programas salvos neste aparelho.</p>';
    $('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=false;$('programList').hidden=false;
@@ -623,7 +623,7 @@
   }
   plans=q.data||[];
   try{localStorage.setItem('nexfit-offline-programs:'+u.id,JSON.stringify(plans))}catch(error){console.warn('Não foi possível guardar os programas offline',error)}
-  showArchivedPlans=false;populateProgramSelectors();renderProgramManagement();if(!isSameAccount())return;
+  populateProgramSelectors();renderProgramManagement();if(!isSameAccount())return;
   const evolutionView=activeTrainingTab==='evolution';
   $('exerciseEvolution').hidden=!evolutionView;$('programSearch').parentElement.hidden=evolutionView;$('programList').hidden=evolutionView;
   if(evolutionView){
@@ -787,7 +787,7 @@
    const title=normalizeHumanText($('programTitle').value);
    if(!title){await showWorkoutDialog({title:'Nome do programa obrigatório',message:'Informe o nome do programa.',confirmLabel:'Corrigir'});return false}
    const category=$('programCategory').value,description=normalizeHumanText($('programDesc').value)||null;
-   const {data,error}=await db.rpc('nexfit_create_own_program',{p_title:title,p_category:category,p_description:description});
+   const {error}=await db.rpc('nexfit_create_own_program',{p_title:title,p_category:category,p_description:description});
    if(!isSameAccount())return false;
    if(error){const message=error.message||String(error);if(/row.level security|42501/i.test(message)){await showWorkoutDialog({title:'Permissão necessária no Supabase',message:'O Supabase bloqueou a criação deste programa. Execute supabase-own-program-creation.sql no SQL Editor do Supabase e tente novamente.',confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Não foi possível criar o programa',message,confirmLabel:'Entendi',danger:true});return false}
    await home();
@@ -945,10 +945,6 @@
    if(error){await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:error.message,confirmLabel:'Entendi',danger:true});return false}
    await openWorkoutEditor(data.id,userId,db);
   });
- }
- async function refreshWorkoutEditorOrProgram(){
-  if(editorSubworkoutId){await openWorkoutEditor(editorSubworkoutId);return}
-  await openProgram(current.id);
  }
  async function openWorkoutEditor(subId,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=current,programVersion=version;
@@ -1246,18 +1242,6 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(current?.id===p.id){current=null;version=null;subworkouts=[];editorSubworkoutId=null}
   await home();
  }
- async function restoreProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
-  const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
-  if(!db||!expectedUserId||!isSameAccount())return false;
-  try{await assertUniqueActiveCategory(programCategory(p.description),p.id)}catch(err){if(isSameAccount())await showWorkoutDialog({title:'Não foi possível restaurar o programa',message:err.message,confirmLabel:'Entendi',danger:true});return false}
-  if(!isSameAccount())return false;
-  const {error}=await db.from('training_programs').update({status:'active'}).eq('id',p.id);
-  if(!isSameAccount())return false;
-  if(error){await showWorkoutDialog({title:'Não foi possível restaurar o programa',message:error.message,confirmLabel:'Entendi',danger:true});return false}
-  showArchivedPlans=false;await home();
- }
-
  async function editSubworkout(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,program=current,programVersion=version,userId=expectedUserId,focusedSubworkoutId=editorSubworkoutId,item=subworkouts.find(x=>String(x.id)===String(id));
   const isCurrentEditor=()=>!!db&&!!userId&&!!program&&!!programVersion&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId&&!!item;
@@ -1508,7 +1492,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    return true;
   }catch(e){console.warn('Não foi possível guardar a sessão localmente',e);return false}
  }
- function clearPersistedWorkout(userId=userRef()?.id){try{if(userId)localStorage.removeItem(sessionStorageKeyFor(userId))}catch(_){}}
+ function clearPersistedWorkout(userId=userRef()?.id){try{if(userId)localStorage.removeItem(sessionStorageKeyFor(userId))}catch{}}
  function queueWorkoutCancellation(sessionId,userId=userRef()?.id){
   if(!sessionId||!userId)return false;
   try{
@@ -1521,7 +1505,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  async function syncPendingWorkoutCancellations(syncUserId,syncDb){
   if(!navigator.onLine||!syncDb||!syncUserId||userRef()?.id!==syncUserId)return false;
   const key='nexfit-pending-workout-cancellations:'+syncUserId;let pending=[];
-  try{pending=JSON.parse(localStorage.getItem(key)||'[]')}catch(_){return false}
+  try{pending=JSON.parse(localStorage.getItem(key)||'[]')}catch{return false}
   if(!Array.isArray(pending)||!pending.length)return true;
   for(const item of pending){
    if(!item?.sessionId||item.userId!==syncUserId)continue;
@@ -1536,7 +1520,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function restoreWorkoutState(){
   if(session)return true;const u=userRef(),db=dbRef(),generation=restoreGeneration;if(!u||!db)return false;
-  let saved;try{saved=JSON.parse(localStorage.getItem(sessionStorageKey())||'null')}catch(_){saved=null}
+  let saved;try{saved=JSON.parse(localStorage.getItem(sessionStorageKey())||'null')}catch{saved=null}
   if(!workoutSyncCore.isOwnedSessionSnapshot(saved,u.id))return false;
   if(saved.session?.status==='completed'||saved.session?.finished_at){await syncPendingWorkout();return false}
   let remoteSession=null,remoteLogs=null;
@@ -1611,7 +1595,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(!navigator.onLine||!isSameAccount())return false;
   if(!await syncPendingWorkoutCancellations(syncUserId,syncDb)||!isSameAccount())return false;
   const storageKey=sessionStorageKeyFor(syncUserId);
-  let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null')}catch(_){saved=null}
+  let saved;try{saved=JSON.parse(localStorage.getItem(storageKey)||'null')}catch{saved=null}
   if(!saved||saved.userId!==syncUserId||!saved.session)return false;
   try{
   const adapter={
@@ -1627,11 +1611,11 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(result.completed){
    const {activityId,activityPayload}=result;
    if(typeof activities!=='undefined'&&!activities.some(item=>item.id===activityId))activities.unshift({id:activityId,sport:'Musculação',date:activityPayload.activity_date,duration:activityPayload.duration_minutes,distance:0,notes:activityPayload.notes});
-   try{localStorage.removeItem(storageKey)}catch(_){}
+   try{localStorage.removeItem(storageKey)}catch{}
    if(typeof window.render==='function')window.render();
    return true;
   }
-  saved.localOnly=false;saved.session.localOnly=false;try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch(_){}
+  saved.localOnly=false;saved.session.localOnly=false;try{localStorage.setItem(storageKey,JSON.stringify(saved))}catch{}
   if(isSameAccount()&&session?.id===saved.session.id){session.localOnly=false;persistWorkoutState()}
   return true;
   }catch(error){console.warn('Falha ao sincronizar treino offline',error);return false}
@@ -1725,7 +1709,7 @@ function renderSessionStep(){
    const normalizeLookupName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ');
    const canonical=Array.isArray(libraryItems)?(libraryItems.find(entry=>String(entry.id)===String(e.catalog_exercise_id))||libraryItems.find(entry=>normalizeLookupName(entry.name)===normalizeLookupName(e.name))):null;
    if(canonical)guidanceExercise={...e,media_url:canonical.demonstration_image_url||e.media_url,media_end_url:canonical.demonstration_end_image_url||e.media_end_url,execution_instructions:canonical.execution_instructions||e.execution_instructions,primary_muscles:canonical.primary_muscles||e.primary_muscles,secondary_muscles:canonical.secondary_muscles||e.secondary_muscles};
-  }catch(_){}
+  }catch{}
   const media=guidanceExercise.media_url?'<div class="execution-media-pair"><figure><img class="execution-media" data-guidance-src="'+esc(guidanceExercise.media_url)+'" alt="Posição inicial de '+esc(normalizeHumanText(guidanceExercise.name))+'"><figcaption>Posição inicial</figcaption></figure>'+(guidanceExercise.media_end_url&&guidanceExercise.media_end_url!==guidanceExercise.media_url?'<figure><img class="execution-media" data-guidance-src="'+esc(guidanceExercise.media_end_url)+'" alt="Posição final de '+esc(normalizeHumanText(guidanceExercise.name))+'"><figcaption>Posição final</figcaption></figure>':'')+'</div>':'';
   const muscleMap=renderExecutionMuscleMap(guidanceExercise.primary_muscles,guidanceExercise.secondary_muscles);
   const muscleIntro='<div class="execution-guidance-muscles"><span>GRUPO MUSCULAR</span><p><strong>Principais:</strong> '+esc((guidanceExercise.primary_muscles||[]).join(' · ')||'Não informado')+'</p><p><strong>Secundários:</strong> '+esc((guidanceExercise.secondary_muscles||[]).join(' · ')||'Não informado')+'</p></div>';
@@ -1744,14 +1728,14 @@ function renderSessionStep(){
   };
   const loadGuidanceImage=async img=>{
    const original=img.dataset.guidanceSrc||'';
-   let safe='';try{const parsed=new URL(original,window.location.origin);if(parsed.protocol==='https:'||(parsed.origin===window.location.origin&&(parsed.pathname.startsWith('/exercise-images/')||parsed.pathname.startsWith('/assets/exercises/'))&&!parsed.pathname.split('/').includes('..')))safe=parsed.href}catch(_){}
+   let safe='';try{const parsed=new URL(original,window.location.origin);if(parsed.protocol==='https:'||(parsed.origin===window.location.origin&&(parsed.pathname.startsWith('/exercise-images/')||parsed.pathname.startsWith('/assets/exercises/'))&&!parsed.pathname.split('/').includes('..')))safe=parsed.href}catch{}
    if(!safe)return;
    try{
     if('caches' in window){
      const cache=await caches.open('nexfit-exercise-library-images-v1'),cached=await cache.match(safe);
      if(cached){const url=URL.createObjectURL(await cached.blob());guidanceObjectUrls.push(url);img.src=url;return}
     }
-   }catch(_){}
+   }catch{}
    if(!navigator.onLine){showGuidanceImageFallback(img);return}
    const pathMatch=safe.match(/images\/(.+?)(?:[?#].*)?$/);
    const candidates=pathMatch?[
@@ -1763,9 +1747,9 @@ function renderSessionStep(){
     try{
      const response=await fetch(candidate,{mode:'cors'});if(!response.ok)continue;
      const copy=response.clone();
-     if('caches' in window){try{const cache=await caches.open('nexfit-exercise-library-images-v1');await cache.put(safe,copy)}catch(_){}}
+     if('caches' in window){try{const cache=await caches.open('nexfit-exercise-library-images-v1');await cache.put(safe,copy)}catch{}}
      const url=URL.createObjectURL(await response.blob());guidanceObjectUrls.push(url);img.src=url;return;
-    }catch(_){}
+    }catch{}
    }
    showGuidanceImageFallback(img);
   };
@@ -1815,7 +1799,7 @@ function renderSessionStep(){
   const rest=activeRest;
   if(!rest.notified){
    rest.notified=true;persistWorkoutState();
-   if(notificationsAllowed){try{const notice=new Notification('Descanso finalizado',{body:rest.nextText,tag:'nexfit-rest-'+(session?.id||'active')});notice.onclick=()=>{try{window.focus()}catch(_){};if(session)tickRestTimer();else home()}}catch(_){}}
+   if(notificationsAllowed){try{const notice=new Notification('Descanso finalizado',{body:rest.nextText,tag:'nexfit-rest-'+(session?.id||'active')});notice.onclick=()=>{try{window.focus()}catch{};if(session)tickRestTimer();else home()}}catch{}}
    if(navigator.vibrate)navigator.vibrate([180,80,180]);
    const text=$('nextStepText');if(text)text.textContent='Descanso concluído. '+rest.nextText;
   }
@@ -1854,7 +1838,7 @@ function renderSessionStep(){
     if(!persistWorkoutState()){sessionSetLogs=sessionSetLogs.filter(x=>!(x.exercise_id===row.exercise_id&&Number(x.set_number)===Number(row.set_number)));throw new Error('Não há espaço disponível para guardar a série neste aparelho.')}
     if(navigator.onLine&&!session.localOnly){
      try{const savedRow=await saveSetLogOnce(row,db);if(!isCurrent())return;sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===savedRow.exercise_id&&Number(x.set_number)===Number(savedRow.set_number)?savedRow:x);setExecutionFeedback('Série sincronizada com sucesso.','success')}
-     catch(_){if(!isCurrent())return;setExecutionFeedback('Série guardada neste aparelho; sincronização pendente.','success')}
+     catch{if(!isCurrent())return;setExecutionFeedback('Série guardada neste aparelho; sincronização pendente.','success')}
     }else setExecutionFeedback('Série guardada neste aparelho; será sincronizada quando a conexão voltar.','success');
     if(!isCurrent())return;
     skippedSetKeys.add(item.exercise.id+':'+(item.setIndex+1));persistWorkoutState();
@@ -2022,7 +2006,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    if(navigator.onLine&&!session.localOnly){
     for(const row of rows){
      try{const saved=await saveSetLogOnce(row,db);if(!isCurrent())return;sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===saved.exercise_id&&Number(x.set_number)===Number(saved.set_number)?saved:x)}
-     catch(_){if(!isCurrent())return;setExecutionFeedback('Séries guardadas neste aparelho; sincronização pendente.','success')}
+     catch{if(!isCurrent())return;setExecutionFeedback('Séries guardadas neste aparelho; sincronização pendente.','success')}
     }
    }
    if(!isCurrent())return;
@@ -2118,7 +2102,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
      if(!isCurrent())return;
      sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===savedRow.exercise_id&&Number(x.set_number)===Number(savedRow.set_number)?savedRow:x);
      setExecutionFeedback('Série registrada e sincronizada. Preparando o descanso…','success');
-    }catch(_){if(!isCurrent())return;setExecutionFeedback('Série guardada neste aparelho; sincronização pendente.','success')}
+    }catch{if(!isCurrent())return;setExecutionFeedback('Série guardada neste aparelho; sincronização pendente.','success')}
    }else setExecutionFeedback('Série guardada neste aparelho; será sincronizada quando a conexão voltar.','success');
    if(!isCurrent())return;
    persistWorkoutState();
@@ -2137,13 +2121,13 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!db||!user||!userId||user.id!==userId||!program||!programVersion)return false;
   const isSameAccount=()=>userRef()?.id===userId;
   if(navigator.onLine){
-   try{const ex=await db.from('training_exercises').select('*').eq('subworkout_id',subId).order('position');if(!isSameAccount())return false;if(!ex.error&&ex.data?.length)exercises=ex.data;else if(!exercises?.length){await showWorkoutDialog({title:'Não foi possível carregar os exercícios',message:'Abra este treino com internet antes de iniciar offline.',confirmLabel:'Entendi',danger:true});return false}}catch(error){if(!isSameAccount())return false;if(!exercises?.length){await showWorkoutDialog({title:'Treino indisponível offline',message:'Conecte-se à internet e abra este treino antes de iniciar para salvar uma cópia neste aparelho.',confirmLabel:'Entendi'});return false}}
+   try{const ex=await db.from('training_exercises').select('*').eq('subworkout_id',subId).order('position');if(!isSameAccount())return false;if(!ex.error&&ex.data?.length)exercises=ex.data;else if(!exercises?.length){await showWorkoutDialog({title:'Não foi possível carregar os exercícios',message:'Abra este treino com internet antes de iniciar offline.',confirmLabel:'Entendi',danger:true});return false}}catch{if(!isSameAccount())return false;if(!exercises?.length){await showWorkoutDialog({title:'Treino indisponível offline',message:'Conecte-se à internet e abra este treino antes de iniciar para salvar uma cópia neste aparelho.',confirmLabel:'Entendi'});return false}}
   }
   if(!isSameAccount())return false;
   if(!exercises?.length){await showWorkoutDialog({title:'Treino sem exercícios',message:'Este treino não possui exercícios disponíveis neste aparelho.',confirmLabel:'Entendi'});return false}
   if(typeof enableWorkoutNotifications==='function'){try{await enableWorkoutNotifications()}catch(error){console.warn('Notificações de treino indisponíveis; seguindo sem bloquear a sessão',error)}}
   if(!isSameAccount())return false;
-  try{if(navigator.storage?.persist)await navigator.storage.persist()}catch(_){}
+  try{if(navigator.storage?.persist)await navigator.storage.persist()}catch{}
   if(!isSameAccount())return false;
   const startedAt=new Date().toISOString();
   const sessionId=window.crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
@@ -2165,7 +2149,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return false;
   }
   session={...(created||payload),localOnly};sessionExerciseRows=exercises;sessionView='picker';sessionPlan=[];sessionSetLogs=[];skippedSetKeys=new Set();skippedExerciseIndices=new Set();
-  try{await preloadPreviousLoads(exercises,userId,db)}catch(_){}
+  try{await preloadPreviousLoads(exercises,userId,db)}catch{}
   if(!isSameAccount()||session?.id!==sessionId)return false;
   exercises.forEach((exercise,exerciseIndex)=>(exercise.sets||[]).forEach((set,setIndex)=>sessionPlan.push({exercise,exerciseIndex,set,setIndex})));
   sessionIndex=0;sessionLoads={};
@@ -2291,7 +2275,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(typeof window.go==='function')window.go('strengthPage');else{document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===section))}
   const showPrograms=()=>{
    if(!isSameAccount())return;
-   shell('Escolha seu programa','<div class="panel"><p class="muted">Selecione o programa que você vai executar agora.</p>'+available.map((p,i)=>'<div class="item"><strong>'+esc(normalizeHumanText(p.title))+'</strong><p class="muted">'+esc((p.description||'').replace(/\[MODALIDADE:[^\]]+\]\s*/i,''))+'</p><button class="btn" data-select-program="'+p.id+'">Escolher programa</button></div>').join('')+'</div>');
+   shell('Escolha seu programa','<div class="panel"><p class="muted">Selecione o programa que você vai executar agora.</p>'+available.map(p=>'<div class="item"><strong>'+esc(normalizeHumanText(p.title))+'</strong><p class="muted">'+esc((p.description||'').replace(/\[MODALIDADE:[^\]]+\]\s*/i,''))+'</p><button class="btn" data-select-program="'+p.id+'">Escolher programa</button></div>').join('')+'</div>');
    section.querySelectorAll('[data-select-program]').forEach(button=>button.onclick=()=>chooseProgram(button.dataset.selectProgram));
   };
   const chooseProgram=async id=>{
