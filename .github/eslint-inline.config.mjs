@@ -155,6 +155,7 @@ export default [
       'no-unmodified-loop-condition': 'error',
       'no-unreachable-loop': 'error',
       'no-constructor-return': 'error',
+      'require-atomic-updates': 'error',
       'no-extend-native': 'error',
       'no-global-assign': 'error',
       'no-proto': 'error',
