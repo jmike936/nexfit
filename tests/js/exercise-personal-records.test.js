@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const evolution=fs.readFileSync('exercise-evolution.js','utf8');
+const evolution=fs.readFileSync('src/evolution/exercise-evolution.js','utf8');
 
 test('evolution computes progressive personal records for load, reps and Epley 1RM',()=>{
  assert.match(evolution,/function detectPersonalRecords\(points,metricType\)/);

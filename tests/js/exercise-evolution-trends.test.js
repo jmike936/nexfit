@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const evolution=fs.readFileSync('exercise-evolution.js','utf8');
+const evolution=fs.readFileSync('src/evolution/exercise-evolution.js','utf8');
 
 test('exercise history exposes separate load and estimated-1RM series without load-times-reps metric',()=>{
  assert.match(evolution,/addPoint\('load',load\)/);

@@ -2,7 +2,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const evolution=fs.readFileSync('exercise-evolution.js','utf8');
+const evolution=fs.readFileSync('src/evolution/exercise-evolution.js','utf8');
 
 test('mobile evolution indicators use readable two-column cards and touch scrolling chart',()=>{
  assert.match(evolution,/evolution-stats\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);

@@ -363,6 +363,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Primeira migração mecânica: mover `evolution-periods.js` para `src/evolution/evolution-periods.js`, atualizar carregamento clássico, teste, ESLint e pré-cache do Service Worker; manter API global `NexfitEvolutionPeriods` e formato CommonJS para testes. PR em validação; PWA 1.5.27 / build `20261130.026`, SW v154.
   - [x] Segunda migração mecânica: mover `exercise-plateau.js` para `src/evolution/exercise-plateau.js`, mantendo API global/CommonJS e atualizando HTML, teste, ESLint, CI e pré-cache offline. PR em validação; PWA 1.5.28 / build `20261130.027`, SW v155.
   - [x] Terceira migração mecânica: mover `exercise-evolution-core.js` para `src/evolution/exercise-evolution-core.js`, preservando os helpers globais de evolução/1RM e CommonJS; atualizar HTML, dois testes, ESLint, CI e cache offline. PR em validação; PWA 1.5.29 / build `20261130.028`, SW v156.
+  - [x] Quarta migração: mover a interface `exercise-evolution.js` para `src/evolution/exercise-evolution.js`, preservando script clássico e sua proteção de inicialização; atualizar HTML, dois testes de contrato por leitura de arquivo, ESLint, CI e cache offline. PR em validação; PWA 1.5.30 / build `20261130.029`, SW v157.
 
 ## Prioridade 7 — Análise de evolução do atleta
 
