@@ -11,8 +11,8 @@ const extractorPath = path.join(repositoryRoot, 'scripts/extract-inline-script.m
 
 test('inline extraction preserves the script and declares all external consumers', () => {
   const html = fs.readFileSync(indexPath, 'utf8');
-  const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .filter(([, attributes, body]) => !/\\bsrc\\s*=/.test(attributes) && body.trim());
+  const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+    .filter(([, attributes, body]) => !/\bsrc\s*=/.test(attributes) && body.trim());
   assert.equal(inlineScripts.length, 1, 'index.html must contain exactly one non-empty inline script');
 
   const [, , inlineBody] = inlineScripts[0];
@@ -29,18 +29,18 @@ test('inline extraction preserves the script and declares all external consumers
     const generated = fs.readFileSync(path.join(temporaryDirectory, '.inline-script.generated.js'), 'utf8');
     assert.ok(generated.startsWith(inlineBody), 'generated file must preserve the original inline script unchanged');
 
-    const referenceBlock = generated.match(/\\nvoid \\[([^\\]]+)\\];\\n$/);
+    const referenceBlock = generated.match(/\nvoid \[([^\]]+)\];\n$/);
     assert.ok(referenceBlock, 'generated file must append an explicit external-consumer reference block');
     const consumers = new Set(referenceBlock[1].split(',').map(value => value.trim()));
 
     const inlineFunctions = new Set(
-      [...inlineBody.matchAll(/\\bfunction\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)].map(match => match[1])
+      [...inlineBody.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map(match => match[1])
     );
-    const handlerExpressions = [...html.matchAll(/\\bon[a-z]+\\s*=\\s*["']([^"']+)["']/gi)]
+    const handlerExpressions = [...html.matchAll(/\bon[a-z]+\s*=\s*["']([^"']+)["']/gi)]
       .map(match => match[1]);
     const htmlHandlerConsumers = new Set();
     for (const expression of handlerExpressions) {
-      for (const identifier of expression.match(/[A-Za-z_$][\\w$]*/g) || []) {
+      for (const identifier of expression.match(/[A-Za-z_$][\w$]*/g) || []) {
         if (inlineFunctions.has(identifier)) htmlHandlerConsumers.add(identifier);
       }
     }
