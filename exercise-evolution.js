@@ -176,11 +176,13 @@ async function load(expectedUserId,expectedClient,isCurrent){
   // A identidade lógica é a fonte principal: o mesmo exercício do catálogo pode
   // aparecer em treinos diferentes e não deve fundir históricos de ocorrências distintas.
   // O catálogo só serve como fallback para registros antigos sem identity_id.
-  const identityKey=exercise.identityId?'identity:'+exercise.identityId:exercise.catalogId?'catalog:'+exercise.programId+'|'+exercise.catalogId:'legacy-exercise:'+log.exercise_id;
+  // O seletor é agrupado pelo nome normalizado, não pelo identity_id/catalog_id.
+  // Versões e cópias do mesmo exercício não devem criar opções repetidas.
+  const exerciseKey=normalized;
   const addPoint=(metricType,value)=>{
    if(!Number.isFinite(value)||value<=0)return;
-   const key=identityKey+'|'+metricType,label=metricType==='time'?'Tempo':metricType==='volume'?'Volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'Carga';
-   if(!grouped.has(key))grouped.set(key,{name:normalizeHumanText(name),exerciseKey:identityKey,metricType,points:[],latestDate:date});
+   const key=exerciseKey+'|'+metricType,label=metricType==='time'?'Tempo':metricType==='volume'?'Volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'Carga';
+   if(!grouped.has(key))grouped.set(key,{name:normalizeHumanText(name),exerciseKey,metricType,points:[],latestDate:date});
    const group=grouped.get(key);
    if(date&&(!group.latestDate||new Date(date)>=new Date(group.latestDate))){group.name=normalizeHumanText(name);group.latestDate=date}
    group.points.push({date,timestamp,value,reps:Number(log.reps_completed||0),set:Number(log.set_number),sessionId:log.session_id});
