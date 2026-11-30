@@ -320,7 +320,8 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Aplicado `no-undef` ao único bloco inline de `index.html` por extração temporária no CI, com globais do navegador declarados explicitamente; corrigido listener órfão de `data-profile-history-filter` cuja variável não era lida (PR #346). ESLint, sintaxe e testes aprovados; PWA 1.5.7 / build `20261130.005`, Service Worker v133; deploy de produção READY confirmado.
   - [x] Habilitar `no-unused-vars` para variáveis locais (`vars: local`) e argumentos finais (`args: after-used`), mantendo declarações do escopo global fora desta etapa para não classificar como não utilizadas funções consumidas por handlers HTML ou módulos externos. A primeira execução identificou `cleanNotes` sem uso em `activityHTML`; a chamada pura de limpeza foi removida sem alterar a saída exibida. PWA 1.5.19 / build `20261130.018`, Service Worker v146, publicada READY.
   - [ ] Estender a verificação ao escopo global somente após declarar os contratos entre HTML e módulos.
-  - [ ] Em validação: `no-unused-vars` passa a cobrir declarações globais com referências sintéticas geradas pelo extrator para handlers HTML e consumidores de scripts clássicos (`# Roadmap NEXFIT
+  - [x] Estendido `no-unused-vars` ao escopo global (`vars: all`) após declarar os contratos externos no extrator de CI: handlers HTML e consumidores de scripts clássicos (`$`, `db`, `currentUser`, `activities`, utilitários e funções compartilhadas). O extrator acrescenta referências sintéticas apenas ao arquivo temporário analisado pelo ESLint; não altera o HTML/PWA servido. PR #392 integrada com ESLint, suíte automatizada e verificações de sintaxe aprovados.
+
 
 Atualizado em 30/11/2026.
 
