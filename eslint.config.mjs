@@ -1,3 +1,4 @@
+// Escopo incremental: módulos puros e módulos browser já auditados individualmente.
 export default [
   {
     files: ['tests/js/**/*.js', 'workout-sync-core.js', 'exercise-evolution-core.js', 'exercise-plateau.js', 'evolution-periods.js', 'exercise-library.js'],
