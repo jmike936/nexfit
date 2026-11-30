@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
-        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js exercise-plateau.js src/evolution/evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js sw.js musculacao.js
+        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js src/evolution/exercise-plateau.js src/evolution/evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js sw.js musculacao.js
       - name: Lint inline browser script for undefined globals
         shell: bash
         run: |
@@ -63,7 +63,7 @@ jobs:
           node --test tests/js/exercise-evolution-volume.test.js
           node --check src/evolution/evolution-periods.js
           node --test tests/js/evolution-periods.test.js
-          node --check exercise-plateau.js
+          node --check src/evolution/exercise-plateau.js
           node --test tests/js/exercise-plateau.test.js
           node --check exercise-evolution.js
           node --test tests/js/exercise-evolution.test.js
