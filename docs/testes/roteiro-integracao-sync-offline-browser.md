@@ -76,6 +76,25 @@ nexfitWebLockProbe('aba-1'); // na segunda aba, usar 'aba-2'
 
 **Limite:** esse diagnóstico confirma o comportamento nativo de Web Locks entre abas nessa origem. Não comprova, sozinho, a persistência offline, a retomada do treino ou a sincronização com o servidor; o caso 3 continua obrigatório.
 
+### 3A. Fila de cancelamentos concorrente entre abas
+
+Este caso valida a fila `nexfit-pending-workout-cancellations:<userId>`, separada da fila de snapshots de treino.
+
+1. Na conta descartável A, abrir duas abas e preparar uma sessão de treino diferente em cada uma, com sessões criadas no servidor antes de ficar offline.
+2. Confirmar que `navigator.locks?.request` existe nas duas abas; registrar navegador/versão. Se estiver ausente, marcar a limitação do fallback e não declarar concorrência protegida.
+3. Colocar as duas abas offline usando o controle de rede do DevTools em cada contexto.
+4. Cancelar a sessão da primeira aba e, em seguida ou quase simultaneamente, cancelar a sessão da segunda.
+5. Inspecionar somente para leitura a chave `nexfit-pending-workout-cancellations:<userId>` no Local Storage. Confirmar que contém os dois IDs de sessão distintos, sem duplicatas e com o mesmo proprietário.
+6. Recolocar a primeira aba online e iniciar a sincronização com throttling de rede suficiente para manter a operação em andamento.
+7. Enquanto a primeira aba aguarda a resposta do servidor, cancelar na segunda aba uma terceira sessão descartável, mantendo-a offline nesse contexto. Confirmar que o novo ID foi acrescentado à fila.
+8. Permitir que a sincronização da primeira sessão termine. Verificar que apenas o ID concluído foi removido e que a nova pendência continua na fila.
+9. Reconectar a segunda aba e aguardar a sincronização da pendência restante.
+10. Conferir no ambiente de homologação, com consultas somente leitura, que as sessões canceladas e suas séries foram removidas somente para os IDs preparados no teste.
+
+**Aprovação:** nenhuma inclusão desaparece por gravação concorrente; a conclusão de um cancelamento remove somente o item confirmado; falhas de rede mantêm a pendência; nenhuma operação atravessa a identidade do atleta.
+
+**Observação:** o Web Lock da fila deve ser liberado durante a chamada de rede. A chave `nexfit-workout-cancellations:<userId>` é independente de `nexfit-workout-sync:<userId>`; não se deve manter o primeiro lock durante o cancelamento remoto. Não editar manualmente o Local Storage durante a execução.
+
 ### 4. Isolamento na troca de conta
 
 1. Com a conta A, criar uma sessão pendente e manter o dispositivo offline.
