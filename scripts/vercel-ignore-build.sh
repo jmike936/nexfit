@@ -24,7 +24,13 @@ if git diff --quiet "$previous_sha" HEAD -- . \
 else
   diff_status=$?
   if [[ "$diff_status" -eq 1 ]]; then
-    echo "Deployable application changes detected; running the build."
+    echo "Deployable application changes detected; running the build. Previous commit: ${previous_sha:0:12}."
+    git diff --name-only "$previous_sha" HEAD -- . \\
+      ':(exclude)**/*.md' \\
+      ':(exclude)docs/**' \\
+      ':(exclude)supabase/**' \\
+      ':(exclude)tests/**' \\
+      ':(exclude).github/**'
   else
     echo "Unable to compare commits (git diff exit $diff_status); running the build."
   fi
