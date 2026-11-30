@@ -182,7 +182,7 @@ test('cancellation queue read-modify-write is serialized across independent tabs
  const key='nexfit-pending-workout-cancellations:athlete-a';
  const enqueue=sessionId=>sync.withCrossContextLock(locks,'nexfit-workout-cancellations:athlete-a',async()=>{
   const pending=JSON.parse(state.values.get(key)||'[]');
-  await new Promise(resolve=>setImmediate(resolve));
+  await new Promise(resolve=>{setImmediate(resolve)});
   const next=sync.queueCancellation(pending,sessionId,'athlete-a','2026-11-30T10:00:00.000Z');
   state.values.set(key,JSON.stringify(next));
  });
