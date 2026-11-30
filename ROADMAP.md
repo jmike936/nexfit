@@ -8,6 +8,12 @@ Atualizado em 27/11/2026.
 - [x] **Tornar a evolução mais compreensível:** revisar a apresentação dos indicadores para que o atleta entenda facilmente o que está evoluindo. Não apresentar a evolução como uma operação ou combinação pouco intuitiva de **carga × repetições**; usar indicadores e rótulos claros. O resumo semanal agora conta séries por grupo muscular, sem multiplicar carga por repetições; as métricas de carga, repetições e 1RM permanecem separadas. PR #293 integrada e publicada em produção em 27/11/2026.
 - [ ] **Corrigir a responsividade da página Evolução em celulares:** reduzir a ocupação visual e reorganizar as informações dos exercícios exibidas na parte inferior da página. Garantir tipografia, espaçamentos, cartões/listas e gráficos proporcionais à largura da tela, sem exigir redução do zoom do navegador; manter leitura confortável e acesso aos dados em telas pequenas.
   - [x] Implementar compactação dos registros de séries, cartões de comparação e títulos dos painéis em telas de até 520px (PR #306 integrada em 27/11/2026); preservar todos os registros e a versão desktop.
+- [ ] **Corrigir a imagem em “Ver execução” durante o treino:** investigar a diferença entre a origem/cache da imagem usada na Biblioteca e na tela de execução; garantir que o mesmo exercício canônico carregue a imagem também durante o treino, com fallback claro e suporte offline quando já estiver em cache.
+- [ ] **Corrigir o botão de limpar pesquisa da Biblioteca em dispositivos móveis:** garantir que o controle “X” fique visível, acessível e funcional em telas pequenas, mantendo o comportamento atual no desktop.
+- [ ] **Simplificar a seleção de exercícios na Evolução:** exibir cada exercício uma única vez pelo nome, sem criar opções duplicadas por indicador ou fórmula. Os indicadores (Carga, 1RM estimado · Epley, 1RM estimado · Brzycki etc.) devem ser selecionados separadamente, sem repetir o nome do exercício.
+  - [ ] Validar a nova seleção no celular e confirmar que os indicadores e históricos continuam corretos.
+- [ ] **Complementar a responsividade mobile da Evolução:** corrigir o corte horizontal observado nas capturas de 30/11/2026, especialmente nos cartões de resumo semanal, tabela de séries por grupo muscular, filtros e área do gráfico; preservar rolagem horizontal apenas nos componentes que realmente precisem dela, sem alargar a página inteira.
+
   - [ ] Validar visualmente em iOS/Safari e Android após publicação, ajustando eventuais problemas encontrados.
 
 ## Publicação e cota da Vercel
