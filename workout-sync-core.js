@@ -39,6 +39,10 @@
   if(saved.updatedAt!==undefined&&(!Number.isFinite(saved.updatedAt)||saved.updatedAt<0))return false;
   return true;
  }
+ function parseOwnedSessionSnapshot(serialized,userId){
+  if(typeof serialized!=='string'||!serialized.trim())return null;
+  try{const saved=JSON.parse(serialized);return isOwnedSessionSnapshot(saved,userId)?saved:null}catch{return null}
+ }
  function buildSessionPayload(session,saved,userId){
   if(!session?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==session.id||(session.athlete_id&&session.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para sincronizar a sessão.');
   return {
@@ -152,5 +156,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
+  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });
