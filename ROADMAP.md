@@ -106,8 +106,8 @@ Integração com o roadmap existente:
 
 - [x] Desativar deploys de Preview do projeto para evitar consumo da cota por PR/branches; CI do GitHub permanece como validação.
 - [x] Documentar política de publicação: agrupar alterações, não forçar/repetir deploys, reservar produção para merges revisados e confirmar estado READY antes de declarar publicado.
-- [ ] Confirmar no painel Vercel que a opção de Preview desativado permanece ativa e validar que pushes em branches/PRs não criam deploys.
-  - Em 27/11/2026, `previewDeploymentsDisabled=true` foi enviado à API de atualização do projeto. A leitura resumida do projeto não expõe esse campo; validar o efeito no próximo push de branch/PR.
+- [x] Confirmar que Preview está desativado e pushes em branches/PRs não criam deploys: consultadas seis SHAs de PRs recentes (`70da42d`, `2d15bce`, `cf61d88`, `cf0ac03`, `b5d834b`, `7c312e7`), todas retornaram zero deployments na Vercel. O merge em `main` continua usando somente o ambiente de produção.
+  - A configuração `previewDeploymentsDisabled=true` havia sido aplicada em 27/11/2026; a ausência de deployments para os SHAs de PR confirma o efeito operacional.
 - [x] Extrair o Ignore Build Step para `scripts/vercel-ignore-build.sh`, com diagnóstico explícito para SHA anterior ausente, commit anterior indisponível, mudanças executáveis e erro de comparação; preservar fallback seguro (PR #333).
   - [x] Adicionar testes shell para as decisões de skip/build e executá-los no GitHub Actions (PR #333, CI aprovado).
   - [x] Atualizar a configuração do projeto Vercel para executar `bash scripts/vercel-ignore-build.sh`.
