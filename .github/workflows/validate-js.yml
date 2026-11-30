@@ -5,6 +5,8 @@ on:
       - '**.js'
       - '**.html'
       - '**.json'
+      - 'scripts/**'
+      - 'tests/shell/**'
       - 'sw.js'
       - 'tests/js/**'
       - 'supabase/migrations/**'
@@ -19,6 +21,11 @@ jobs:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
         run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js exercise-plateau.js evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js sw.js
+      - name: Validate Vercel Ignore Build Step script
+        run: |
+          bash -n scripts/vercel-ignore-build.sh
+          bash -n tests/shell/vercel-ignore-build.test.sh
+          bash tests/shell/vercel-ignore-build.test.sh
       - name: Check syntax of every JavaScript source and test file
         shell: bash
         run: |
