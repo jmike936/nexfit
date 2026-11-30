@@ -13,7 +13,7 @@ if (inlineScripts.length !== 1) {
 const externalConsumers = [
   // Referenced by inline HTML event-handler attributes.
   'closeFeedback', 'closeInstallHelp', 'setAuthMode', 'signOut',
-  'openProfileSection', 'go', 'openModal',
+  'openProfileSection', 'go', 'openModal', 'closeModal',
   // Referenced by classic browser modules loaded by index.html.
   '$', 'db', 'currentUser', 'activities', 'durationSeconds',
   'formatDuration', 'normalizeHumanText', 'esc', 'init', 'render'
