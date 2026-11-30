@@ -199,7 +199,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Validar os backfills sensíveis 008, 010, 016 e 017 com fixtures sintéticas, incluindo preservação de sessões/séries e integridade das referências do catálogo (PostgreSQL 16 descartável; fixtures representativas aprovadas no CI).
 - [ ] Criar testes automatizados para as regras críticas: identidade estável, reconciliação de histórico legado, contagem de execuções, evolução de carga/tempo e cálculo de volume.
 - [ ] Criar testes de integração para sincronização offline (reconexão, retomada, concorrência entre abas/dispositivos).
-- [ ] Adicionar lint e verificação automática no GitHub Actions a cada PR.
+- [x] Adicionar lint e verificação automática no GitHub Actions a cada PR.
   - [x] Verificar sintaxe de todos os arquivos JavaScript da aplicação e dos testes em cada PR que altera JavaScript (incluído nesta PR).
   - [ ] Adotar lint sem mascarar problemas legados nem introduzir dependências desnecessárias.
   - [x] Iniciada adoção incremental de ESLint 9.39.1 na suíte `tests/js`, com configuração flat e regras de correção do núcleo do ESLint, sem supressões; execução no GitHub Actions a cada PR que altera JavaScript (PR #314).
