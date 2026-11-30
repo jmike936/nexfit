@@ -73,11 +73,30 @@
   const activityDate=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
   return {id:pendingSession.id,user_id:userId,sport:'Musculação',activity_date:activityDate,duration_minutes:minutes,distance_km:null,notes};
  }
+ function isValidCancellationSessionId(value){
+  return typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+ }
+ function isValidCancellationTimestamp(value){
+  return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)&&Number.isFinite(Date.parse(value));
+ }
+ function parseOwnedCancellationQueue(pending,userId){
+  if(!Array.isArray(pending)||typeof userId!=='string'||!userId)return [];
+  const seen=new Set(),valid=[];
+  for(const item of pending){
+   if(!item||typeof item!=='object'||Array.isArray(item)||item.userId!==userId||!isValidCancellationSessionId(item.sessionId))continue;
+   if(!isValidCancellationTimestamp(item.queuedAt))continue;
+   if(seen.has(item.sessionId))continue;
+   seen.add(item.sessionId);valid.push({userId,sessionId:item.sessionId,queuedAt:item.queuedAt});
+  }
+  return valid;
+ }
  function queueCancellation(pending,sessionId,userId,queuedAt){
-  if(!sessionId||!userId)return null;
-  const queue=Array.isArray(pending)?pending.slice():[];
-  if(!queue.some(item=>item?.sessionId===sessionId&&item?.userId===userId)){
-   queue.push({userId,sessionId,queuedAt:queuedAt||new Date().toISOString()});
+  if(!isValidCancellationSessionId(sessionId)||typeof userId!=='string'||!userId)return null;
+  const queue=parseOwnedCancellationQueue(pending,userId);
+  if(!queue.some(item=>item.sessionId===sessionId)){
+   const timestamp=queuedAt||new Date().toISOString();
+   if(!isValidCancellationTimestamp(timestamp))return null;
+   queue.push({userId,sessionId,queuedAt:timestamp});
   }
   return queue;
  }
@@ -156,5 +175,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
+  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });

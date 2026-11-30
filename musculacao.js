@@ -1500,9 +1500,13 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(!navigator.onLine||!syncDb||!syncUserId||userRef()?.id!==syncUserId)return false;
   const key='nexfit-pending-workout-cancellations:'+syncUserId;let pending=[];
   try{pending=JSON.parse(localStorage.getItem(key)||'[]')}catch{return false}
-  if(!Array.isArray(pending)||!pending.length)return true;
+  pending=workoutSyncCore.parseOwnedCancellationQueue(pending,syncUserId);
+  try{localStorage.setItem(key,JSON.stringify(pending))}catch(error){console.warn('Não foi possível normalizar a fila local de cancelamentos',error);return false}
+  if(!pending.length)return true;
   for(const item of pending){
-   if(!item?.sessionId||item.userId!==syncUserId)continue;
+   if(userRef()?.id!==syncUserId)return false;
+   const owned=await syncDb.from('training_sessions').select('id').eq('id',item.sessionId).eq('athlete_id',syncUserId).maybeSingle();
+   if(owned.error||!owned.data||userRef()?.id!==syncUserId)return false;
    const logs=await syncDb.from('training_set_logs').delete().eq('session_id',item.sessionId);
    if(logs.error||userRef()?.id!==syncUserId)return false;
    const removed=await syncDb.from('training_sessions').delete().eq('id',item.sessionId).eq('athlete_id',syncUserId);

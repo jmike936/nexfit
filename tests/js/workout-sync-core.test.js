@@ -116,17 +116,33 @@ test('completed activity has a deterministic session marker and duration',()=>{
  }),payload);
 });
 
-test('cancellation queue deduplicates per user and session',()=>{
- const initial=[{userId:'athlete-a',sessionId:'s1',queuedAt:'old'}];
- const queued=sync.queueCancellation(initial,'s1','athlete-a','new');
+test('cancellation queue accepts only valid UUID sessions owned by the current account',()=>{
+ const sessionA='95b1d343-ec80-421c-9d12-c68528deba21';
+ const sessionB='bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae';
+ const timestamp='2026-11-30T10:00:00.000Z';
+ const initial=[{userId:'athlete-a',sessionId:sessionA,queuedAt:timestamp}];
+ const queued=sync.queueCancellation(initial,sessionA,'athlete-a','2026-11-30T10:01:00.000Z');
  assert.equal(queued.length,1);
- assert.equal(queued[0].queuedAt,'old');
- const extended=sync.queueCancellation(queued,'s2','athlete-a','new');
+ assert.equal(queued[0].queuedAt,timestamp);
+ const extended=sync.queueCancellation(queued,sessionB,'athlete-a','2026-11-30T10:02:00.000Z');
  assert.equal(extended.length,2);
- const other=sync.queueCancellation(extended,'s1','athlete-b','other');
- assert.equal(other.length,3);
- assert.equal(sync.removePendingCancellation(other,'s1','athlete-a').length,2);
+ assert.deepEqual(sync.queueCancellation(extended,sessionA,'athlete-b',timestamp),[{userId:'athlete-b',sessionId:sessionA,queuedAt:timestamp}]);
+ assert.equal(sync.removePendingCancellation(extended,sessionA,'athlete-a').length,1);
  assert.equal(sync.queueCancellation([],null,'athlete-a'),null);
+ assert.equal(sync.queueCancellation([],'not-a-uuid','athlete-a',timestamp),null);
+});
+test('persisted cancellation queue rejects malformed, foreign-account and duplicate entries',()=>{
+ const sessionA='95b1d343-ec80-421c-9d12-c68528deba21';
+ const sessionB='bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae';
+ const valid={userId:'athlete-a',sessionId:sessionA,queuedAt:'2026-11-30T10:00:00.000Z'};
+ const parsed=sync.parseOwnedCancellationQueue([
+  valid,valid,{...valid,userId:'athlete-b'},{...valid,sessionId:'malformed'},
+  {...valid,queuedAt:'not-a-date'},null,[],
+  {userId:'athlete-a',sessionId:sessionB,queuedAt:'2026-11-30T10:01:00.000Z'}
+ ],'athlete-a');
+ assert.deepEqual(parsed,[valid,{userId:'athlete-a',sessionId:sessionB,queuedAt:'2026-11-30T10:01:00.000Z'}]);
+ assert.deepEqual(sync.parseOwnedCancellationQueue([valid],'athlete-b'),[]);
+ assert.deepEqual(sync.parseOwnedCancellationQueue([valid],null),[]);
 });
 
 test('cross-context sync lock serializes independent coordinators when Web Locks is available',async()=>{
