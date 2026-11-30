@@ -1487,21 +1487,30 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   }catch(e){console.warn('Não foi possível guardar a sessão localmente',e);return false}
  }
  function clearPersistedWorkout(userId=userRef()?.id){try{if(userId)localStorage.removeItem(sessionStorageKeyFor(userId))}catch{}}
- function queueWorkoutCancellation(sessionId,userId=userRef()?.id){
+ function withPendingCancellationQueueLock(userId,operation){
+  return workoutSyncCore.withCrossContextLock(navigator.locks,'nexfit-workout-cancellations:'+String(userId),operation);
+ }
+ async function queueWorkoutCancellation(sessionId,userId=userRef()?.id){
   if(!sessionId||!userId)return false;
   try{
-   const key='nexfit-pending-workout-cancellations:'+String(userId),pending=JSON.parse(localStorage.getItem(key)||'[]');
-   const queue=workoutSyncCore.queueCancellation(pending,sessionId,userId,new Date().toISOString());
-   if(!queue)return false;
-   localStorage.setItem(key,JSON.stringify(queue));return true;
+   return await withPendingCancellationQueueLock(userId,()=>{
+    const key='nexfit-pending-workout-cancellations:'+String(userId),pending=JSON.parse(localStorage.getItem(key)||'[]');
+    const queue=workoutSyncCore.queueCancellation(pending,sessionId,userId,new Date().toISOString());
+    if(!queue)return false;
+    localStorage.setItem(key,JSON.stringify(queue));return true;
+   });
   }catch(error){console.warn('Não foi possível guardar o cancelamento pendente',error);return false}
  }
  async function syncPendingWorkoutCancellations(syncUserId,syncDb){
   if(!navigator.onLine||!syncDb||!syncUserId||userRef()?.id!==syncUserId)return false;
   const key='nexfit-pending-workout-cancellations:'+syncUserId;let pending=[];
-  try{pending=JSON.parse(localStorage.getItem(key)||'[]')}catch{return false}
-  pending=workoutSyncCore.parseOwnedCancellationQueue(pending,syncUserId);
-  try{localStorage.setItem(key,JSON.stringify(pending))}catch(error){console.warn('Não foi possível normalizar a fila local de cancelamentos',error);return false}
+  try{
+   pending=await withPendingCancellationQueueLock(syncUserId,()=>{
+    const stored=JSON.parse(localStorage.getItem(key)||'[]');
+    const normalized=workoutSyncCore.parseOwnedCancellationQueue(stored,syncUserId);
+    localStorage.setItem(key,JSON.stringify(normalized));return normalized;
+   });
+  }catch(error){console.warn('Não foi possível ler ou normalizar a fila local de cancelamentos',error);return false}
   if(!pending.length)return true;
   for(const item of pending){
    if(userRef()?.id!==syncUserId)return false;
@@ -1514,8 +1523,14 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
     }
    });
    if(!cancelled.ok)return false;
-   pending=workoutSyncCore.removePendingCancellation(pending,item.sessionId,syncUserId);
-   try{localStorage.setItem(key,JSON.stringify(pending))}catch(error){console.warn('Cancelamento concluído, mas não foi possível atualizar a fila local',error);return false}
+   try{
+    pending=await withPendingCancellationQueueLock(syncUserId,()=>{
+     const latest=JSON.parse(localStorage.getItem(key)||'[]');
+     const owned=workoutSyncCore.parseOwnedCancellationQueue(latest,syncUserId);
+     const updated=workoutSyncCore.removePendingCancellation(owned,item.sessionId,syncUserId);
+     localStorage.setItem(key,JSON.stringify(updated));return updated;
+    });
+   }catch(error){console.warn('Cancelamento concluído, mas não foi possível atualizar a fila local',error);return false}
   }
   return true;
  }
@@ -1919,8 +1934,8 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const cancelUserId=userRef()?.id,cancelDb=dbRef(),sessionId=session.id,localOnly=!!session.localOnly;
   if(!cancelUserId||!cancelDb){await showWorkoutDialog({title:'Não foi possível sair',message:'Não identificamos a conta desta sessão. Seu treino permanece salvo e nenhum registro foi apagado.',confirmLabel:'Entendi'});return;}
   const isSameAccount=()=>userRef()?.id===cancelUserId;
-  const queueAndClearCapturedSession=()=>{
-   if(!queueWorkoutCancellation(sessionId,cancelUserId))return false;
+  const queueAndClearCapturedSession=async()=>{
+   if(!await queueWorkoutCancellation(sessionId,cancelUserId))return false;
    clearPersistedWorkout(cancelUserId);return true;
   };
   const resetCancelledSession=()=>{
@@ -1928,7 +1943,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    clearPersistedWorkout(cancelUserId);restSnapshot=null;if(timer)clearInterval(timer);timer=null;activeRest=null;session=null;sessionPlan=[];sessionIndex=0;sessionExerciseRows=[];sessionLoads={};sessionSetLogs=[];skippedSetKeys.clear();skippedExerciseIndices.clear();return true;
   };
   if(!navigator.onLine){
-   if(!queueAndClearCapturedSession()){await showWorkoutDialog({title:'Treino preservado',message:'Não foi possível guardar o cancelamento neste aparelho. Seu treino continua salvo. Libere espaço e tente novamente.',confirmLabel:'Entendi',danger:true});return;}
+   if(!await queueAndClearCapturedSession()){await showWorkoutDialog({title:'Treino preservado',message:'Não foi possível guardar o cancelamento neste aparelho. Seu treino continua salvo. Libere espaço e tente novamente.',confirmLabel:'Entendi',danger:true});return;}
    if(isSameAccount()&&resetCancelledSession())home();
    await showWorkoutDialog({title:'Treino cancelado',message:'A sessão foi removida deste aparelho. A exclusão no servidor será concluída quando a conexão voltar.',confirmLabel:'Entendi'});return;
   }
@@ -1943,7 +1958,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   });
   if(!isSameAccount()){
    if(cancelled.ok)clearPersistedWorkout(cancelUserId);
-   else if(!queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
+   else if(!await queueAndClearCapturedSession())await showWorkoutDialog({title:'Não foi possível concluir o cancelamento',message:'A conta mudou durante o cancelamento e não foi possível guardar a exclusão pendente. Não limpe os dados deste navegador até resolver essa pendência.',confirmLabel:'Entendi',danger:true});
    return;
   }
   if(!cancelled.ok){
@@ -2141,7 +2156,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    try{
     const result=await db.from('training_sessions').insert(payload).select().single();
     if(!isSameAccount()){
-     if(!result.error){if(!queueWorkoutCancellation(sessionId,userId)){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error)console.warn('Não foi possível limpar uma sessão iniciada antes da troca de conta',cleanup.error)}}
+     if(!result.error){if(!await queueWorkoutCancellation(sessionId,userId)){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error)console.warn('Não foi possível limpar uma sessão iniciada antes da troca de conta',cleanup.error)}}
      return false;
     }
     if(!result.error){created=result.data;localOnly=false}
@@ -2149,7 +2164,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    }catch(error){if(!isSameAccount())return false;console.warn('Iniciando sessão local por falha de conexão',error)}
   }
   if(!isSameAccount()){
-   if(created&&!queueWorkoutCancellation(sessionId,userId)){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error)console.warn('Não foi possível limpar uma sessão iniciada antes da troca de conta',cleanup.error)}
+   if(created&&!await queueWorkoutCancellation(sessionId,userId)){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error)console.warn('Não foi possível limpar uma sessão iniciada antes da troca de conta',cleanup.error)}
    return false;
   }
   session={...(created||payload),localOnly};sessionExerciseRows=exercises;sessionView='picker';sessionPlan=[];sessionSetLogs=[];skippedSetKeys=new Set();skippedExerciseIndices=new Set();
@@ -2159,7 +2174,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   sessionIndex=0;sessionLoads={};
   if(!persistWorkoutState()){
    session=null;sessionPlan=[];sessionExerciseRows=[];
-   if(created){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error&&!queueWorkoutCancellation(sessionId,userId))console.warn('Não foi possível remover a sessão que não pôde ser salva localmente',cleanup.error)}
+   if(created){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error&&!await queueWorkoutCancellation(sessionId,userId))console.warn('Não foi possível remover a sessão que não pôde ser salva localmente',cleanup.error)}
    await showWorkoutDialog({title:'Não foi possível guardar a sessão',message:'Libere espaço no armazenamento deste aparelho e tente novamente.',confirmLabel:'Entendi',danger:true});return false;
   }
   renderExercisePicker();
