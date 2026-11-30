@@ -93,7 +93,7 @@ const css=`
 }
 `;
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
-let cache=null,cachedUserId=null,renderGeneration=0;
+let cache=null,renderGeneration=0;
 function kg(n){return Number(n).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg'}
 function formatDuration(value){const total=Math.max(0,Math.round(Number(value)||0)),hours=Math.floor(total/3600),minutes=Math.floor(total%3600/60),seconds=total%60;return hours?hours+':'+String(minutes).padStart(2,'0')+':'+String(seconds).padStart(2,'0'):minutes+':'+String(seconds).padStart(2,'0')}
 function formatMetric(value,type){return type==='time'?formatDuration(value):kg(value)}
@@ -187,7 +187,7 @@ async function load(expectedUserId,expectedClient,isCurrent){
   const exerciseKey=normalized;
   const addPoint=(metricType,value)=>{
    if(!Number.isFinite(value)||value<=0)return;
-   const key=exerciseKey+'|'+metricType,label=metricType==='time'?'Tempo':metricType==='volume'?'Volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'Carga';
+   const key=exerciseKey+'|'+metricType;
    if(!grouped.has(key))grouped.set(key,{name:normalizeHumanText(name),exerciseKey,metricType,points:[],latestDate:date});
    const group=grouped.get(key);
    if(date&&(!group.latestDate||new Date(date)>=new Date(group.latestDate))){group.name=normalizeHumanText(name);group.latestDate=date}
@@ -225,7 +225,7 @@ function renderWeeklyActivityPanel(data){
 function renderWeeklyVolumePanel(data){
  if(!data?.groups?.length||!data?.weeks?.length)return '<div class="evolution-panel"><h3>Séries semanais por grupo muscular</h3><p class="evolution-intro">Ainda não há séries registradas com grupo muscular identificado para este resumo.</p></div>';
  const weeks=data.weeks.slice(-4),formatSets=value=>Number(value||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
- const weekLabel=key=>{const [year,month,day]=key.split('-');return day+'/'+month};
+ const weekLabel=key=>{const [,month,day]=key.split('-');return day+'/'+month};
  const rows=data.groups.map(group=>'<tr><td><strong>'+esc(group.muscle)+'</strong><small>'+formatSets(group.totalSets)+' séries distribuídas</small></td>'+weeks.map(week=>'<td>'+formatSets(group.weeks[week]?.sets||0)+'</td>').join('')+'</tr>').join('');
  return '<div class="evolution-panel"><h3>Séries semanais por grupo muscular</h3><p class="evolution-intro">Contagem das séries registradas, sem multiplicar carga por repetições. Quando um exercício tem mais de um músculo principal, suas séries são distribuídas igualmente entre esses grupos. Séries por tempo também são contabilizadas quando vinculadas a um exercício do catálogo.</p><div class="evolution-volume-scroll" role="region" aria-label="Tabela de séries semanais por grupo muscular, rolável horizontalmente"><table class="evolution-volume-table"><thead><tr><th>Grupo muscular</th>'+weeks.map(week=>'<th>Semana '+weekLabel(week)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
@@ -245,7 +245,7 @@ async function render(host){
  const uid=user()?.id||null,client=getClient(),generation=++renderGeneration;
  const isCurrent=()=>!!uid&&!!client&&user()?.id===uid&&renderGeneration===generation&&host?.isConnected!==false;
  if(!isCurrent())return;
- cachedUserId=uid;cache=null;
+ cache=null;
  host.innerHTML='<div class="evolution-panel">Carregando histórico de cargas e durações…</div>';
  try{
   const loaded=await load(uid,client,isCurrent);
@@ -278,12 +278,12 @@ async function render(host){
    const allPoints=item.points,metricType=item.metricType,period=periodSelect.value,periodApi=window.NexfitEvolutionPeriods;
    const split=period==='all'?{current:allPoints,previous:[]}:periodApi.splitPeriods(allPoints,Number(period));
    const points=split.current.length?split.current:[],previousPoints=split.previous;
-   const isTimed=metricType==='time',metricName=isTimed?'duração':metricType==='volume'?'volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'carga',metricPlural=isTimed?'durações':metricType==='volume'?'volumes':metricType==='estimated1RM'||metricType==='estimated1RMBrzycki'?'estimativas de 1RM':'cargas';
+   const isTimed=metricType==='time',metricName=isTimed?'duração':metricType==='volume'?'volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'carga';
    const personalRecordData=detectPersonalRecords(points,metricType);
    const sessionPoints=sessionSeries(points,metricType);
    const latest=sessionPoints[sessionPoints.length-1],previous=sessionPoints.length>1?sessionPoints[sessionPoints.length-2]:null;
    const delta=previous?latest.value-previous.value:null,deltaPercent=previous&&previous.value>0?(delta/previous.value)*100:null;
-   const first=sessionPoints[0],overallDelta=first?latest.value-first.value:0,sessions=sessionPoints.length;
+   const sessions=sessionPoints.length;
    const currentSummary=periodApi.summarize(points,metricType),previousSummary=periodApi.summarize(previousPoints,metricType);
    const periodDelta=previousSummary.sessions?currentSummary.average-previousSummary.average:null,periodDeltaPct=previousSummary.average>0&&periodDelta!==null?periodDelta/previousSummary.average*100:null;
    const plateauApi=window.NexfitExercisePlateau;
@@ -315,6 +315,6 @@ async function render(host){
   select.addEventListener('change',()=>{if(isCurrent()){updateMetricOptions();paint()}});metricSelect.addEventListener('change',()=>{if(isCurrent())paint()});periodSelect.addEventListener('change',()=>{if(isCurrent())paint()});paint();
  }catch(error){if(!isCurrent())return;host.innerHTML='<div class="evolution-empty"><strong>Não foi possível carregar a evolução</strong><p>'+esc(error?.message||'Verifique sua conexão e tente novamente.')+'</p><button type="button" class="btn alt" id="retryExerciseEvolution">Tentar novamente</button></div>';host.querySelector('#retryExerciseEvolution')?.addEventListener('click',()=>{if(isCurrent()){cache=null;render(host)}})}
 }
-window.resetNexfitExerciseEvolutionUserState=function(){renderGeneration++;cache=null;cachedUserId=null};
+window.resetNexfitExerciseEvolutionUserState=function(){renderGeneration++;cache=null};
 window.renderNexfitExerciseEvolution=render;
 })();
