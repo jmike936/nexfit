@@ -151,6 +151,7 @@ export default [
       'no-sequences': 'error',
       'no-multi-assign': 'error',
       'no-return-assign': 'error',
+      'no-implicit-coercion': ['error', { boolean: false }],
       'no-extend-native': 'error',
       'no-global-assign': 'error',
       'no-proto': 'error',
