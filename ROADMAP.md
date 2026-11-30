@@ -361,6 +361,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [ ] Separar o JS da raiz em módulos (`src/`), sem alterar o comportamento.
   - [x] Inventariar a estrutura atual, contratos globais, dependências do HTML e requisitos do Service Worker; documentar sequência de migração incremental e checklist de regressão em `docs/auditorias/2026-11-30-js-modularization-plan.md`. Auditoria documental concluída; as movimentações de runtime são registradas nas etapas abaixo.
   - [x] Primeira migração mecânica: mover `evolution-periods.js` para `src/evolution/evolution-periods.js`, atualizar carregamento clássico, teste, ESLint e pré-cache do Service Worker; manter API global `NexfitEvolutionPeriods` e formato CommonJS para testes. PR em validação; PWA 1.5.27 / build `20261130.026`, SW v154.
+  - [x] Segunda migração mecânica: mover `exercise-plateau.js` para `src/evolution/exercise-plateau.js`, mantendo API global/CommonJS e atualizando HTML, teste, ESLint, CI e pré-cache offline. PR em validação; PWA 1.5.28 / build `20261130.027`, SW v155.
 
 ## Prioridade 7 — Análise de evolução do atleta
 
