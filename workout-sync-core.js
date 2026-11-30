@@ -77,7 +77,9 @@
   return typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
  }
  function isValidCancellationTimestamp(value){
-  return typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)&&Number.isFinite(Date.parse(value));
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value))return false;
+  const parsed=Date.parse(value);
+  return Number.isFinite(parsed)&&new Date(parsed).toISOString()===value;
  }
  function parseOwnedCancellationQueue(pending,userId){
   if(!Array.isArray(pending)||typeof userId!=='string'||!userId)return [];
