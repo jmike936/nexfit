@@ -13,24 +13,15 @@ if ! git cat-file -e "${previous_sha}^{commit}" 2>/dev/null; then
   exit 1
 fi
 
-if git diff --quiet "$previous_sha" HEAD -- . \
-  ':(exclude)**/*.md' \
-  ':(exclude)docs/**' \
-  ':(exclude)supabase/**' \
-  ':(exclude)tests/**' \
-  ':(exclude).github/**'; then
+pathspecs=(. ':(exclude)**/*.md' ':(exclude)docs/**' ':(exclude)supabase/**' ':(exclude)tests/**' ':(exclude).github/**')
+if git diff --quiet "$previous_sha" HEAD -- "${pathspecs[@]}"; then
   echo "No deployable application changes detected; skipping the build."
   exit 0
 else
   diff_status=$?
   if [[ "$diff_status" -eq 1 ]]; then
     echo "Deployable application changes detected; running the build. Previous commit: ${previous_sha:0:12}."
-    git diff --name-only "$previous_sha" HEAD -- . \\
-      ':(exclude)**/*.md' \\
-      ':(exclude)docs/**' \\
-      ':(exclude)supabase/**' \\
-      ':(exclude)tests/**' \\
-      ':(exclude).github/**'
+    git diff --name-only "$previous_sha" HEAD -- "${pathspecs[@]}"
   else
     echo "Unable to compare commits (git diff exit $diff_status); running the build."
   fi
