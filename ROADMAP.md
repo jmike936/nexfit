@@ -113,7 +113,9 @@ Integração com o roadmap existente:
   - [x] Atualizar a configuração do projeto Vercel para executar `bash scripts/vercel-ignore-build.sh`.
   - [ ] Validar o novo comando em um merge somente documental: deve ignorar quando o SHA anterior estiver disponível e não houver mudanças executáveis; se faltar SHA/commit ou houver erro, deve construir e registrar o motivo.
   - Primeiro uso do script: o deploy `e7e2246` ocorreu antes de a configuração nova ser ativada e usou o comando antigo. Depois, `a84e1b4` e `5732b63` executaram o script novo e construíram porque o único caminho executável detectado foi `scripts/vercel-ignore-build.sh` (adição/ajuste do próprio script). Ambos ficaram `READY`; nenhum alterou o app/PWA ou o Supabase.
-  - O próximo merge documental isolado será o teste efetivo de skip. O fallback continua seguro e os logs agora informam SHA anterior e caminhos que acionaram build.
+  - [x] Corrigida a exclusão de Markdown na raiz com `:(exclude)*.md`; teste de integração usa repositório Git temporário real e confirma que Markdown raiz/subpastas, Supabase, testes e workflows não contam como mudança executável (PR #338).
+  - O deploy `2761445` acionou build somente pela alteração de `scripts/vercel-ignore-build.sh`, que era esperada; terminou `READY`. O próximo merge documental isolado após essa atualização é o teste efetivo do skip.
+  - O fallback continua seguro: SHA/commit ausente, erro de comparação ou mudança executável seguem para build; logs informam SHA anterior e caminhos que acionaram build.
 
 ## Infraestrutura PWA e atualizações
 
