@@ -28,3 +28,12 @@ test('exercise selector deduplicates names across identity and catalog versions'
  assert.match(evolution,/id="evolutionMetricSelect"/);
  assert.match(evolution,/cache\.filter\(item=>item\.exerciseKey===group\?\.key\)/);
 });
+
+test('mobile evolution panels constrain intrinsic width and wrap weekly comparison labels',()=>{
+ assert.match(evolution,/\.evolution-wrap\{display:grid;gap:14px;width:100%;max-width:100%;min-width:0/);
+ assert.match(evolution,/\.evolution-wrap>\*\{min-width:0;max-width:100%/);
+ assert.match(evolution,/\.evolution-volume-scroll\{width:100%;min-width:0;max-width:100%/);
+ assert.match(evolution,/\.evolution-chart-scroll\{width:100%;min-width:0;max-width:100%/);
+ assert.match(evolution,/\.evolution-stat small\{display:block/);
+ assert.match(evolution,/overflow-wrap:anywhere/);
+});
