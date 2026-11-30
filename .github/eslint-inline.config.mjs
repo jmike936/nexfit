@@ -148,7 +148,6 @@ export default [
       'no-useless-call': 'error',
       'no-useless-constructor': 'error',
       'no-extra-bind': 'error',
-      'no-useless-undefined': 'error',
       'no-extend-native': 'error',
       'no-global-assign': 'error',
       'no-proto': 'error',
