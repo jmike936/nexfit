@@ -62,3 +62,30 @@
 ## Fora do escopo desta auditoria
 
 A auditoria não moveu arquivos nem alterou o runtime. Também não comprova execução em navegador real, Safari/iOS, Android ou PWA instalado. Esses testes continuam necessários antes de considerar a modularização concluída.
+
+## Auditoria complementar dos próximos candidatos — 30/11/2026
+
+A leitura integral dos dois módulos de suporte ao treino e dos seus consumidores confirmou os seguintes contratos:
+
+### workout-sync-core.js
+
+- É uma biblioteca de primitivas de sincronização offline, sem acesso direto ao DOM; usa uma fábrica compatível com CommonJS e publica NexfitWorkoutSyncCore no escopo global.
+- O consumidor de runtime identificado é musculacao.js, que captura window.NexfitWorkoutSyncCore no início da inicialização e interrompe o carregamento se a API não estiver disponível.
+- A API participa de coordenação entre abas, locks, fila de cancelamentos, validação de snapshots vinculados ao atleta, merge de séries e sincronização. A migração deve ser estritamente mecânica: nenhuma alteração de semântica, persistência, identidade ou concorrência.
+- O teste tests/js/workout-sync-core.test.js importa o caminho da raiz e deverá ser atualizado. O script precisa continuar carregado antes de musculacao.js em index.html e no pré-cache do Service Worker.
+
+### workout-personal-records.js
+
+- É uma biblioteca pequena e independente de DOM, com fábrica CommonJS para testes e API global NexfitWorkoutPersonalRecords no navegador.
+- O consumidor identificado é musculacao.js, que consulta a API durante a detecção de recordes; index.html carrega o arquivo antes de musculacao.js.
+- O teste tests/js/workout-personal-records.test.js importa o caminho da raiz e deverá acompanhar eventual movimentação.
+- Por ser menor e não participar da coordenação offline, é o candidato preferencial para a próxima migração mecânica após a confirmação da publicação da etapa anterior.
+
+### Ordem e bloqueios
+
+1. Aguardar a Vercel confirmar em produção o commit que contém a quarta migração (exercise-evolution.js). A inspeção de 30/11/2026 ainda apontou como produção o commit da terceira migração; portanto, não iniciar nova alteração executável agora.
+2. Depois da confirmação, mover somente workout-personal-records.js em uma PR, preservando a API global/CommonJS e a ordem de carregamento.
+3. Em PR posterior e separada, migrar workout-sync-core.js, com testes específicos para todos os contratos de sincronização e concorrência.
+4. Manter musculacao.js e o script inline na raiz até que seus consumidores e efeitos colaterais sejam tratados em uma etapa própria.
+
+Esta auditoria é documental: não altera arquivos executáveis, dados, SQL, políticas ou configuração do Supabase.
