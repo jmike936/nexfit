@@ -1615,13 +1615,10 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   return true;
   }catch(error){console.warn('Falha ao sincronizar treino offline',error);return false}
   };
-  if(navigator.locks?.request){
-   return navigator.locks.request('nexfit-workout-sync:'+syncUserId,async()=>{
-    if(!isSameAccount())return false;
-    return runSync();
-   });
-  }
-  return runSync();
+  return workoutSyncCore.withCrossContextLock(navigator.locks,'nexfit-workout-sync:'+syncUserId,async()=>{
+   if(!isSameAccount())return false;
+   return runSync();
+  });
   });
  }
 

@@ -75,6 +75,45 @@ test('cancellation queue deduplicates per user and session',()=>{
  assert.equal(sync.queueCancellation([],null,'athlete-a'),null);
 });
 
+test('cross-context sync lock serializes independent coordinators when Web Locks is available',async()=>{
+ const state={active:0,maxActive:0,calls:0};
+ const locks={
+  tail:Promise.resolve(),
+  request(name,options,callback){
+   assert.equal(name,'nexfit-workout-sync:athlete-a');
+   assert.deepEqual(options,{mode:'exclusive'});
+   const previous=this.tail;
+   let release;
+   this.tail=new Promise(resolve=>{release=resolve});
+   return previous.then(async()=>{
+    state.active++;state.calls++;state.maxActive=Math.max(state.maxActive,state.active);
+    try{return await callback()}finally{state.active--;release()}
+   });
+  }
+ };
+ const tabA=sync.createSyncCoordinator(),tabB=sync.createSyncCoordinator();
+ const run=(coordinator,label)=>coordinator.run('athlete-a',()=>sync.withCrossContextLock(locks,'nexfit-workout-sync:athlete-a',async()=>{
+  await new Promise(resolve=>{setImmediate(resolve)});
+  return label;
+ }));
+ const results=await Promise.all([run(tabA,'tab-a'),run(tabB,'tab-b')]);
+ assert.deepEqual(results,['tab-a','tab-b']);
+ assert.equal(state.calls,2);
+ assert.equal(state.maxActive,1);
+});
+
+test('cross-context sync lock falls back to local operation when Web Locks is unavailable',async()=>{
+ let calls=0;
+ const result=await sync.withCrossContextLock(null,'nexfit-workout-sync:athlete-a',async()=>++calls);
+ assert.equal(result,1);
+ assert.equal(calls,1);
+});
+
+test('cross-context sync lock validates its operation and key',async()=>{
+ await assert.rejects(sync.withCrossContextLock(null,'key',null),/operação/);
+ await assert.rejects(sync.withCrossContextLock(null,'',async()=>true),/chave/);
+});
+
 test('sync coordinator coalesces concurrent calls and allows retry after failure',async()=>{
  const coordinator=sync.createSyncCoordinator();
  let calls=0,release;

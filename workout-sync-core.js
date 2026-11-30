@@ -74,6 +74,14 @@
  function isCurrentWorkoutStep(plan,index,item){
   return Array.isArray(plan)&&Number.isInteger(index)&&index>=0&&plan[index]===item;
  }
+ async function withCrossContextLock(locks,key,operation){
+  if(typeof operation!=='function')throw new Error('A operação de sincronização é obrigatória.');
+  if(!key)throw new Error('A chave de sincronização é obrigatória.');
+  if(typeof locks?.request==='function'){
+   return locks.request(key,{mode:'exclusive'},async()=>operation());
+  }
+  return operation();
+ }
  function createSyncCoordinator(){
   const pending=new Map();
   return {
@@ -126,5 +134,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,syncWorkoutSnapshot};
+  return {mergeSetLogs,isOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,queueCancellation,removePendingCancellation,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });
