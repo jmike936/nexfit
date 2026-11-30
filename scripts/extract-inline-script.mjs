@@ -15,9 +15,10 @@ const externalConsumers = [
   'closeFeedback', 'closeInstallHelp', 'setAuthMode', 'signOut',
   'openProfileSection', 'go', 'openModal',
   // Referenced by classic browser modules loaded by index.html.
-  '
-, 'db', 'currentUser', 'activities', 'durationSeconds',
+  '$', 'db', 'currentUser', 'activities', 'durationSeconds',
   'formatDuration', 'normalizeHumanText', 'esc', 'init', 'render'
 ];
-const consumerReferences = `\\nvoid [${externalConsumers.join(', ')}];\\n`;
+const consumerReferences = \`
+void [\${externalConsumers.join(', ')}];
+\`;
 fs.writeFileSync('.inline-script.generated.js', inlineScripts[0][2] + consumerReferences, 'utf8');
