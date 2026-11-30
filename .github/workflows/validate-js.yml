@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
-        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js exercise-plateau.js evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js
+        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js exercise-plateau.js evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js sw.js
       - name: Check syntax of every JavaScript source and test file
         shell: bash
         run: |
