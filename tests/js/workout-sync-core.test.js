@@ -40,6 +40,17 @@ test('session snapshot rejects malformed persisted structures before restoration
  ])assert.equal(sync.isOwnedSessionSnapshot(invalid,'athlete-a'),false);
 });
 
+test('persisted snapshot parser safely rejects corrupt JSON and foreign ownership',()=>{
+ const valid={userId:'athlete-a',sessionId:'session-1',session:{id:'session-1',athlete_id:'athlete-a'}};
+ assert.deepEqual(sync.parseOwnedSessionSnapshot(JSON.stringify(valid),'athlete-a'),valid);
+ assert.equal(sync.parseOwnedSessionSnapshot('{broken','athlete-a'),null);
+ assert.equal(sync.parseOwnedSessionSnapshot('null','athlete-a'),null);
+ assert.equal(sync.parseOwnedSessionSnapshot('[]','athlete-a'),null);
+ assert.equal(sync.parseOwnedSessionSnapshot(JSON.stringify({...valid,userId:'athlete-b'}),'athlete-a'),null);
+ assert.equal(sync.parseOwnedSessionSnapshot('', 'athlete-a'),null);
+ assert.equal(sync.parseOwnedSessionSnapshot(null,'athlete-a'),null);
+});
+
 test('session snapshot rejects mismatched session identity and athlete ownership',()=>{
  const base={userId:'athlete-a',sessionId:'session-1',session:{id:'session-1',athlete_id:'athlete-a'}};
  assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
