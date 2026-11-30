@@ -18,10 +18,5 @@ export default [
         clearImmediate: 'readonly'
       }
     },
-    rules: {
-      // The first rollout establishes correctness checks without hiding legacy
-      // unused-variable debt; that rule will be enabled in a later cleanup.
-      'no-unused-vars': 'off'
-    }
   }
 ];
