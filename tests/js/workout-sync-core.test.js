@@ -202,6 +202,37 @@ test('cancellation queue read-modify-write is serialized across independent tabs
  ]);
 });
 
+test('sync cleanup preserves a cancellation added while the server request is in flight',async()=>{
+ const state={tail:Promise.resolve(),values:new Map()};
+ const locks={request(name,options,callback){
+  assert.equal(name,'nexfit-workout-cancellations:athlete-a');
+  assert.deepEqual(options,{mode:'exclusive'});
+  const previous=state.tail;let release;state.tail=new Promise(resolve=>{release=resolve});
+  return previous.then(async()=>{try{return await callback()}finally{release()}});
+ }};
+ const key='nexfit-pending-workout-cancellations:athlete-a';
+ const first='95b1d343-ec80-421c-9d12-c68528deba21';
+ const second='bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae';
+ state.values.set(key,JSON.stringify(sync.queueCancellation([],first,'athlete-a','2026-11-30T10:00:00.000Z')));
+ const syncSnapshot=await sync.withCrossContextLock(locks,'nexfit-workout-cancellations:athlete-a',()=>{
+  return sync.parseOwnedCancellationQueue(JSON.parse(state.values.get(key)),'athlete-a');
+ });
+ assert.equal(syncSnapshot.length,1);
+ // Another tab enqueues while the first cancellation is waiting for the server.
+ await sync.withCrossContextLock(locks,'nexfit-workout-cancellations:athlete-a',()=>{
+  const latest=JSON.parse(state.values.get(key));
+  state.values.set(key,JSON.stringify(sync.queueCancellation(latest,second,'athlete-a','2026-11-30T10:01:00.000Z')));
+ });
+ // Completion must re-read the current queue, not write back the stale sync snapshot.
+ const remaining=await sync.withCrossContextLock(locks,'nexfit-workout-cancellations:athlete-a',()=>{
+  const latest=sync.parseOwnedCancellationQueue(JSON.parse(state.values.get(key)),'athlete-a');
+  const updated=sync.removePendingCancellation(latest,first,'athlete-a');
+  state.values.set(key,JSON.stringify(updated));return updated;
+ });
+ assert.deepEqual(remaining.map(item=>item.sessionId),[second]);
+ assert.deepEqual(JSON.parse(state.values.get(key)).map(item=>item.sessionId),[second]);
+});
+
 test('cross-context sync lock falls back to local operation when Web Locks is unavailable',async()=>{
  let calls=0;
  const result=await sync.withCrossContextLock(null,'nexfit-workout-sync:athlete-a',async()=>++calls);
