@@ -132,6 +132,10 @@ export default [
       'no-new': 'error',
       'no-object-constructor': 'error',
       'no-throw-literal': 'error',
+      'no-extend-native': 'error',
+      'no-global-assign': 'error',
+      'no-proto': 'error',
+      'no-prototype-builtins': 'error',
       'no-unexpected-multiline': 'error',
       'use-isnan': 'error'
     }
