@@ -27,7 +27,14 @@
   for(const key of ['sessionSetLogs','sessionExerciseRows','skippedSetKeys','skippedExerciseIndices','subworkouts']){
    if(saved[key]!==undefined&&!Array.isArray(saved[key]))return false;
   }
-  if(saved.sessionLoads!==undefined&&(!saved.sessionLoads||typeof saved.sessionLoads!=='object'||Array.isArray(saved.sessionLoads)))return false;
+  if(saved.sessionSetLogs?.some(row=>!row||typeof row!=='object'||Array.isArray(row)))return false;
+  if(saved.sessionExerciseRows?.some(row=>!row||typeof row!=='object'||Array.isArray(row)||(row.sets!==undefined&&(!Array.isArray(row.sets)||row.sets.some(set=>!set||typeof set!=='object'||Array.isArray(set))))))return false;
+  if(saved.skippedSetKeys?.some(key=>typeof key!=='string'))return false;
+  if(saved.skippedExerciseIndices?.some(index=>!Number.isInteger(index)||index<0))return false;
+  if(saved.subworkouts?.some(row=>!row||typeof row!=='object'||Array.isArray(row)))return false;
+  if(saved.sessionLoads!==undefined&&(!saved.sessionLoads||typeof saved.sessionLoads!=='object'||Array.isArray(saved.sessionLoads)||Object.values(saved.sessionLoads).some(value=>value!==null&&!['string','number'].includes(typeof value))))return false;
+  for(const key of ['current','version'])if(saved[key]!==undefined&&(!saved[key]||typeof saved[key]!=='object'||Array.isArray(saved[key])))return false;
+  for(const key of ['rest','exerciseTimer'])if(saved[key]!==undefined&&saved[key]!==null&&(!saved[key]||typeof saved[key]!=='object'||Array.isArray(saved[key])))return false;
   if(saved.sessionIndex!==undefined&&(!Number.isInteger(saved.sessionIndex)||saved.sessionIndex<0))return false;
   if(saved.updatedAt!==undefined&&(!Number.isFinite(saved.updatedAt)||saved.updatedAt<0))return false;
   return true;
