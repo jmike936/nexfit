@@ -303,7 +303,8 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Incluídos `exercise-evolution.js` e `workout-personal-records.js` no ESLint; removidos cinco valores/estados sem uso da Evolução sem alterar o comportamento (PR #326, CI aprovado).
   - [x] Incluído `exercise-library.js` após remover parâmetros `catch` sem uso e trocar atribuições DOM após `await` por atualizações de atributos (PR #328; CI aprovado).
   - [x] Incluído `workout-history.js` após remover estado sem consumo, substituir o handler de salvar por listener com ciclo de vida isolado e usar atributos para estado disabled (PR #329; CI aprovado).
-  - [ ] `musculacao.js`, `sw.js` e scripts inline de `index.html` continuam fora do lint; mapear contexto browser/service worker e globais antes da inclusão.
+  - [x] Incluído `sw.js` no ESLint/CI; validação de lint e sintaxe aprovada (PR #331), sem mudança no comportamento/cache PWA.
+  - [ ] `musculacao.js` e scripts inline de `index.html` continuam fora do lint; mapear contexto browser e globais antes da inclusão. O módulo `musculacao.js` é extenso e deve ser expandido em escopo incremental, sem supressões em massa.
 - [x] Reescrever o README: apresenta o app e sua arquitetura, configuração/segurança do Supabase, ordem dos SQLs, execução local, testes automatizados e política de publicação.
 - [ ] Concluir auditoria RLS ponta a ponta: validar policies extras/permissivas, chamadas PostgREST, Storage/Auth e chave pública no front-end.
   - [x] Analisar os retornos reais de RLS/Storage, funções `SECURITY DEFINER`, grants efetivos e default privileges; identificar grants diretos a `anon` que a migration 19 não removia.
