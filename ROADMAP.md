@@ -329,6 +329,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Corrigir o `search_path` mutável da função `nexfit_cleanup_deleted_workout_activity()` com `search_path = ''`, mantendo `SECURITY INVOKER` e sem alterar corpo, trigger ou permissões; PR #285 integrada após CI aprovado. Migration ainda não aplicada em produção.
   - [ ] Aplicar a migration 20 no Supabase real após backup e validação do aviso sobre os default privileges de `supabase_admin`; executar novamente as consultas de auditoria e confirmar os privilégios efetivos.
     - [ ] Bloqueio operacional: o backup pelo painel do Supabase não está disponível para o usuário; não aplicar hardening em produção até existir cópia recuperável verificada ou estratégia alternativa de recuperação aprovada.
+    - [x] Documentado procedimento alternativo com Supabase CLI, proteção externa dos dumps, itens que exigem backup separado (Storage e configurações), e teste de restauração isolado em docs/procedimentos/backup-e-recuperacao-supabase.md. O backup real e o teste de restore continuam pendentes; nenhum dado foi exportado e nenhuma mudança foi feita no Supabase.
 - [ ] Separar o JS da raiz em módulos (`src/`), sem alterar o comportamento.
 
 ## Prioridade 7 — Análise de evolução do atleta
