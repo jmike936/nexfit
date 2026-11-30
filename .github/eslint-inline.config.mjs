@@ -91,6 +91,7 @@ export default [
       'no-else-return': 'error',
       'no-unneeded-ternary': 'error',
       'no-useless-concat': 'error',
+      'no-lonely-if': 'error',
       'no-compare-neg-zero': 'error',
       'no-cond-assign': 'error',
       'no-constant-binary-expression': 'error',
