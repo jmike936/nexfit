@@ -111,8 +111,9 @@ Integração com o roadmap existente:
 - [x] Extrair o Ignore Build Step para `scripts/vercel-ignore-build.sh`, com diagnóstico explícito para SHA anterior ausente, commit anterior indisponível, mudanças executáveis e erro de comparação; preservar fallback seguro (PR #333).
   - [x] Adicionar testes shell para as decisões de skip/build e executá-los no GitHub Actions (PR #333, CI aprovado).
   - [x] Atualizar a configuração do projeto Vercel para executar `bash scripts/vercel-ignore-build.sh`.
-  - [ ] Validar o novo comando em um próximo merge somente documental: deve ignorar quando o SHA anterior estiver disponível e não houver mudanças executáveis; se faltar SHA/commit ou houver erro, deve construir e registrar o motivo.
-  - O deploy do commit `891574a` começou antes da atualização da configuração e ainda registrou o comando antigo; por isso, não conta como validação do novo script. O deploy terminou `READY`, sem alteração funcional no app/PWA/Supabase.
+  - [ ] Validar o novo comando em um merge somente documental: deve ignorar quando o SHA anterior estiver disponível e não houver mudanças executáveis; se faltar SHA/commit ou houver erro, deve construir e registrar o motivo.
+  - Primeiro uso do script: o deploy `e7e2246` ocorreu antes de a configuração nova ser ativada e usou o comando antigo. Depois, `a84e1b4` e `5732b63` executaram o script novo e construíram porque o único caminho executável detectado foi `scripts/vercel-ignore-build.sh` (adição/ajuste do próprio script). Ambos ficaram `READY`; nenhum alterou o app/PWA ou o Supabase.
+  - O próximo merge documental isolado será o teste efetivo de skip. O fallback continua seguro e os logs agora informam SHA anterior e caminhos que acionaram build.
 
 ## Infraestrutura PWA e atualizações
 
