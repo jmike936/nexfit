@@ -86,15 +86,15 @@ async function loadImage(url,img){
  try{
   if('caches' in window){
    const cache=await caches.open(IMAGE_CACHE),cached=await cache.match(safe);
-   if(cached){const blob=await cached.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.src=objectUrl;return}
+   if(cached){const blob=await cached.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.setAttribute('src',objectUrl);return}
   }
-  if(!navigator.onLine){img.hidden=true;return}
+  if(!navigator.onLine){img.setAttribute('hidden','');return}
   const response=await fetch(safe,{mode:'cors'});
   if(!response.ok)throw Error('Imagem indisponível');
   const copy=response.clone();
-  if('caches' in window){try{const cache=await caches.open(IMAGE_CACHE);await cache.put(safe,copy)}catch(_){}}
-  const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.src=objectUrl;
- }catch(error){img.src=safe;img.hidden=false}
+  if('caches' in window){try{const cache=await caches.open(IMAGE_CACHE);await cache.put(safe,copy)}catch{}}
+  const blob=await response.blob(),objectUrl=URL.createObjectURL(blob);objectUrls.push(objectUrl);img.setAttribute('src',objectUrl);
+ }catch{img.setAttribute('src',safe);img.removeAttribute('hidden')}
 }
 function closeDetail(){
  const modal=$('exerciseLibraryModal');if(modal)modal.hidden=true;
