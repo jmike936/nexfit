@@ -269,6 +269,15 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Validar os backfills sensíveis 008, 010, 016 e 017 com fixtures sintéticas, incluindo preservação de sessões/séries e integridade das referências do catálogo (PostgreSQL 16 descartável; fixtures representativas aprovadas no CI).
 - [ ] Criar testes automatizados para as regras críticas: identidade estável, reconciliação de histórico legado, contagem de execuções, evolução de carga/tempo e cálculo de volume.
 - [ ] Criar testes de integração para sincronização offline (reconexão, retomada, concorrência entre abas/dispositivos).
+  - [ ] **Validação real em navegador (não substituída por mocks):**
+    - [ ] Com uma sessão em andamento, ficar offline, registrar séries e confirmar que o estado permanece salvo após recarregar/fechar e reabrir o app.
+    - [ ] Reconectar e confirmar que sessão e séries pendentes são sincronizadas; repetir o ciclo para verificar que não há duplicação.
+    - [ ] Interromper a conexão durante cada etapa de sincronização (sessão, séries e atividade concluída), reconectar e confirmar retomada idempotente.
+    - [ ] Abrir a mesma conta em duas abas, provocar sincronização simultânea e confirmar que Web Locks serializa as tentativas quando disponível.
+    - [ ] Repetir em navegador sem Web Locks (ou com a API indisponível) e confirmar que a restrição única/recuperação de corrida mantém uma única atividade.
+    - [ ] Trocar de conta durante uma tentativa pendente e confirmar que nenhum dado da conta anterior é gravado/exibido na conta nova.
+    - [ ] Repetir em iOS/Safari e Android/Chrome, incluindo retorno do app do segundo plano; registrar navegador, versão, conectividade e resultado.
+  - [x] Cobertura automatizada determinística com banco/adaptador simulado: retry de falhas, idempotência, corrida de inserção entre abas simuladas sem Web Locks e troca de conta (PR #318 e #319). Esta cobertura não comprova comportamento real do navegador, Web Locks, armazenamento local ou PostgREST.
 - [x] Adicionar lint e verificação automática no GitHub Actions a cada PR.
   - [x] Verificar sintaxe de todos os arquivos JavaScript da aplicação e dos testes em cada PR que altera JavaScript (incluído nesta PR).
   - [ ] Adotar lint sem mascarar problemas legados nem introduzir dependências desnecessárias.
