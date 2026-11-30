@@ -20,3 +20,10 @@ test('chart exposes recent session values in readable text, not only SVG tooltip
  assert.match(evolution,/Registros mais recentes do gráfico/);
  assert.match(evolution,/formatMetric\(p\.value,metricType\)/);
 });
+
+test('exercise selector lists logical exercises once and keeps indicators in a separate selector',()=>{
+ assert.match(evolution,/new Map\(cache\.map\(item=>\[item\.exerciseKey,item\.name\]\)\)/);
+ assert.match(evolution,/id="evolutionMetricSelect"/);
+ assert.match(evolution,/cache\.filter\(item=>item\.exerciseKey===group\?\.key\)/);
+ assert.match(evolution,/entry\.exerciseKey===selectedGroup\.key&&entry\.metricType===metricSelect\.value/);
+});
