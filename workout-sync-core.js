@@ -19,9 +19,17 @@
   return [...merged.values()];
  }
  function isOwnedSessionSnapshot(saved,userId){
-  if(!saved||!userId||saved.userId!==userId||!saved.sessionId)return false;
-  if(saved.session&&saved.session.id!==saved.sessionId)return false;
-  if(saved.session?.athlete_id&&saved.session.athlete_id!==userId)return false;
+  if(!saved||typeof saved!=='object'||Array.isArray(saved)||!userId||saved.userId!==userId||typeof saved.sessionId!=='string'||!saved.sessionId.trim())return false;
+  if(saved.session!==undefined&&saved.session!==null){
+   if(typeof saved.session!=='object'||Array.isArray(saved.session)||saved.session.id!==saved.sessionId)return false;
+   if(saved.session.athlete_id!=null&&saved.session.athlete_id!==userId)return false;
+  }
+  for(const key of ['sessionSetLogs','sessionExerciseRows','skippedSetKeys','skippedExerciseIndices','subworkouts']){
+   if(saved[key]!==undefined&&!Array.isArray(saved[key]))return false;
+  }
+  if(saved.sessionLoads!==undefined&&(!saved.sessionLoads||typeof saved.sessionLoads!=='object'||Array.isArray(saved.sessionLoads)))return false;
+  if(saved.sessionIndex!==undefined&&(!Number.isInteger(saved.sessionIndex)||saved.sessionIndex<0))return false;
+  if(saved.updatedAt!==undefined&&(!Number.isFinite(saved.updatedAt)||saved.updatedAt<0))return false;
   return true;
  }
  function buildSessionPayload(session,saved,userId){
