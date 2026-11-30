@@ -128,6 +128,10 @@ export default [
       'no-extra-semi': 'error',
       'no-invalid-regexp': 'error',
       'no-regex-spaces': 'error',
+      'no-array-constructor': 'error',
+      'no-new': 'error',
+      'no-object-constructor': 'error',
+      'no-throw-literal': 'error',
       'no-unexpected-multiline': 'error',
       'use-isnan': 'error'
     }
