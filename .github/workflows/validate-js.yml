@@ -21,6 +21,13 @@ jobs:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
         run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js workout-sync-core.js exercise-evolution-core.js exercise-plateau.js evolution-periods.js exercise-evolution.js workout-personal-records.js exercise-library.js workout-history.js sw.js musculacao.js
+      - name: Lint inline browser script for undefined globals
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'rm -f .inline-script.generated.js' EXIT
+          node scripts/extract-inline-script.mjs
+          npx --yes eslint@10.16.0 --config .github/eslint-inline.config.mjs .inline-script.generated.js
       - name: Validate Vercel Ignore Build Step script
         run: |
           bash -n scripts/vercel-ignore-build.sh
