@@ -113,6 +113,7 @@
   if(!isCurrent())return {ok:false,reason:'account-changed'};
   if(owned?.error)return {ok:false,reason:'lookup-failed',error:owned.error};
   if(!owned?.data)return {ok:true,reason:'already-absent'};
+  if(owned.data.id!==sessionId||(owned.data.athlete_id!=null&&owned.data.athlete_id!==userId))return {ok:false,reason:'lookup-failed'};
   let logs;
   try{logs=await db.deleteSetLogs(sessionId)}catch(error){return {ok:false,reason:'logs-delete-failed',error}}
   if(logs?.error)return {ok:false,reason:'logs-delete-failed',error:logs.error};
