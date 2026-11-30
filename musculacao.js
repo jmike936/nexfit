@@ -1722,7 +1722,7 @@ function renderSessionStep(){
   try{
    const cacheUserId=userRef()?.id,raw=cacheUserId?localStorage.getItem('nexfit-exercise-library:v2:'+cacheUserId):null;
    const libraryItems=raw?JSON.parse(raw).items:[];
-   const normalizeLookupName=value=>String(value||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\\s+/g,' ');
+   const normalizeLookupName=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ');
    const canonical=Array.isArray(libraryItems)?(libraryItems.find(entry=>String(entry.id)===String(e.catalog_exercise_id))||libraryItems.find(entry=>normalizeLookupName(entry.name)===normalizeLookupName(e.name))):null;
    if(canonical)guidanceExercise={...e,media_url:canonical.demonstration_image_url||e.media_url,media_end_url:canonical.demonstration_end_image_url||e.media_end_url,execution_instructions:canonical.execution_instructions||e.execution_instructions,primary_muscles:canonical.primary_muscles||e.primary_muscles,secondary_muscles:canonical.secondary_muscles||e.secondary_muscles};
   }catch(_){}
