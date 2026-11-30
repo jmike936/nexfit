@@ -13,7 +13,7 @@ if ! git cat-file -e "${previous_sha}^{commit}" 2>/dev/null; then
   exit 1
 fi
 
-pathspecs=(. ':(exclude)**/*.md' ':(exclude)docs/**' ':(exclude)supabase/**' ':(exclude)tests/**' ':(exclude).github/**')
+pathspecs=(. ':(exclude)*.md' ':(exclude)**/*.md' ':(exclude)docs/**' ':(exclude)supabase/**' ':(exclude)tests/**' ':(exclude).github/**')
 if git diff --quiet "$previous_sha" HEAD -- "${pathspecs[@]}"; then
   echo "No deployable application changes detected; skipping the build."
   exit 0
