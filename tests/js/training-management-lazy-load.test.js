@@ -23,5 +23,5 @@ test('professional access and notifications are fetched only after opening their
 test('lazy panel loaders retain account checks and prevent duplicate concurrent loads',()=>{
  assert.match(home,/if\(!isSameAccount\(\)\)return;/);
  assert.match(home,/trainingManagementLoaded\|\|trainingManagementLoading/);
- assert.match(home,/professionalPanelLoaded\|\|professionalPanelLoading/);
+ assert.match(home,/professionalPanelState\.has\('loaded'\)\|\|professionalPanelState\.has\('loading'\)/);
 });
