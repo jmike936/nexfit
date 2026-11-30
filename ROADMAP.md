@@ -42,6 +42,48 @@ Princípios para orientar a implementação gradual:
 - **Celebrar o progresso:** valorizar consistência e evolução individual, não apenas cargas absolutas ou comparação entre pessoas.
 - **Integrações por último:** wearables e plataformas externas ficam no horizonte distante e não bloqueiam a evolução das funcionalidades internas.
 
+
+## Acompanhamento físico e composição corporal — backlog gradual
+
+Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao longo do tempo. Itens organizados pelas faixas de prioridade sugeridas, mas sem compromisso de execução imediata. A implementação deve respeitar privacidade, consentimento, linguagem positiva e caráter informativo — não clínico.
+
+### Prioridade alta
+
+- [ ] **Registro de peso corporal:** lançamento rápido com data e histórico; gráfico com média móvel de 7 dias para contextualizar oscilações diárias, sem ocultar o valor medido.
+- [ ] **Medidas corporais:** registrar peitoral, cintura, abdômen, quadril, braço direito/esquerdo, antebraço, coxa direita/esquerda e panturrilha direita/esquerda. Exibir histórico por medida e variação em relação à medição anterior e ao início do acompanhamento; fornecer orientações consistentes de medição.
+- [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
+- [ ] **Comparador visual de fotos:** comparar duas datas lado a lado ou por slider sobreposto e apresentar, quando disponíveis, as variações de peso e medidas entre os registros.
+- [ ] **Privacidade e proteção das fotos:** fotos privadas por padrão; compartilhamento somente mediante escolha explícita, inicialmente limitado ao personal/profissional vinculado e autorizado. Definir armazenamento protegido, consentimento explícito, exportação e exclusão definitiva a pedido do usuário, com fluxo compatível com a LGPD. Este item é requisito bloqueador para disponibilizar fotos ou compartilhamento profissional.
+
+### Prioridade média
+
+- [ ] **Composição corporal:** registrar percentual de gordura, massa magra e massa gorda, manualmente ou por importação futura de bioimpedância/balança inteligente. Exibir histórico e comparação entre avaliações, identificando a origem do dado e evitando falsa precisão.
+- [ ] **Metas corporais:** metas opcionais de peso, medida ou composição, com prazo e barra de progresso. Projeções de ritmo devem ser apresentadas como estimativas incertas, sem prometer data de alcance nem incentivar mudanças inadequadas.
+- [ ] **Lembretes de check-in:** notificações semanais ou quinzenais para pesagem, medidas ou fotos, em dia/horário escolhidos pelo usuário, com controles para pausar e cancelar.
+- [ ] **Avaliações físicas periódicas:** fluxo de avaliação completa que reúna peso, medidas, fotos e composição corporal em um único registro datado, adequado a acompanhamentos mensais ou trimestrais. Permitir avaliações parciais quando o usuário não quiser registrar todos os dados.
+- [ ] **Relatório de evolução:** exportação em PDF/imagem com comparação entre períodos, incluindo peso, medidas, fotos e desempenho nos treinos. Compartilhamento sempre iniciado pelo usuário e com prévia dos dados incluídos.
+
+### Prioridade baixa / futuro
+
+- [ ] **Correlação treino × corpo:** cruzar frequência/volume dos treinos com tendências de peso e medidas, deixando explícito que associação temporal não comprova causalidade.
+- [ ] **Integração com balanças e plataformas de saúde:** avaliar Apple Health, Google Health Connect e balanças inteligentes para importação de peso/composição. Manter como etapa futura distante, alinhada ao backlog de integrações com wearables; exige consentimento, escopo mínimo, origem/rastreabilidade dos dados e permissões claras.
+- [ ] **Indicadores complementares:** avaliar IMC, relação cintura-quadril e taxa metabólica estimada, com fórmulas, limitações e contexto informativo explícitos. Não apresentar como diagnóstico nem substituir avaliação profissional.
+- [ ] **Acompanhamento por profissional:** painel para personal/nutricionista visualizar dados dos alunos somente com autorização explícita e revogável; permitir comentários em avaliações e acompanhamento de metas, respeitando permissões e isolamento por atleta.
+- [ ] **Registros complementares:** avaliar hidratação, sono, alimentação simplificada e nível de energia diário. Manter o registro opcional e de baixo atrito, sem transformar o app em diário obrigatório.
+
+Princípios de produto e segurança:
+- **Tom positivo e sem julgamento:** destacar tendências e progresso individual; evitar linguagem que reforce pressão estética, vergonha ou comparação corporal.
+- **Controle dos dados pelo usuário:** permitir consultar, ocultar, exportar e solicitar exclusão dos dados; explicar claramente o que é compartilhado e com quem.
+- **Padronização das medições:** instruções claras para medir e fotografar em condições semelhantes (horário, luz, posição e método), registrando contexto suficiente para comparações mais confiáveis.
+- **Informativo, não clínico:** explicar limitações de estimativas e deixar claro que indicadores não substituem avaliação de profissionais qualificados.
+- **Privacidade antes da colaboração:** fotos, medidas e composição corporal são dados sensíveis; qualquer acesso profissional, exportação ou integração depende de consentimento e controles de acesso adequados.
+
+Integração com o roadmap existente:
+- A proposta de modelo de dados aditivo para avaliações, fotos e integrações já está documentada em `docs/propostas/modelo-medicao-avancada.md` (Prioridade 11). Este backlog detalha experiências de produto, mas não autoriza migrations nem coleta de novos dados.
+- Avaliações, medidas corporais e fotos já aparecem como possibilidades gerais na Prioridade 11; este bloco detalha os fluxos e critérios sem duplicar a proposta técnica.
+- Integrações com plataformas de saúde permanecem no futuro distante, em consonância com a seção “Ideias de engajamento e progresso”.
+- Nenhuma alteração de banco de dados ou implementação de armazenamento de fotos está incluída nesta atualização documental.
+
 ## Publicação e cota da Vercel
 
 - [x] Configurar Ignore Build Step na Vercel para pular deploy quando a alteração for somente Markdown, Supabase, testes ou workflows do GitHub Actions.
