@@ -137,7 +137,10 @@ test('persisted cancellation queue rejects malformed, foreign-account and duplic
  const valid={userId:'athlete-a',sessionId:sessionA,queuedAt:'2026-11-30T10:00:00.000Z'};
  const parsed=sync.parseOwnedCancellationQueue([
   valid,valid,{...valid,userId:'athlete-b'},{...valid,sessionId:'malformed'},
-  {...valid,queuedAt:'not-a-date'},null,[],
+  {...valid,queuedAt:'not-a-date'},
+  {...valid,queuedAt:'2026-02-30T10:00:00.000Z'},
+  {...valid,queuedAt:'2026-13-01T10:00:00.000Z'},
+  {...valid,queuedAt:'2026-11-30T25:00:00.000Z'},null,[],
   {userId:'athlete-a',sessionId:sessionB,queuedAt:'2026-11-30T10:01:00.000Z'}
  ],'athlete-a');
  assert.deepEqual(parsed,[valid,{userId:'athlete-a',sessionId:sessionB,queuedAt:'2026-11-30T10:01:00.000Z'}]);
