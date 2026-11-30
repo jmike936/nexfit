@@ -208,6 +208,11 @@ async function load(){
 }
 function init(){
  if(!$('exerciseLibraryPage'))return;
+ const search=$('exerciseLibrarySearch'),clearSearch=$('exerciseLibrarySearchClear');
+ const syncSearchClear=()=>{if(!clearSearch||!search)return;const visible=!!search.value;clearSearch.hidden=!visible;clearSearch.classList.toggle('is-visible',visible);clearSearch.setAttribute('aria-hidden',String(!visible))};
+ search?.addEventListener('input',syncSearchClear);
+ clearSearch?.addEventListener('click',()=>{if(!search)return;search.value='';syncSearchClear();render();search.focus()});
+ syncSearchClear();
  const detailModal=$('exerciseLibraryModal');
  if(detailModal&&detailModal.parentElement!==document.body)document.body.appendChild(detailModal);
  ['exerciseLibrarySearch','exerciseLibraryCategory','exerciseLibraryModality','exerciseLibraryEquipment','exerciseLibraryPattern','exerciseLibraryPurpose'].forEach(id=>$(id)?.addEventListener(id==='exerciseLibrarySearch'?'input':'change',render));
