@@ -84,6 +84,18 @@ Integração com o roadmap existente:
 - Integrações com plataformas de saúde permanecem no futuro distante, em consonância com a seção “Ideias de engajamento e progresso”.
 - Nenhuma alteração de banco de dados ou implementação de armazenamento de fotos está incluída nesta atualização documental.
 
+## Validação real da sincronização offline
+
+- [ ] Executar testes de integração em navegador real para persistência offline, reinício do PWA/aba, retomada após reconexão e interrupção durante o envio.
+- [ ] Validar concorrência entre duas abas da mesma conta, com registro da disponibilidade/uso de Web Locks.
+- [ ] Validar troca de conta com sessão pendente, garantindo que dados de um atleta nunca sejam sincronizados sob outra identidade.
+- [ ] Validar concorrência entre dois dispositivos com a mesma sessão, quando o fluxo real permitir reproduzir o cenário.
+- [ ] Repetir a matriz em Chrome/Android, Safari/iOS (aba e PWA) e desktop; não extrapolar resultados entre navegadores.
+  - Roteiro reproduzível: `docs/testes/roteiro-integracao-sync-offline-browser.md`.
+  - Os testes automatizados atuais usam adaptadores simulados e cobrem falhas temporárias, idempotência e corrida entre coordenadores independentes. Eles não substituem a execução em navegador, PWA instalado ou dispositivos reais.
+  - Ambiente obrigatório: homologação com contas descartáveis e dados isolados. Não executar estes cenários em produção nem alterar o Supabase de produção para viabilizá-los.
+  - Manter todos os itens acima pendentes até anexar evidências reais por navegador/dispositivo.
+
 ## Publicação e cota da Vercel
 
 - [x] Configurar Ignore Build Step na Vercel para pular deploy quando a alteração for somente Markdown, Supabase, testes ou workflows do GitHub Actions.
