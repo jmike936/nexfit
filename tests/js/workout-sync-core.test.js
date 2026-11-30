@@ -581,7 +581,7 @@ test('owned cancellation preserves pending retry when account changes after set-
  const calls=[];let current=true;
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>current,
-  db:{findOwnedSession:async()=>({data:{id:'session'}}),deleteSetLogs:async()=>{calls.push('logs');current=false;return {}},deleteSession:async()=>{calls.push('session');return {}}}
+  db:{findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}),deleteSetLogs:async()=>{calls.push('logs');current=false;return {}},deleteSession:async()=>{calls.push('session');return {}}}
  });
  assert.deepEqual(result,{ok:false,reason:'account-changed'});
  assert.deepEqual(calls,['logs']);
@@ -590,7 +590,7 @@ test('owned cancellation stops after set-log deletion errors',async()=>{
  let deletedSession=false;
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>true,
-  db:{findOwnedSession:async()=>({data:{id:'session'}}),deleteSetLogs:async()=>({error:new Error('denied')}),deleteSession:async()=>{deletedSession=true;return {}}}
+  db:{findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}),deleteSetLogs:async()=>({error:new Error('denied')}),deleteSession:async()=>{deletedSession=true;return {}}}
  });
  assert.equal(result.ok,false);assert.equal(result.reason,'logs-delete-failed');assert.equal(deletedSession,false);
 });
