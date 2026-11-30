@@ -86,7 +86,7 @@ export default [
     },
     rules: {
       'no-undef': 'error',
-      'no-unused-vars': ['error', { vars: 'local', args: 'after-used', caughtErrors: 'none', ignoreRestSiblings: true }],
+      'no-unused-vars': ['error', { vars: 'local', args: 'after-used', caughtErrors: 'all', ignoreRestSiblings: true }],
       'no-compare-neg-zero': 'error',
       'no-cond-assign': 'error',
       'no-constant-binary-expression': 'error',
