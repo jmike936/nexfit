@@ -288,3 +288,45 @@ test('session completion and activity lookup failures never create a partial act
  assert.equal(lookupDb.state.calls.complete,1);
  assert.equal(lookupDb.state.calls.insert,0);
 });
+
+test('completed sync can retry after an activity insert failure without duplicating session or set logs',async()=>{
+ const saved=completedSnapshot(),db=makeSyncAdapter();
+ const originalInsert=db.insertActivity.bind(db);
+ let failOnce=true;
+ db.insertActivity=async payload=>{
+  if(failOnce){failOnce=false;db.state.calls.insert++;return {data:null,error:new Error('temporary offline during activity insert')};}
+  return originalInsert(payload);
+ };
+ const first=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(first.ok,false);
+ assert.equal(first.reason,'activity_insert');
+ assert.equal(db.state.sessions.size,1);
+ assert.equal(db.state.logs.size,1);
+ assert.equal(db.state.activities.size,0);
+ const second=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(second.ok,true);
+ assert.equal(second.completed,true);
+ assert.equal(db.state.sessions.size,1);
+ assert.equal(db.state.logs.size,1);
+ assert.equal(db.state.activities.size,1);
+ assert.equal(db.state.calls.insert,2);
+ const third=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(third.ok,true);
+ assert.equal(db.state.activities.size,1);
+ assert.equal(db.state.calls.insert,2);
+});
+
+test('completed sync retry after set-log failure preserves already uploaded session and uses stable set identity',async()=>{
+ const saved=completedSnapshot(),db=makeSyncAdapter({failLogOnce:true});
+ const first=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(first.ok,false);
+ assert.equal(first.reason,'set_log_upsert');
+ assert.equal(db.state.sessions.size,1);
+ assert.equal(db.state.logs.size,0);
+ const second=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(second.ok,true);
+ assert.equal(db.state.sessions.size,1);
+ assert.equal(db.state.logs.size,1);
+ assert.equal(db.state.logs.get('exercise-1:1').load_kg,60);
+ assert.equal(db.state.activities.size,1);
+});
