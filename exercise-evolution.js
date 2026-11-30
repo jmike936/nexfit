@@ -180,9 +180,9 @@ async function load(expectedUserId,expectedClient,isCurrent){
   const addPoint=(metricType,value)=>{
    if(!Number.isFinite(value)||value<=0)return;
    const key=identityKey+'|'+metricType,label=metricType==='time'?'Tempo':metricType==='volume'?'Volume':metricType==='estimated1RM'?'1RM estimado · Epley':metricType==='estimated1RMBrzycki'?'1RM estimado · Brzycki':'Carga';
-   if(!grouped.has(key))grouped.set(key,{name:normalizeHumanText(name)+' · '+label,metricType,points:[],latestDate:date});
+   if(!grouped.has(key))grouped.set(key,{name:normalizeHumanText(name),exerciseKey:identityKey,metricType,points:[],latestDate:date});
    const group=grouped.get(key);
-   if(date&&(!group.latestDate||new Date(date)>=new Date(group.latestDate))){group.name=normalizeHumanText(name)+' · '+label;group.latestDate=date}
+   if(date&&(!group.latestDate||new Date(date)>=new Date(group.latestDate))){group.name=normalizeHumanText(name);group.latestDate=date}
    group.points.push({date,timestamp,value,reps:Number(log.reps_completed||0),set:Number(log.set_number),sessionId:log.session_id});
   };
   const duration=Number(log.duration_seconds),load=Number(log.load_kg),reps=Number(log.reps_completed);
@@ -244,16 +244,26 @@ async function render(host){
   if(!isCurrent())return;
   cache=loaded;
   if(!cache?.length){host.innerHTML='<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
-  const options=cache.map((x,i)=>'<option value="'+i+'">'+esc(normalizeHumanText(x.name))+'</option>').join('');
-  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select></div><div id="evolutionDetails"></div></div>';
-  const select=host.querySelector('#evolutionExerciseSelect'),details=host.querySelector('#evolutionDetails');
+  const exerciseGroups=[...new Map(cache.map(item=>[item.exerciseKey,item.name])).entries()].map(([key,name])=>({key,name}));
+  const options=exerciseGroups.map((group,i)=>'<option value="'+i+'">'+esc(group.name)+'</option>').join('');
+  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
+  const select=host.querySelector('#evolutionExerciseSelect'),metricSelect=host.querySelector('#evolutionMetricSelect'),details=host.querySelector('#evolutionDetails');
+  const metricLabels={load:'Carga',time:'Duração',volume:'Volume por sessão',estimated1RM:'1RM estimado · Epley',estimated1RMBrzycki:'1RM estimado · Brzycki'};
+  const updateMetricOptions=()=>{
+   const group=exerciseGroups[Number(select.value)];
+   const available=cache.filter(item=>item.exerciseKey===group?.key);
+   const preferred=available.some(item=>item.metricType==='load')?'load':available.some(item=>item.metricType==='time')?'time':available[0]?.metricType;
+   metricSelect.innerHTML=available.map(item=>'<option value="'+item.metricType+'"'+(item.metricType===preferred?' selected':'')+'>'+metricLabels[item.metricType]+'</option>').join('');
+  };
+  updateMetricOptions();
   const periodSelect=document.createElement('select');periodSelect.id='evolutionPeriodSelect';periodSelect.innerHTML='<option value="30">Últimos 30 dias</option><option value="90" selected>Últimos 90 dias</option><option value="180">Últimos 6 meses</option><option value="365">Últimos 12 meses</option><option value="all">Todo o histórico</option>';
   const periodLabel=document.createElement('label');periodLabel.htmlFor='evolutionPeriodSelect';periodLabel.textContent='Período de análise';
   const periodWrap=document.createElement('div');periodWrap.className='evolution-period-filter';periodWrap.append(periodLabel,periodSelect);
   details.before(periodWrap);
   const paint=()=>{
    if(!isCurrent())return;
-   const item=cache[Number(select.value)];if(!item)return;
+   const selectedGroup=exerciseGroups[Number(select.value)];if(!selectedGroup)return;
+   const item=cache.find(entry=>entry.exerciseKey===selectedGroup.key&&entry.metricType===metricSelect.value);if(!item)return;
    if(periodSelect.value!=='all'&&!window.NexfitEvolutionPeriods.splitPeriods(item.points,Number(periodSelect.value)).current.length){
     details.innerHTML='<div class="evolution-empty"><strong>Sem registros neste período</strong><p>Amplie o intervalo para consultar o histórico anterior.</p></div>';return;
    }
@@ -294,7 +304,7 @@ async function render(host){
    details.innerHTML=periodComparison+plateauNotice+personalRecords+'<div class="evolution-stats"><div class="evolution-stat"><span>'+metricLabel+' na última sessão</span><strong>'+formatMetric(latest.value,metricType)+'</strong></div><div class="evolution-stat"><span>Variação vs. sessão anterior</span><strong>'+(delta===null?'—':(delta>0?'+':'')+formatMetric(Math.abs(delta),metricType)+(delta<0?' a menos':''))+'</strong></div><div class="evolution-stat"><span>Sessões</span><strong>'+sessions+'</strong></div></div><div class="evolution-panel"><h3>Gráfico de evolução da '+metricName+'</h3>'+chart(points,metricType)+'</div><div class="evolution-panel"><h3>Histórico de séries</h3>'+records.map(p=>{const pr=personalRecordData.flags.get(String(p.sessionId)+'|'+String(p.set));return '<div class="evolution-record"><div><strong>'+dateLabel(p.date)+'</strong><small>Série '+p.set+(isTimed?' · tempo realizado':metricType==='volume'?' · volume da série':metricType==='estimated1RM'||metricType==='estimated1RMBrzycki'?' · 1RM estimado':' · '+p.reps+' repetições')+'</small>'+(pr?'<span class="evolution-pr-badge">PR · '+esc(pr.join(' · '))+'</span>':'')+'</div><b>'+formatMetric(p.value,metricType)+'</b></div>'}).join('')+'</div>';
    if(delta!==null){const note=document.createElement('p');note.className='evolution-intro';note.textContent='Variação entre as duas sessões mais recentes deste período: '+(delta>0?'+':'')+formatMetric(Math.abs(delta),metricType)+(delta<0?' a menos':'')+(deltaPercent!==null?' ('+(delta>0?'+':'')+deltaPercent.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%)':'')+'.';details.querySelector('.evolution-stats').after(note)}
   };
-  select.addEventListener('change',()=>{if(isCurrent())paint()});periodSelect.addEventListener('change',()=>{if(isCurrent())paint()});paint();
+  select.addEventListener('change',()=>{if(isCurrent()){updateMetricOptions();paint()}});metricSelect.addEventListener('change',()=>{if(isCurrent())paint()});periodSelect.addEventListener('change',()=>{if(isCurrent())paint()});paint();
  }catch(error){if(!isCurrent())return;host.innerHTML='<div class="evolution-empty"><strong>Não foi possível carregar a evolução</strong><p>'+esc(error?.message||'Verifique sua conexão e tente novamente.')+'</p><button type="button" class="btn alt" id="retryExerciseEvolution">Tentar novamente</button></div>';host.querySelector('#retryExerciseEvolution')?.addEventListener('click',()=>{if(isCurrent()){cache=null;render(host)}})}
 }
 window.resetNexfitExerciseEvolutionUserState=function(){renderGeneration++;cache=null;cachedUserId=null};
