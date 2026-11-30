@@ -85,7 +85,17 @@ export default [
       }
     },
     rules: {
-      'no-undef': 'error'
+      'no-undef': 'error',
+      'no-compare-neg-zero': 'error',
+      'no-dupe-keys': 'error',
+      'no-duplicate-case': 'error',
+      'no-loss-of-precision': 'error',
+      'no-self-assign': 'error',
+      'no-sparse-arrays': 'error',
+      'no-unreachable': 'error',
+      'no-unsafe-negation': 'error',
+      'no-unsafe-optional-chaining': 'error',
+      'valid-typeof': 'error'
     }
   }
 ];
