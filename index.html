@@ -944,6 +944,8 @@ function openHistoryActivity(id){go('history');requestAnimationFrame(()=>{const 
 document.addEventListener('click',e=>{const item=e.target.closest('[data-open-history-activity]');if(item)openHistoryActivity(item.dataset.openHistoryActivity)});
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-open-history-activity]')){e.preventDefault();openHistoryActivity(e.target.dataset.openHistoryActivity)}});
 
+function applyProfileUserIfCurrent(userId,user){if(currentUser?.id!==userId||user?.id!==userId)return false;currentUser=user;return true}
+function applyProfileUserAndNameIfCurrent(userId,user,name){if(!applyProfileUserIfCurrent(userId,user))return false;userName=name;return true}
 async function editName(){
  const userId=currentUser?.id;if(!userId)return;
  const initialName=userName;
@@ -952,8 +954,8 @@ async function editName(){
  const n=normalizeHumanText(value);if(!n){showFeedback('Nome inválido','Informe um nome para continuar.');return}
  const {data,error}=await db.auth.updateUser({data:{full_name:n}});
  if(error){showFeedback('Não foi possível atualizar o nome',error.message||'Tente novamente.');return}
- if(currentUser?.id!==userId||data.user?.id!==userId)return;
- currentUser=data.user;userName=n;render();toast()
+ if(!applyProfileUserAndNameIfCurrent(userId,data.user,n))return;
+ render();toast()
 }
 window.openModal=openModal;window.closeModal=closeModal;window.closeFeedback=closeFeedback;window.go=go;window.openProfileSection=openProfileSection;window.editName=editName;window.signOut=signOut;window.setAuthMode=setAuthMode;
 
@@ -984,8 +986,7 @@ $('profilePhotoInput').addEventListener('change',async e=>{
  if(!sameUser()){await db.storage.from('athlete-avatars').remove([path]);clearInput();return}
  const {data,error:metaError}=await db.auth.updateUser({data:{avatar_path:path}});
  if(metaError){await db.storage.from('athlete-avatars').remove([path]);if(sameUser())showFeedback('Não foi possível atualizar o perfil','A foto foi enviada, mas não foi possível atualizar o perfil: '+metaError.message);clearInput();return}
- if(!sameUser()||data.user?.id!==userId){await db.storage.from('athlete-avatars').remove([path]);clearInput();return}
- currentUser=data.user;
+ if(!sameUser()||!applyProfileUserIfCurrent(userId,data.user)){await db.storage.from('athlete-avatars').remove([path]);clearInput();return}
  if(previousPath&&previousPath!==path)await db.storage.from('athlete-avatars').remove([previousPath]);
  if(!sameUser()){clearInput();return}
  const previewUrl=URL.createObjectURL(compressed),img=$('profilePhoto');img.src=previewUrl;img.hidden=false;$('profilePhotoFallback').hidden=true;$('dashboardAvatar').src=previewUrl;$('dashboardAvatar').hidden=false;$('dashboardAvatarFallback').hidden=true;clearInput()
@@ -995,8 +996,8 @@ $('profileForm').addEventListener('submit',async e=>{
  const fallbackName=userName,name=normalizeHumanText($('profileNameInput').value),birth=$('profileBirthDate').value,height=$('profileHeight').value,weight=$('profileWeight').value;
  const {data,error}=await db.auth.updateUser({data:{full_name:name||fallbackName,birth_date:birth||null,height_cm:height?Number(height):null,weight_kg:weight?Number(weight):null}});
  if(error){if(currentUser?.id===userId)showFeedback('Não foi possível salvar o perfil',error.message||'Tente novamente.');return}
- if(currentUser?.id!==userId||data.user?.id!==userId)return;
- currentUser=data.user;userName=data.user.user_metadata?.full_name||fallbackName;render();toast()
+ if(!applyProfileUserAndNameIfCurrent(userId,data.user,data.user.user_metadata?.full_name||fallbackName))return;
+ render();toast()
 });
 
 initializeDurationPicker();
