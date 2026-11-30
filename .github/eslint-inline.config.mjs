@@ -124,6 +124,10 @@ export default [
       'no-script-url': 'error',
       'no-useless-catch': 'error',
       'no-useless-return': 'error',
+      'no-extra-boolean-cast': 'error',
+      'no-extra-semi': 'error',
+      'no-invalid-regexp': 'error',
+      'no-regex-spaces': 'error',
       'no-unexpected-multiline': 'error',
       'use-isnan': 'error'
     }
