@@ -310,7 +310,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Incluído `exercise-library.js` após remover parâmetros `catch` sem uso e trocar atribuições DOM após `await` por atualizações de atributos (PR #328; CI aprovado).
   - [x] Incluído `workout-history.js` após remover estado sem consumo, substituir o handler de salvar por listener com ciclo de vida isolado e usar atributos para estado disabled (PR #329; CI aprovado).
   - [x] Incluído `sw.js` no ESLint/CI; validação de lint e sintaxe aprovada (PR #331), sem mudança no comportamento/cache PWA.
-  - [ ] `musculacao.js`: inclusão experimental na PR #343 identificou 46 erros preexistentes (33 `no-unused-vars`, 13 possíveis corridas `require-atomic-updates`); PR mantida em rascunho até correção incremental e CI verde. Auditoria registrada em `docs/auditorias/2026-11-30-eslint-musculacao.md`.
+  - [x] Incluído `musculacao.js` no ESLint após corrigir 33 declarações/parâmetros sem uso e 13 alertas de possíveis corridas assíncronas, substituindo flags reatribuídas após `await` por travas baseadas em `Set` e isolando a restauração da sessão; ESLint, sintaxe e suíte de testes aprovados (PR #343). PWA atualizado para 1.5.6 / build `20261130.004`, Service Worker v132; deploy de produção READY confirmado.
   - [ ] Script inline de `index.html`: único bloco com aproximadamente 71 KB; mapear globais reais do navegador/app e separar a adoção de `no-undef` antes de incluí-lo no lint.
 - [x] Reescrever o README: apresenta o app e sua arquitetura, configuração/segurança do Supabase, ordem dos SQLs, execução local, testes automatizados e política de publicação.
 - [ ] Concluir auditoria RLS ponta a ponta: validar policies extras/permissivas, chamadas PostgREST, Storage/Auth e chave pública no front-end.

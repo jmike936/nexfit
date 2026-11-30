@@ -10,7 +10,7 @@ Data: 30/11/2026
 
 ## Resultado da inclusão experimental
 
-A inclusão de `musculacao.js` no mesmo conjunto de regras usado pelos módulos já lintados foi testada na PR #343. O GitHub Actions encontrou **46 erros** e interrompeu o job na etapa de lint:
+A inclusão de `musculacao.js` no mesmo conjunto de regras usado pelos módulos já lintados foi testada na PR #343. A primeira execução encontrou **46 erros** e interrompeu o job na etapa de lint; todos foram tratados incrementalmente:
 
 - **33 ocorrências de `no-unused-vars`**: parâmetros de captura sem uso, parâmetros de callbacks sem uso, variáveis/estados atribuídos sem leitura e duas funções sem chamadas internas.
 - **13 ocorrências de `require-atomic-updates`**: possíveis atualizações de estado após `await`, incluindo flags de ação, carregamento, criação, sessão, timers e salvamento/finalização de séries.
@@ -22,11 +22,12 @@ A lista completa de posições identificadas pelo CI está preservada na execuç
 1. Remover parâmetros/capturas sem uso e estados realmente mortos, verificando cada caso e preservando os retornos e efeitos necessários.
 2. Tratar cada alerta de `require-atomic-updates` por ciclo de vida/identificador de operação, seguindo os padrões de propriedade de sessão já usados no módulo. Não trocar por supressões em lote.
 3. Criar testes de regressão para os fluxos sensíveis de iniciar/finalizar treino, registrar/pular séries e carregar painéis antes de considerar a cobertura obrigatória.
-4. Repetir o lint completo até zerar os erros e somente então integrar a inclusão do arquivo no gate de CI.
+4. Repetir o lint completo até zerar os erros e somente então integrar a inclusão do arquivo no gate de CI. **Concluído:** ESLint, sintaxe e testes aprovados na execução 46426037858.
 5. Mapear o script inline de `index.html` separadamente: declarar os globais reais de navegador e do app, extrair blocos para módulos somente em mudanças isoladas e habilitar `no-undef` por etapas.
 
 ## Segurança e publicação
 
-- A PR #343 permanece como rascunho de diagnóstico; não deve ser integrada enquanto o CI estiver falhando.
+- A PR #343 foi integrada após a correção incremental; ESLint e CI ficaram verdes (run 46426037858).
 - Nenhuma migration, consulta ou alteração no Supabase.
-- Nenhuma alteração funcional, versão PWA ou deploy de produção.
+- PWA atualizado para 1.5.6 / build `20261130.004`, Service Worker v132; deploy de produção da PR #343 confirmado como READY (`dpl_E9KVjfXGWhVG72ayejA43NmbEoyY`).
+- Nenhuma migration ou alteração no Supabase.
