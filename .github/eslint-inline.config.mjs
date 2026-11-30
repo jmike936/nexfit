@@ -116,6 +116,7 @@ export default [
       'for-direction': 'error',
       'getter-return': 'error',
       'no-async-promise-executor': 'error',
+      'no-promise-executor-return': 'error',
       'no-dupe-args': 'error',
       'no-dupe-class-members': 'error',
       'no-ex-assign': 'error',
