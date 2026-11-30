@@ -102,7 +102,7 @@ Integração com o roadmap existente:
 - [x] Definir que tarefas sem alteração executável do app não incrementam build PWA nem invalidam cache do Service Worker.
 - [x] Confirmar no primeiro push elegível que a Vercel marca o build como ignorado para alterações somente documentais.
   - Validado em 27/11/2026 nos commits `458f81a` e `fce2698`: logs da Vercel confirmam que o comando retornou código 0 e cancelou o deploy por `Ignored Build Step`. A configuração compara os SHAs anterior/atual e ignora Markdown, `docs/`, `supabase/`, `tests/` e `.github/`; sem SHA anterior, permite o build por segurança.
-- [ ] Confirmar que alterações reais do app continuam publicando normalmente após a configuração.
+- [x] Confirmar que alterações reais do app continuam publicando normalmente após a configuração: os merges #343 (`4190cab`) e #346 (`256b96d`) detectaram arquivos executáveis, registraram `Deployable application changes detected; running the build` e concluíram em produção como `READY` (`dpl_E9KVjfXGWhVG72ayejA43NmbEoyY` e `dpl_51fm8KXhkndP7HtTEbPGb7QbaNU9`).
 
 - [x] Desativar deploys de Preview do projeto para evitar consumo da cota por PR/branches; CI do GitHub permanece como validação.
 - [x] Documentar política de publicação: agrupar alterações, não forçar/repetir deploys, reservar produção para merges revisados e confirmar estado READY antes de declarar publicado.
