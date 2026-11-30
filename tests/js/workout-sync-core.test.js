@@ -37,7 +37,7 @@ test('server set logs win conflicts while local-only logs are retained',()=>{
 });
 
 test('session and set-log payloads retain ownership and stable idempotency keys',()=>{
- const session=sync.buildSessionPayload({id:'s1',started_at:'2026-11-23T10:00:00Z'},{programId:'p1',versionId:'v1',subworkoutId:'w1'},'athlete-a');
+ const session=sync.buildSessionPayload({id:'s1',started_at:'2026-11-23T10:00:00Z'},{userId:'athlete-a',sessionId:'s1',programId:'p1',versionId:'v1',subworkoutId:'w1'},'athlete-a');
  assert.deepEqual(session,{id:'s1',athlete_id:'athlete-a',program_id:'p1',version_id:'v1',subworkout_id:'w1',started_at:'2026-11-23T10:00:00Z',status:'in_progress'});
  const rows=sync.buildSetLogPayloads('s1',[
   {exercise_id:'e1',set_number:1,reps_completed:12,load_kg:50},
@@ -60,7 +60,7 @@ test('session and set-log payloads retain ownership and stable idempotency keys'
 test('completed activity has a deterministic session marker and duration',()=>{
  const payload=sync.buildCompletedActivityPayload({
   pendingSession:{id:'s1',started_at:'2026-11-23T10:00:00Z'},
-  saved:{subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'}},
+  saved:{userId:'athlete-a',sessionId:'s1',subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'}},
   userId:'athlete-a',finishedAt:'2026-11-23T10:42:00Z'
  });
  assert.equal(payload.id,'s1');
