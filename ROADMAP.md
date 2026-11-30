@@ -298,8 +298,11 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Verificar sintaxe de todos os arquivos JavaScript da aplicação e dos testes em cada PR que altera JavaScript (incluído nesta PR).
   - [ ] Adotar lint sem mascarar problemas legados nem introduzir dependências desnecessárias.
   - [x] Iniciada adoção incremental de ESLint 10.16.0 na suíte `tests/js`, com configuração flat e regras de correção do núcleo do ESLint, sem supressões; execução no GitHub Actions a cada PR que altera JavaScript (PR #314).
-  - [ ] Expandir o lint para os scripts da aplicação após declarar os ambientes/globais reais e tratar os avisos existentes sem desabilitar regras.
-  - [x] Expandido para os módulos puros e independentes de sincronização, evolução, platô e períodos, além da suíte de testes (PR #316); scripts browser acoplados seguem pendentes.
+  - [ ] Expandir o lint para todos os scripts da aplicação após declarar os ambientes/globais reais e tratar os avisos existentes sem desabilitar regras.
+  - [x] Expandido para os módulos puros e independentes de sincronização, evolução, platô e períodos, além da suíte de testes (PR #316).
+  - [x] Incluídos `exercise-evolution.js` e `workout-personal-records.js` no ESLint; removidos cinco valores/estados sem uso da Evolução sem alterar o comportamento (PR #326, CI aprovado).
+  - [ ] `exercise-library.js` e `workout-history.js` ainda apresentam variáveis sem uso e alertas `require-atomic-updates` em atribuições DOM após `await`; investigar/corrigir antes de incluí-los, sem suprimir regras.
+  - [ ] `musculacao.js`, `sw.js` e scripts inline de `index.html` continuam fora do lint; mapear contexto browser/service worker e globais antes da inclusão.
 - [x] Reescrever o README: apresenta o app e sua arquitetura, configuração/segurança do Supabase, ordem dos SQLs, execução local, testes automatizados e política de publicação.
 - [ ] Concluir auditoria RLS ponta a ponta: validar policies extras/permissivas, chamadas PostgREST, Storage/Auth e chave pública no front-end.
   - [x] Analisar os retornos reais de RLS/Storage, funções `SECURITY DEFINER`, grants efetivos e default privileges; identificar grants diretos a `anon` que a migration 19 não removia.
