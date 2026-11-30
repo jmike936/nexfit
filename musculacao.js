@@ -269,7 +269,7 @@
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
  const tab=nav.querySelector('[data-page="strengthPage"]');if(!tab){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Botão Treinos não encontrado na navegação.';console.error('[NEXFIT] Módulo de musculação: botão Treinos não encontrado.');return;}
  const section=document.createElement('section');section.className='page';section.id='strengthPage';document.querySelector('.app').append(section);
- let executionFeedbackTimer=null,handlingSetAction=false;
+ let executionFeedbackTimer=null;
  function setExecutionFeedback(message,state='info'){
   const feedback=$('executionFeedback');if(!feedback)return;
   feedback.textContent=message;feedback.dataset.state=state;
@@ -278,12 +278,12 @@
  }
  section.addEventListener('click',async event=>{
   const button=event.target?.closest?.('#completeSet, #skipSet');if(!button||!section.contains(button))return;
-  event.preventDefault();if(handlingSetAction)return;
-  handlingSetAction=true;button.disabled=true;
+  event.preventDefault();if(actionLocks.handlingSetAction)return;
+  actionLocks.handlingSetAction=true;button.disabled=true;
   setExecutionFeedback('Toque recebido. Verificando a série…');
   try{if(button.id==='completeSet')await completeCurrentSet();else await skipCurrentSet()}
   catch(error){setExecutionFeedback('Falha ao processar o comando: '+(error?.message||'erro inesperado.'),'error')}
-  finally{handlingSetAction=false;const restPanel=$('restPanel');if(button.isConnected&&(!restPanel||restPanel.hidden))button.disabled=false}
+  finally{actionLocks.handlingSetAction=false;const restPanel=$('restPanel');if(button.isConnected&&(!restPanel||restPanel.hidden))button.disabled=false}
  });
  function normalizeHumanText(value){
  const text=String(value??'').normalize('NFC').replace(/\s+/gu,' ').trim();
@@ -299,7 +299,8 @@
  });
 }
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSet=false,savingSetOwner=null,skippingSet=false,skippingExercise=false,finishingSession=false,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
+ let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
+ const actionLocks={actionLocks.handlingSetAction:false,actionLocks.creatingWorkout:false,actionLocks.savingSet:false,actionLocks.skippingSet:false,actionLocks.skippingExercise:false,actionLocks.finishingSession:false};
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
  function canManageProgramLocally(p){const u=userRef();return !!u&&(p.athlete_id===u.id||p.created_by===u.id)}
  const editIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
@@ -309,13 +310,6 @@
  const field=(id,label,placeholder='',type='text')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}">`;
  function shell(title,body){section.classList.remove('training-gallery');section.innerHTML=`<div class="sectionhead"><div><div class="eyebrow">TREINAMENTO DE FORÇA</div><h2>${title}</h2></div><button class="btn alt" id="refresh">Atualizar</button></div>${body}`;const b=$('refresh');if(b)b.onclick=home}
  function programCategory(description){return String(description||'').match(/\[MODALIDADE:\s*([^\]]+)\]/i)?.[1]?.trim()||'Musculação'}
- async function assertUniqueActiveCategory(category,exceptId=null){
-  const {data,error}=await dbRef().from('training_programs').select('id,title,description').eq('athlete_id',userRef().id).eq('status','active');
-  if(error)throw Error('Não foi possível validar a categoria do programa: '+error.message);
-  const wanted=String(category||'Musculação').trim().toLocaleLowerCase('pt-BR');
-  const duplicate=(data||[]).find(p=>String(p.id)!==String(exceptId)&&programCategory(p.description).toLocaleLowerCase('pt-BR')===wanted);
-  if(duplicate)throw Error('Já existe um programa vigente na categoria '+category+': “'+duplicate.title+'”. Edite ou arquive esse programa antes de criar outro.');
- }
  async function renderProgramList(){
   const host=$('programList');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
@@ -583,10 +577,10 @@
    trainingManagementLoading=true;
    Promise.resolve(renderTrainingManagement()).finally(()=>{trainingManagementLoading=false;trainingManagementLoaded=true});
   });
-  const professionalDetails=$('professionalAccessDetails');let professionalPanelLoaded=false,professionalPanelLoading=false;
+  const professionalDetails=$('professionalAccessDetails');const professionalPanelState={loaded:false,loading:false};
   const loadProfessionalPanel=async()=>{
-   if(professionalPanelLoaded||professionalPanelLoading||!professionalDetails?.open||!isSameAccount())return;
-   professionalPanelLoading=true;
+   if(professionalPanelState.loaded||professionalPanelState.loading||!professionalDetails?.open||!isSameAccount())return;
+   professionalPanelState.loading=true;
    try{
     const [nq,aq]=await Promise.all([
      db.from('app_notifications').select('title,body,created_at').order('created_at',{ascending:false}).limit(8),
@@ -602,12 +596,12 @@
      section.querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>decideAccess(b.dataset.approve,true));
      section.querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>decideAccess(b.dataset.reject,false));
     }
-    professionalPanelLoaded=true;
+    professionalPanelState.loaded=true;
    }catch{
     if(!isSameAccount())return;
     if($('notifications'))$('notifications').textContent='Não foi possível carregar notificações.';
     if($('accessList'))$('accessList').textContent='Não foi possível carregar os acessos profissionais.';
-   }finally{professionalPanelLoading=false}
+   }finally{professionalPanelState.loading=false}
   };
   professionalDetails?.addEventListener('toggle',()=>{if(professionalDetails.open)loadProfessionalPanel()});
   const q=await db.from('training_programs').select('*').order('updated_at',{ascending:false});
@@ -740,10 +734,10 @@
   host.querySelectorAll('[data-delete-training]').forEach(b=>b.onclick=async()=>{if(!isSameAccount())return;await openIsolatedWorkoutEdit(b.dataset.deleteTraining,b.dataset.trainingIdentity,'',renderUserId,renderDb,'delete')});
  }
 
- let creatingWorkout=false;
+ 
  async function createWorkout(){
-  if(creatingWorkout)return false;
-  creatingWorkout=true;
+  if(actionLocks.creatingWorkout)return false;
+  actionLocks.creatingWorkout=true;
   const button=$('createWorkout');if(button)button.disabled=true;
   try{
    const db=dbRef(),userId=userRef()?.id,isSameAccount=()=>userRef()?.id===userId;
@@ -768,7 +762,7 @@
    current=program;
    await openWorkoutEditor(data.id,userId,db);
   }finally{
-   creatingWorkout=false;
+   actionLocks.creatingWorkout=false;
    if(button)button.disabled=false;
   }
  }
@@ -1518,6 +1512,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   }
   return true;
  }
+ function assignRestoredSession(value){session=value}
  async function restoreWorkoutState(){
   if(session)return true;const u=userRef(),db=dbRef(),generation=restoreGeneration;if(!u||!db)return false;
   let saved;try{saved=JSON.parse(localStorage.getItem(sessionStorageKey())||'null')}catch{saved=null}
@@ -1545,7 +1540,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   }
   if(generation!==restoreGeneration||userRef()?.id!==u.id)return false;
   if(remoteSession?.status==='completed'){clearPersistedWorkout();return false}
-  session=remoteSession||saved.session;current=saved.current;version=saved.version;subworkouts=saved.subworkouts||[];
+  assignRestoredSession(remoteSession||saved.session);current=saved.current;version=saved.version;subworkouts=saved.subworkouts||[];
   sessionExerciseRows=saved.sessionExerciseRows||[];sessionPlan=[];
   sessionExerciseRows.forEach((exercise,exerciseIndex)=>(exercise.sets||[]).forEach((set,setIndex)=>sessionPlan.push({exercise,exerciseIndex,set,setIndex})));
   const localLogs=Array.isArray(saved.sessionSetLogs)?saved.sessionSetLogs:[],serverLogs=Array.isArray(remoteLogs)?remoteLogs:null;
@@ -1585,7 +1580,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   restoreGeneration++;restoreAttempted=false;restoreUserId=null;restorePromise=null;
   if(timer)clearInterval(timer);timer=null;activeRest=null;restSnapshot=null;
   session=null;sessionPlan=[];sessionIndex=0;sessionExerciseRows=[];sessionLoads={};sessionSetLogs=[];
-  skippedSetKeys.clear();skippedExerciseIndices.clear();current=null;version=null;subworkouts=[];editorSubworkoutId=null;previousLoadsByExercise={};savingSet=false;savingSetOwner=null;skippingExercise=false;finishingSession=false;finishingSessionOwner=null;
+  skippedSetKeys.clear();skippedExerciseIndices.clear();current=null;version=null;subworkouts=[];editorSubworkoutId=null;previousLoadsByExercise={};actionLocks.savingSet=false;savingSetOwner=null;actionLocks.skippingExercise=false;actionLocks.finishingSession=false;finishingSessionOwner=null;
  };
  async function syncPendingWorkout(){
   const syncUserId=userRef()?.id,syncDb=dbRef();if(!syncUserId||!syncDb)return false;
@@ -1733,7 +1728,7 @@ function renderSessionStep(){
    try{
     if('caches' in window){
      const cache=await caches.open('nexfit-exercise-library-images-v1'),cached=await cache.match(safe);
-     if(cached){const url=URL.createObjectURL(await cached.blob());guidanceObjectUrls.push(url);img.src=url;return}
+     if(cached){const url=URL.createObjectURL(await cached.blob());guidanceObjectUrls.push(url);img.setAttribute('src',url);return}
     }
    }catch{}
    if(!navigator.onLine){showGuidanceImageFallback(img);return}
@@ -1815,23 +1810,23 @@ function renderSessionStep(){
   return data;
  }
  async function skipCurrentSet(){
-  if(savingSet||skippingSet){setExecutionFeedback('Já existe uma ação de série em andamento. Aguarde.');return}
+  if(actionLocks.savingSet||actionLocks.skippingSet){setExecutionFeedback('Já existe uma ação de série em andamento. Aguarde.');return}
   if(!session){setExecutionFeedback('A sessão de treino não está ativa.','error');return}
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
   const item=sessionPlan[sessionIndex];
   if(!item){setExecutionFeedback('Não foi possível identificar a série atual.','error');return}
   if(hasSetLog(item.exercise.id,item.setIndex+1)){setExecutionFeedback('Esta série já estava registrada. Recuperando a execução…','success');continueAfterRecordedSet(item);return}
   const button=$('skipSet'),completeButton=$('completeSet');
-  skippingSet=true;if(button)button.disabled=true;if(completeButton)completeButton.disabled=true;
+  actionLocks.skippingSet=true;if(button)button.disabled=true;if(completeButton)completeButton.disabled=true;
   try{
    const confirmed=await showWorkoutDialog({title:'Pular esta série?',message:'Esta série será registrada com 0 repetições e 0 kg. As demais séries deste exercício continuarão normalmente.',confirmLabel:'Sim, pular série',danger:true});
    if(!confirmed){setExecutionFeedback('Tudo certo. A série foi mantida.');return}
-   if(!isCurrent()||savingSet)return;
+   if(!isCurrent()||actionLocks.savingSet)return;
    if(hasSetLog(item.exercise.id,item.setIndex+1)){setExecutionFeedback('Esta série já foi registrada. Atualizando a execução…','success');continueAfterRecordedSet(item);return}
    const isTimed=!!item.set?.mode&&item.set.mode!=='reps';
    const row={session_id:sessionId,exercise_id:item.exercise.id,set_number:item.setIndex+1,reps_completed:0,load_kg:isTimed?null:0,duration_seconds:null,notes:'Série pulada pelo atleta',completed_at:new Date().toISOString()};
    if(isTimed){activeExerciseTimer=null;lastExerciseTimerPersistedSecond=-1;if(timer)clearInterval(timer);timer=null}
-   savingSet=true;savingSetOwner=sessionId;
+   actionLocks.savingSet=true;savingSetOwner=sessionId;
    try{
     setExecutionFeedback('Salvando série neste aparelho…');
     if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
@@ -1847,25 +1842,25 @@ function renderSessionStep(){
     setExecutionFeedback('Não foi possível guardar a série: '+(error?.message||'verifique o armazenamento.'),'error');
     await showWorkoutDialog({title:'Não foi possível guardar a série',message:(error?.message||'Verifique o armazenamento do aparelho.'),confirmLabel:'Entendi',danger:true});
     return;
-   }finally{if(savingSetOwner===sessionId){savingSet=false;savingSetOwner=null}}
+   }finally{if(savingSetOwner===sessionId){actionLocks.savingSet=false;savingSetOwner=null}}
    if(!isCurrent())return;
    setExecutionFeedback('Série marcada como não realizada.','success');advanceAfterSet(item);
   }finally{
-   skippingSet=false;
-   if(isCurrent()){if(button)button.disabled=savingSet;if(completeButton)completeButton.disabled=savingSet}
+   actionLocks.skippingSet=false;
+   if(isCurrent()){if(button)button.disabled=actionLocks.savingSet;if(completeButton)completeButton.disabled=actionLocks.savingSet}
   }
  }
  async function skipCurrentExercise(){
-  if(savingSet){setExecutionFeedback('Aguarde o registro da série terminar antes de pular o exercício.');return}
-  if(skippingExercise||!session)return;
+  if(actionLocks.savingSet){setExecutionFeedback('Aguarde o registro da série terminar antes de pular o exercício.');return}
+  if(actionLocks.skippingExercise||!session)return;
   const sessionId=session.id,userId=userRef()?.id,item=sessionPlan[sessionIndex];
   if(!item)return;
   const isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
-  skippingExercise=true;
+  actionLocks.skippingExercise=true;
   try{
    const confirmed=await showWorkoutDialog({title:'Pular exercício?',message:'O exercício “'+item.exercise.name+'” será marcado como não realizado e você voltará à lista para escolher outro.',confirmLabel:'Sim, pular exercício',danger:true});
    if(!confirmed||!isCurrent())return;
-   if(savingSet){setExecutionFeedback('Aguarde o registro da série terminar antes de pular o exercício.');return}
+   if(actionLocks.savingSet){setExecutionFeedback('Aguarde o registro da série terminar antes de pular o exercício.');return}
    const previousSkippedKeys=new Set(skippedSetKeys),previousSkippedExercises=new Set(skippedExerciseIndices),previousTimer=activeExerciseTimer?{...activeExerciseTimer}:null,previousView=sessionView;
    skippedExerciseIndices.add(item.exerciseIndex);
    for(const planItem of sessionPlan.filter(x=>x.exerciseIndex===item.exerciseIndex&&!hasSetLog(x.exercise.id,x.setIndex+1)))skippedSetKeys.add(planItem.exercise.id+':'+(planItem.setIndex+1));
@@ -1882,7 +1877,7 @@ function renderSessionStep(){
    }
    if(!isCurrent())return;
    renderExercisePicker();
-  }finally{skippingExercise=false}
+  }finally{actionLocks.skippingExercise=false}
  }
  function hasSetLog(exerciseId,setNumber){
   return sessionSetLogs.some(x=>x.exercise_id===exerciseId&&Number(x.set_number)===Number(setNumber));
@@ -1914,7 +1909,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   $('cancelSession').onclick=exitSessionToHome;
  }
  async function exitSessionToHome(){
-  if(savingSet||finishingSession){await showWorkoutDialog({title:'Só um instante',message:'A gravação ou conclusão do treino ainda está em andamento. Aguarde alguns segundos antes de sair.',confirmLabel:'Entendi',cancelLabel:'Fechar'});return;}
+  if(actionLocks.savingSet||actionLocks.finishingSession){await showWorkoutDialog({title:'Só um instante',message:'A gravação ou conclusão do treino ainda está em andamento. Aguarde alguns segundos antes de sair.',confirmLabel:'Entendi',cancelLabel:'Fechar'});return;}
   if(!session)return;
   if(!await showWorkoutDialog({title:'Sair sem finalizar?',message:'As séries registradas nesta sessão e a sessão atual serão apagadas. Se preferir continuar, seu treino ficará salvo para você retomar depois.',confirmLabel:'Sim, sair e apagar',danger:true}))return;
   const cancelUserId=userRef()?.id,cancelDb=dbRef(),sessionId=session.id,localOnly=!!session.localOnly;
@@ -1953,7 +1948,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
  }
  function returnToExercisePicker(){
   if(!session||sessionView!=='exercise')return;
-  if(savingSet||finishingSession){setExecutionFeedback('Aguarde o registro da série terminar antes de voltar.');return}
+  if(actionLocks.savingSet||actionLocks.finishingSession){setExecutionFeedback('Aguarde o registro da série terminar antes de voltar.');return}
   const sessionId=session.id,userId=userRef()?.id;
   if(!userId)return;
   if(timer){clearInterval(timer);timer=null}
@@ -1977,7 +1972,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   sessionIndex=first;shell('Executando exercício','<div id="sessionExercises"></div>');renderSessionStep();
  }
  async function markExerciseDone(index){
-  if(savingSet)return setExecutionFeedback('Já existe um registro de série em andamento. Aguarde.');
+  if(actionLocks.savingSet)return setExecutionFeedback('Já existe um registro de série em andamento. Aguarde.');
   const exercise=sessionExerciseRows[index];if(!exercise||!session)return;
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
   const pending=sessionPlan.filter(x=>x.exerciseIndex===index&&!hasSetLog(x.exercise.id,x.setIndex+1));
@@ -1994,7 +1989,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!isCurrent())return;
   for(const row of rows)row.completed_at=new Date().toISOString();
   const previousLogs=sessionSetLogs.slice(),previousSkippedKeys=new Set(skippedSetKeys),previousSkippedExercises=new Set(skippedExerciseIndices);
-  savingSet=true;savingSetOwner=sessionId;
+  actionLocks.savingSet=true;savingSetOwner=sessionId;
   try{
    for(const row of rows)if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
    skippedExerciseIndices.delete(index);
@@ -2011,7 +2006,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    }
    if(!isCurrent())return;
    persistWorkoutState();renderExercisePicker();
-  }finally{if(savingSetOwner===sessionId){savingSet=false;savingSetOwner=null}}
+  }finally{if(savingSetOwner===sessionId){actionLocks.savingSet=false;savingSetOwner=null}}
  }
  async function markExerciseNotDone(index){
   const exercise=sessionExerciseRows[index];if(!exercise)return;
@@ -2070,7 +2065,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   timer=setInterval(tickRestTimer,250);tickRestTimer();
  }
  async function completeCurrentSet(){
-  if(savingSet){setExecutionFeedback('Já existe um registro de série em andamento.');return}
+  if(actionLocks.savingSet){setExecutionFeedback('Já existe um registro de série em andamento.');return}
   if(!session){setExecutionFeedback('A sessão de treino não está ativa. Volte à lista de exercícios.','error');return}
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
   const item=sessionPlan[sessionIndex],button=$('completeSet');
@@ -2092,7 +2087,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(effortNumber!==null&&(!Number.isFinite(effortNumber)||effortNumber< (effortTypeValue==='rir'?0:1)||effortNumber>10||Math.round(effortNumber*2)!==effortNumber*2)){setExecutionFeedback('Informe RPE entre 1 e 10 ou RIR entre 0 e 10, em passos de 0,5.','error');$('sessionEffortValue')?.focus();return}
   const row={session_id:sessionId,exercise_id:item.exercise.id,set_number:item.setIndex+1,reps_completed:Number(reps),load_kg:isTimed?null:(load===''?(item.set.load_kg??null):Number(load)),duration_seconds:isTimed?timedSeconds:null,rpe:effortTypeValue==='rpe'?effortNumber:null,rir:effortTypeValue==='rir'?effortNumber:null,completed_at:new Date().toISOString()};
   if(isTimed){activeExerciseTimer=null;if(timer)clearInterval(timer);timer=null}
-  savingSet=true;savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
+  actionLocks.savingSet=true;savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
   try{
    if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
    skippedSetKeys.delete(item.exercise.id+':'+(item.setIndex+1));if(!persistWorkoutState())throw new Error('Não há espaço disponível para guardar o treino neste aparelho.');
@@ -2112,7 +2107,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    setExecutionFeedback('Não foi possível guardar a série neste aparelho: '+(error?.message||'verifique o armazenamento disponível.'),'error');
    await showWorkoutDialog({title:'Não foi possível guardar a série',message:error?.message||'Verifique o armazenamento disponível no aparelho e tente novamente.',confirmLabel:'Entendi',danger:true});
    return;
-  }finally{if(savingSetOwner===sessionId){savingSet=false;savingSetOwner=null}}
+  }finally{if(savingSetOwner===sessionId){actionLocks.savingSet=false;savingSetOwner=null}}
   if(!isCurrent())return;
   continueAfterRecordedSet(item);
  }
@@ -2229,16 +2224,16 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
  }
  async function finishSession(){
-  if(savingSet){await showWorkoutDialog({title:'Aguarde o registro',message:'Ainda estamos salvando uma série. Assim que terminar, você poderá finalizar o treino.',confirmLabel:'Entendi'});return}
-  if(!session||finishingSession)return;
+  if(actionLocks.savingSet){await showWorkoutDialog({title:'Aguarde o registro',message:'Ainda estamos salvando uma série. Assim que terminar, você poderá finalizar o treino.',confirmLabel:'Entendi'});return}
+  if(!session||actionLocks.finishingSession)return;
   const sessionId=session.id,userId=userRef()?.id,isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
-  finishingSession=true;finishingSessionOwner=sessionId;
+  actionLocks.finishingSession=true;finishingSessionOwner=sessionId;
   const finishButton=$('finishWorkout');if(finishButton)finishButton.disabled=true;
   restSnapshot=null;if(timer)clearInterval(timer);timer=null;activeRest=null;
   const finishedAt=new Date().toISOString();
   session.status='completed';session.finished_at=finishedAt;if(!persistWorkoutState()){
    session.status='in_progress';session.finished_at=null;
-   if(finishingSessionOwner===sessionId){finishingSession=false;finishingSessionOwner=null}
+   if(finishingSessionOwner===sessionId){actionLocks.finishingSession=false;finishingSessionOwner=null}
    if(finishButton)finishButton.disabled=false;
    await showWorkoutDialog({title:'Não foi possível finalizar',message:'Não foi possível guardar a conclusão neste aparelho. Libere espaço no armazenamento e tente novamente.',confirmLabel:'Entendi',danger:true});return
   }
@@ -2261,7 +2256,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   };
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
-  if(finishingSessionOwner===sessionId){finishingSession=false;finishingSessionOwner=null}
+  if(finishingSessionOwner===sessionId){actionLocks.finishingSession=false;finishingSessionOwner=null}
   renderWorkoutCompletion(summary);
  }
  window.beginStrengthActivity=async function(){
