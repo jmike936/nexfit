@@ -523,7 +523,7 @@ test('owned cancellation verifies session ownership before deleting set logs',as
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>true,
   db:{
-   findOwnedSession:async(id,user)=>{calls.push(['lookup',id,user]);return {data:{id}}},
+   findOwnedSession:async(id,user)=>{calls.push(['lookup',id,user]);return {data:{id,athlete_id:user}}},
    deleteSetLogs:async id=>{calls.push(['logs',id]);return {error:null}},
    deleteSession:async(id,user)=>{calls.push(['session',id,user]);return {error:null}}
   }
@@ -531,6 +531,33 @@ test('owned cancellation verifies session ownership before deleting set logs',as
  assert.deepEqual(result,{ok:true,reason:'deleted'});
  assert.deepEqual(calls.map(x=>x[0]),['lookup','logs','session']);
 });
+test('owned cancellation refuses a mismatched lookup row before deleting logs',async()=>{
+ const calls=[];
+ const result=await sync.cancelOwnedWorkoutSession({
+  sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>true,
+  db:{
+   findOwnedSession:async()=>({data:{id:'bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae',athlete_id:'athlete-a'}}),
+   deleteSetLogs:async()=>{calls.push('logs');return {}},
+   deleteSession:async()=>{calls.push('session');return {}}
+  }
+ });
+ assert.deepEqual(result,{ok:false,reason:'lookup-failed'});
+ assert.deepEqual(calls,[]);
+});
+test('owned cancellation refuses a row explicitly belonging to another athlete',async()=>{
+ const calls=[];
+ const result=await sync.cancelOwnedWorkoutSession({
+  sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>true,
+  db:{
+   findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-b'}}),
+   deleteSetLogs:async()=>{calls.push('logs');return {}},
+   deleteSession:async()=>{calls.push('session');return {}}
+  }
+ });
+ assert.deepEqual(result,{ok:false,reason:'lookup-failed'});
+ assert.deepEqual(calls,[]);
+});
+
 test('owned cancellation never deletes logs when session is missing or not owned',async()=>{
  let deleted=false;
  const result=await sync.cancelOwnedWorkoutSession({
@@ -545,7 +572,7 @@ test('owned cancellation stops before deleting logs when account changes during 
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',
   isCurrent:()=>calls.length===0,
-  db:{findOwnedSession:async()=>{calls.push('lookup');return {data:{id:'session'}}},deleteSetLogs:async()=>{calls.push('logs');return {}},deleteSession:async()=>{calls.push('session');return {}}}
+  db:{findOwnedSession:async()=>{calls.push('lookup');return {data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}},deleteSetLogs:async()=>{calls.push('logs');return {}},deleteSession:async()=>{calls.push('session');return {}}}
  });
  assert.deepEqual(result,{ok:false,reason:'account-changed'});
  assert.deepEqual(calls,['lookup']);
@@ -554,7 +581,7 @@ test('owned cancellation preserves pending retry when account changes after set-
  const calls=[];let current=true;
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>current,
-  db:{findOwnedSession:async()=>({data:{id:'session'}}),deleteSetLogs:async()=>{calls.push('logs');current=false;return {}},deleteSession:async()=>{calls.push('session');return {}}}
+  db:{findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}),deleteSetLogs:async()=>{calls.push('logs');current=false;return {}},deleteSession:async()=>{calls.push('session');return {}}}
  });
  assert.deepEqual(result,{ok:false,reason:'account-changed'});
  assert.deepEqual(calls,['logs']);
@@ -563,7 +590,7 @@ test('owned cancellation stops after set-log deletion errors',async()=>{
  let deletedSession=false;
  const result=await sync.cancelOwnedWorkoutSession({
   sessionId:'95b1d343-ec80-421c-9d12-c68528deba21',userId:'athlete-a',isCurrent:()=>true,
-  db:{findOwnedSession:async()=>({data:{id:'session'}}),deleteSetLogs:async()=>({error:new Error('denied')}),deleteSession:async()=>{deletedSession=true;return {}}}
+  db:{findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}),deleteSetLogs:async()=>({error:new Error('denied')}),deleteSession:async()=>{deletedSession=true;return {}}}
  });
  assert.equal(result.ok,false);assert.equal(result.reason,'logs-delete-failed');assert.equal(deletedSession,false);
 });
