@@ -23,7 +23,7 @@ test('chart exposes recent session values in readable text, not only SVG tooltip
 
 test('exercise selector deduplicates names across identity and catalog versions',()=>{
  assert.match(evolution,/const exerciseKey=normalized/);
- assert.match(evolution,/const key=exerciseKey\+'\\|'\+metricType/);
+ assert.match(evolution,/const key=exerciseKey\\+'\\|'\\+metricType/);
  assert.match(evolution,/new Map\(cache\.map\(item=>\[item\.exerciseKey,item\.name\]\)\)/);
  assert.match(evolution,/id="evolutionMetricSelect"/);
  assert.match(evolution,/cache\.filter\(item=>item\.exerciseKey===group\?\.key\)/);
