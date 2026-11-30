@@ -5,15 +5,17 @@ const getClient=()=>window.db||(typeof db!=='undefined'?db:null);
 const user=()=>window.currentUser||(typeof currentUser!=='undefined'?currentUser:null);
 const normalize=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR');
 const css=`
-#strengthPage .evolution-wrap{display:grid;gap:14px}
-#strengthPage .evolution-intro{color:#a0a99c;font-size:13px;margin:0}
-#strengthPage .evolution-panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:16px;padding:15px}
+#strengthPage .evolution-wrap{display:grid;gap:14px;width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#strengthPage .evolution-wrap>*{min-width:0;max-width:100%;box-sizing:border-box}
+#strengthPage .evolution-intro{color:#a0a99c;font-size:13px;margin:0;overflow-wrap:anywhere}
+#strengthPage .evolution-panel{min-width:0;max-width:100%;box-sizing:border-box;background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:16px;padding:15px}
 #strengthPage .evolution-panel label{display:block;color:#a0a99c;font-size:12px;margin:0 0 7px}
 #strengthPage .evolution-panel select{width:100%;background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:12px}
 #strengthPage .evolution-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 #strengthPage .evolution-stat{min-width:0;padding:12px 8px;background:#111922;border:1px solid #303a30;border-radius:12px;text-align:center}
 #strengthPage .evolution-stat span{display:block;color:#a0a99c;font-size:11px}
 #strengthPage .evolution-stat strong{display:block;margin-top:5px;font-size:19px;overflow-wrap:anywhere}
+#strengthPage .evolution-stat small{display:block;margin-top:5px;font-size:11px;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
 #strengthPage .evolution-chart{width:100%;height:auto;display:block;overflow:visible}
 #strengthPage .evolution-chart text{fill:#a0a99c;font-size:10px}
 #strengthPage .evolution-chart .grid{stroke:#354454;stroke-width:1;stroke-dasharray:3 4}
@@ -31,7 +33,7 @@ const css=`
 #strengthPage .personal-record strong{display:block;color:#b7f34a;font-size:20px;margin:4px 0;overflow-wrap:anywhere}
 #strengthPage .personal-record small{display:block;color:#a0a99c;font-size:11px}
 #strengthPage .evolution-pr-badge{display:inline-block;margin-top:5px;padding:3px 7px;border:1px solid #526b32;border-radius:999px;background:#202b20;color:#d5ff7b;font-size:10px;font-weight:800;letter-spacing:.3px}
-#strengthPage .evolution-volume-scroll{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+#strengthPage .evolution-volume-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 #strengthPage .evolution-volume-table{width:100%;min-width:420px;border-collapse:collapse;font-size:12px}
 #strengthPage .evolution-volume-table th,#strengthPage .evolution-volume-table td{padding:10px 8px;border-bottom:1px solid #354454;text-align:right;white-space:nowrap}
 #strengthPage .evolution-volume-table th:first-child,#strengthPage .evolution-volume-table td:first-child{text-align:left}
@@ -60,7 +62,7 @@ const css=`
  #strengthPage .evolution-stat strong{font-size:17px}
  #strengthPage .evolution-stat:last-child:nth-child(odd){grid-column:1/-1}
  #strengthPage .evolution-chart{min-width:320px}
- #strengthPage .evolution-chart-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ #strengthPage .evolution-chart-scroll{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
  #strengthPage .evolution-chart-points{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}
  #strengthPage .evolution-chart-point{min-width:0;padding:9px;background:#111922;border:1px solid #354454;border-radius:10px}
  #strengthPage .evolution-chart-point span{display:block;color:#a0a99c;font-size:10px}
@@ -84,6 +86,10 @@ const css=`
  #strengthPage .evolution-period-summary>div{min-width:0;padding:10px}
  #strengthPage .evolution-period-summary strong{font-size:15px;overflow-wrap:anywhere}
  #strengthPage .evolution-period-summary small{line-height:1.35}
+ #strengthPage .evolution-period-filter{min-width:0;max-width:100%;align-items:stretch}
+ #strengthPage .evolution-period-filter select{min-width:0;width:100%}
+ #strengthPage .evolution-chart-scroll,#strengthPage .evolution-volume-scroll{width:100%;min-width:0;max-width:100%}
+ #strengthPage .evolution-stats,#strengthPage .personal-records,#strengthPage .evolution-period-summary{min-width:0;max-width:100%}
 }
 `;
 const style=document.createElement('style');style.textContent=css;document.head.append(style);

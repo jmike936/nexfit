@@ -12,7 +12,7 @@ Atualizado em 27/11/2026.
 - [x] **Corrigir o botão de limpar pesquisa da Biblioteca em dispositivos móveis:** adicionado controle “X” explícito, acessível e funcional, exibido quando há texto e independente do botão nativo do navegador (PR #310).
 - [x] **Simplificar a seleção de exercícios na Evolução:** exibir cada exercício uma única vez pelo nome, sem criar opções duplicadas por indicador ou fórmula. Os indicadores (Carga, 1RM estimado · Epley, 1RM estimado · Brzycki etc.) são selecionados separadamente, sem repetir o nome do exercício (PR #308 integrada e publicada em produção em 30/11/2026).
   - [ ] Validar visualmente a nova seleção no celular e confirmar que os indicadores e históricos continuam corretos.
-- [ ] **Complementar a responsividade mobile da Evolução:** corrigir o corte horizontal observado nas capturas de 30/11/2026, especialmente nos cartões de resumo semanal, tabela de séries por grupo muscular, filtros e área do gráfico; preservar rolagem horizontal apenas nos componentes que realmente precisem dela, sem alargar a página inteira.
+- [x] **Complementar a responsividade mobile da Evolução:** corrigidos os limites de largura intrínseca dos painéis, cartões e filtros; comparações semanais agora quebram linhas, enquanto tabela e gráfico mantêm rolagem horizontal apenas dentro de seus próprios contêineres (PR #311).
 
   - [ ] Validar visualmente em iOS/Safari e Android após publicação, ajustando eventuais problemas encontrados.
 
