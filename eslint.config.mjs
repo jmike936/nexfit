@@ -1,6 +1,6 @@
 export default [
   {
-    files: ['tests/js/**/*.js', 'workout-sync-core.js', 'exercise-evolution-core.js', 'exercise-plateau.js', 'evolution-periods.js'],
+    files: ['tests/js/**/*.js', 'workout-sync-core.js', 'exercise-evolution-core.js', 'exercise-plateau.js', 'evolution-periods.js', 'exercise-library.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'commonjs',
@@ -12,7 +12,17 @@ export default [
         process: 'readonly',
         Buffer: 'readonly',
         setImmediate: 'readonly',
-        clearImmediate: 'readonly'
+        clearImmediate: 'readonly',
+        window: 'readonly',
+        document: 'readonly',
+        navigator: 'readonly',
+        localStorage: 'readonly',
+        caches: 'readonly',
+        fetch: 'readonly',
+        URL: 'readonly',
+        location: 'readonly',
+        console: 'readonly',
+        currentUser: 'readonly'
       }
     },
     rules: {
