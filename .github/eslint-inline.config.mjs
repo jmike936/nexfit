@@ -95,7 +95,21 @@ export default [
       'no-unreachable': 'error',
       'no-unsafe-negation': 'error',
       'no-unsafe-optional-chaining': 'error',
-      'valid-typeof': 'error'
+      'valid-typeof': 'error',
+      'constructor-super': 'error',
+      'for-direction': 'error',
+      'getter-return': 'error',
+      'no-async-promise-executor': 'error',
+      'no-dupe-args': 'error',
+      'no-dupe-class-members': 'error',
+      'no-ex-assign': 'error',
+      'no-fallthrough': 'error',
+      'no-func-assign': 'error',
+      'no-irregular-whitespace': 'error',
+      'no-new-native-nonconstructor': 'error',
+      'no-setter-return': 'error',
+      'no-unexpected-multiline': 'error',
+      'use-isnan': 'error'
     }
   }
 ];
