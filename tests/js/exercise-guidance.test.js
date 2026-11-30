@@ -8,7 +8,7 @@ test('workout execution keeps exercise images out of the default session markup'
   assert.match(workout, /data-guidance-src=/);
   assert.match(workout, /Ver execução/);
   assert.match(workout, /id="exerciseGuidanceModal"/);
-  assert.doesNotMatch(workout, /class="execution-media" src="\'+esc\(e\.media_url\)/);
+  assert.doesNotMatch(workout, /class="execution-media"\s+src=/);
 });
 
 test('exercise guidance loads only after an explicit user action', () => {
