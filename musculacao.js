@@ -52,6 +52,9 @@
  const publicProgramCardView=window.NexfitPublicProgramCardView;
  if(!publicProgramCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos programas públicos.';return}
  const {renderPublicProgramCardMarkup}=publicProgramCardView;
+ const workoutOfflineCardView=window.NexfitWorkoutOfflineCardView;
+ if(!workoutOfflineCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões offline dos treinos.';return}
+ const {renderOfflineWorkoutCardMarkup}=workoutOfflineCardView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -389,7 +392,7 @@
   if(!navigator.onLine||window.__nexfitOfflineMode){
    let cached=[];try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(renderUserId))||'[]')}catch{}
    if(!cached.length){host.innerHTML='<div class="training-empty"><h3>Treinos disponíveis offline</h3><p class="muted">Abra esta tela com internet pelo menos uma vez para guardar seus programas neste aparelho.</p></div>';return}
-   host.innerHTML='<p class="muted">Modo offline · programas guardados neste aparelho</p><div class="training-list">'+cached.map(x=>'<article class="training-card"><button class="training-card-main" data-offline-workout="'+esc(x.subworkout.id)+'"><div class="training-card-placeholder">↻</div><span class="training-card-copy"><strong>'+esc(normalizeHumanText(x.subworkout.title||'Treino'))+'</strong><small>'+esc(normalizeHumanText(x.program.title||'Programa'))+' · '+(x.exercises||[]).length+' exercícios</small></span><span class="training-chevron">›</span></button></article>').join('')+'</div>';
+   host.innerHTML='<p class="muted">Modo offline · programas guardados neste aparelho</p><div class="training-list">'+cached.map(x=>renderOfflineWorkoutCardMarkup(x,{normalizeHumanText,escapeHtml:esc})).join('')+'</div>';
    host.querySelectorAll('[data-offline-workout]').forEach(b=>b.onclick=()=>runWorkoutStart(b,()=>startOfflineWorkout(b.dataset.offlineWorkout,renderUserId)));
    return;
   }
