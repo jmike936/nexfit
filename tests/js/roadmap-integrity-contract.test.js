@@ -46,3 +46,14 @@ test('version identity and global program metadata contracts cite the integrated
  assert.match(audit,/PR #512 adicionou testes de contrato JS e SQL/);
  assert.match(audit,/PR #513 adicionou teste de regressão/);
 });
+
+test('program version copy RLS coverage and disposable PostgREST gap are documented',()=>{
+ const copy=roadmap.split('\\n').find(line=>line.includes('Cobrir RLS da cópia de versões'));
+ assert.ok(copy);
+ assert.match(copy,/^- \\[x\\]/);
+ assert.match(copy,/PR #518/);
+ assert.match(copy,/não substitui teste via PostgREST\\/Supabase real/);
+ assert.match(audit,/workflow PostgreSQL passou no run `46736218101`/);
+ assert.match(audit,/somente o projeto NEXFIT de produção/);
+ assert.match(audit,/não usar esse projeto para testes de escrita/);
+});
