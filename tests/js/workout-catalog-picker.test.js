@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync('musculacao.js','utf8');
+const pickerModule=fs.readFileSync('src/exercises/exercise-catalog-picker.js','utf8');
 const catalog=source.slice(source.indexOf('async function loadExerciseCatalog'),source.indexOf('async function saveNewCatalogExercise'));
 const add=source.slice(source.indexOf('async function addExercise'),source.indexOf('function showProgramEditor'));
 const edit=source.slice(source.indexOf('async function editExercise'),source.indexOf('async function deleteExercise'));
@@ -17,7 +18,8 @@ test('workout catalog loads the same four structured taxonomy dimensions as the 
 
 test('add-exercise picker supports search and AND filters without changing canonical IDs',()=>{
  for(const id of ['searchCatalogExercise','catalogFilterGroup','catalogFilterModality','catalogFilterEquipment','catalogFilterPattern']) assert.ok(add.includes(id),id);
- assert.match(add,/catalog\.filter\(item=>/);
+ assert.match(add,/renderExerciseCatalogPicker\(catalog,query,filters/);
+ assert.match(pickerModule,/const filtered=catalog\.filter\(item=>/);
  assert.match(add,/catalog_exercise_id:item\.id/);
 });
 
