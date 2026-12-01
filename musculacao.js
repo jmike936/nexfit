@@ -11,6 +11,9 @@
  if(!workoutSetInputValidation){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a validação das séries.';return}
  const {validateWorkoutSetInput}=workoutSetInputValidation;
  const workoutSetLogBuilder=window.NexfitWorkoutSetLogBuilder;
+ const workoutSessionPayloadBuilder=window.NexfitWorkoutSessionPayloadBuilder;
+ if(!workoutSessionPayloadBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a sessão de treino.';return}
+ const {buildWorkoutSessionPayload}=workoutSessionPayloadBuilder;
  if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
  const {buildWorkoutSetLogRow}=workoutSetLogBuilder;
  const exerciseCatalogKeys=window.NexfitExerciseCatalogKeys;
@@ -1986,7 +1989,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!isSameAccount())return false;
   const startedAt=new Date().toISOString();
   const sessionId=window.crypto?.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
-  const payload={id:sessionId,athlete_id:userId,program_id:program.id,version_id:programVersion.id,subworkout_id:subId,started_at:startedAt,status:'in_progress'};
+  const payload=buildWorkoutSessionPayload({id:sessionId,athleteId:userId,programId:program.id,versionId:programVersion.id,subworkoutId:subId,startedAt});
   let created=null,localOnly=true;
   if(navigator.onLine){
    try{
