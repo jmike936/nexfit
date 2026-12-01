@@ -58,6 +58,9 @@
  const workoutFormFields=window.NexfitWorkoutFormFields;
  if(!workoutFormFields){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os campos dos formulários de treino.';return}
  const {renderBasicField,renderEditorField,renderEditorArea}=workoutFormFields;
+ const exerciseCatalogPicker=window.NexfitExerciseCatalogPicker;
+ if(!exerciseCatalogPicker){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os filtros do catálogo de exercícios.';return}
+ const {collectExerciseFilterValues,renderExerciseCatalogPicker}=exerciseCatalogPicker;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1115,9 +1118,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   });
   $('editorExerciseMode').onchange=()=>{$('timedExerciseFields').style.display=$('editorExerciseMode').value==='reps'?'none':'block';$('editorExerciseReps').parentElement.style.display=$('editorExerciseMode').value==='reps'?'block':'none';$('targetSecondsField').style.display=$('editorExerciseMode').value==='countdown'?'block':'none'};
   const pickerPanel=$('catalogPickerPanel'),pickerToggle=$('catalogPickerToggle'),pickerSelect=$('editorCatalogExercise');
-  const filterValues=(field)=>[...new Set(catalog.flatMap(item=>(item[field]||[]).map(value=>typeof value==='string'?value:value?.name).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
   const fillFilter=(id,field,label)=>{
-   const select=$(id),previous=select.value,values=filterValues(field);
+   const select=$(id),previous=select.value,values=collectExerciseFilterValues(catalog,field);
    select.innerHTML='<option value="">'+label+'</option>'+values.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join('');
    if(values.includes(previous))select.value=previous;
   };
@@ -1126,21 +1128,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   fillFilter('catalogFilterEquipment','taxonomy_equipment','Todos os equipamentos');
   fillFilter('catalogFilterPattern','taxonomy_patterns','Todos os movimentos');
   const renderCatalogPicker=(query='')=>{
-   const key=exerciseSearchKey(query),group=$('catalogFilterGroup').value,modality=$('catalogFilterModality').value,equipment=$('catalogFilterEquipment').value,pattern=$('catalogFilterPattern').value;
-   const filtered=catalog.filter(item=>{
-    const groups=(item.taxonomy_groups||[]).map(value=>typeof value==='string'?value:value.name);
-    const text=[item.name,item.category,...groups,...(item.taxonomy_modalities||[]),...(item.taxonomy_equipment||[]),...(item.taxonomy_patterns||[]),...(item.primary_muscles||[]),...(item.secondary_muscles||[])].join(' ');
-    return (!key||exerciseSearchKey(text).includes(key))&&(!group||groups.includes(group)||(!groups.length&&item.category===group))&&(!modality||(item.taxonomy_modalities||[]).includes(modality))&&(!equipment||(item.taxonomy_equipment||[]).includes(equipment))&&(!pattern||(item.taxonomy_patterns||[]).includes(pattern));
-   });
-   const grouped=new Map();
-   filtered.forEach(item=>{const category=normalizeHumanText(item.category||'Outros');if(!grouped.has(category))grouped.set(category,[]);grouped.get(category).push(item)});
-   const html=[...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'})).map(([category,items])=>
-    '<div style="font-weight:700;padding:7px 5px 3px;color:var(--text-muted,#9aa8b7)">'+esc(category)+'</div>'+
-    items.sort((a,b)=>normalizeHumanText(a.name).localeCompare(normalizeHumanText(b.name),'pt-BR',{sensitivity:'base'})).map(item=>
-     '<button type="button" data-catalog-pick="'+esc(item.id)+'" style="display:block;width:100%;text-align:left;padding:9px 8px;border:0;border-radius:6px;background:transparent;color:inherit">'+esc(normalizeHumanText(item.name))+'</button>'
-    ).join('')
-   ).join('');
-   $('catalogPickerResults').innerHTML=html||'<p class="muted" style="padding:8px">Nenhum exercício encontrado.</p>';
+   const filters={group:$('catalogFilterGroup').value,modality:$('catalogFilterModality').value,equipment:$('catalogFilterEquipment').value,pattern:$('catalogFilterPattern').value};
+   $('catalogPickerResults').innerHTML=renderExerciseCatalogPicker(catalog,query,filters,{exerciseSearchKey,normalizeHumanText,escapeHtml:esc});
   };
   renderCatalogPicker();
   pickerToggle.onclick=()=>{

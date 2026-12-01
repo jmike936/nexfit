@@ -244,3 +244,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-form-fields.js`, API global `NexfitWorkoutFormFields` e export CommonJS. O módulo recebe `normalizeHumanText` e `escapeHtml` explicitamente para os builders de edição.
 - Testar markup básico, tipos e placeholders, normalização condicional, escape HTML em rótulos/valores, textarea, API global/CommonJS e ordem/cache.
 - Não alterar validação de formulários, submissão, persistência, consultas, permissões ou dados.
+## Décima nona extração do shell — filtros e renderização do seletor de catálogo — 01/12/2026
+
+- `filterValues(field)` coleta valores únicos de arrays de taxonomias e `renderCatalogPicker(query)` filtra e gera a lista HTML de exercícios para o seletor.
+- A extração preserva busca textual sobre nome/categoria/grupos/modalidades/equipamentos/padrões/músculos, filtros independentes de grupo/modalidade/equipamento/padrão, fallback de grupo pela categoria quando não há grupos, ordenação `pt-BR`, escaping de categoria/ID/nome e mensagem de resultados vazios.
+- Destino: `src/exercises/exercise-catalog-picker.js`, API global `NexfitExerciseCatalogPicker` e export CommonJS. O módulo recebe `exerciseSearchKey`, `normalizeHumanText` e `escapeHtml`; o shell mantém a leitura dos controles, preenchimento dos selects e atualização do DOM.
+- Testar coleta/deduplicação/ordenação de filtros, busca textual, filtros taxonômicos, fallback de grupo, agrupamento/ordenação, escaping, mensagem vazia, API global/CommonJS e ordem/cache.
+- Não alterar carregamento do catálogo, consultas, persistência, seleção de exercícios ou dados.
