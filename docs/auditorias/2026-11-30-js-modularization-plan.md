@@ -310,3 +310,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por filtro de visibilidade/ownership, consulta, agrupamento por versão, verificação de conta, DOM e handler copyPublicProgram.
 - Testar escaping, modalidade, categoria, contagens, limite da prévia, ação de cópia, API global/CommonJS, ordem e pré-cache.
 - Não alterar regras de publicação, acesso, cópia de programa, identidade, consultas, persistência ou dados.
+
+
+## Vigésima sexta extração do shell — cartões de treinos guardados offline — 01/12/2026
+
+- O ramo offline de renderProgramList lê snapshots do localStorage e monta uma lista de cartões que iniciam um treino guardado no dispositivo.
+- A extração move somente o markup do cartão, preservando data-offline-workout, título do treino, título do programa, contagem de exercícios, placeholder de sincronização, chevron, escaping e fallbacks Treino/Programa.
+- Destino: src/workouts/workout-offline-card-view.js, API global NexfitWorkoutOfflineCardView e export CommonJS. O shell injeta normalizeHumanText e escapeHtml.
+- O shell continua responsável por leitura/gravação de localStorage, validação do snapshot, modo offline, início da sessão, DOM e eventos.
+- Testar IDs escapados, títulos, contagem, fallbacks, API global/CommonJS, ordem e pré-cache.
+- Não alterar formato dos snapshots, armazenamento, sincronização, identidade, início do treino ou dados.
