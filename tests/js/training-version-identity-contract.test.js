@@ -35,3 +35,22 @@ test('program metadata is global while version rows do not define title or descr
 test('program editor updates the program record, not a version row', () => {
   assert.match(shell, /db\.from\('training_programs'\)\.update\(\{title,description:prefix\+normalizeHumanText\(\$\('editorProgramDescription'\)\.value\)\}\)\.eq\('id',p\.id\)/);
 });
+
+test('replacing a workout operates on the pending copy and leaves version history intact', () => {
+  const deleteStart = shell.indexOf('async function deleteSubworkout(id)');
+  const deleteEnd = shell.indexOf('async function editExercise(id)', deleteStart);
+  const deleteFlow = shell.slice(deleteStart, deleteEnd);
+  const addStart = shell.indexOf('async function addSubworkout()');
+  const addEnd = shell.indexOf('async function openWorkoutEditor(', addStart);
+  const addFlow = shell.slice(addStart, addEnd);
+
+  assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
+  assert.match(deleteFlow, /db\.from\('training_sessions'\)[\s\S]*?\.eq\('subworkout_id',item\.id\)/);
+  assert.match(deleteFlow, /if\(\(used\.count\|\|0\)>0\)/);
+  assert.match(deleteFlow, /db\.from\('training_exercises'\)\.delete\(\)\.eq\('subworkout_id',item\.id\)/);
+  assert.match(deleteFlow, /db\.from\('training_subworkouts'\)\.delete\(\)\.eq\('id',item\.id\)/);
+
+  assert.ok(addStart >= 0 && addEnd > addStart);
+  assert.match(addFlow, /version\?\.status==='active'[\s\S]*?ensurePendingProgramVersion/);
+  assert.match(addFlow, /version_id:programVersion\.id,title,position/);
+});
