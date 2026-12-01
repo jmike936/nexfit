@@ -184,6 +184,8 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Impedir múltiplas versões pendentes simultâneas do mesmo programa.
 - [x] Evitar abrir uma versão enquanto sua cópia de treinos e exercícios ainda está em andamento.
 - [ ] Permitir alterações individuais do atleta/personal sem sobrescrever o programa compartilhado ou os demais treinos do atleta (fluxo de versão isolada em implementação).
+  - [x] Auditoria estática do versionamento, identidades, histórico e metadados documentada em `docs/auditorias/2026-12-01-program-version-isolation-audit.md`.
+  - [x] Testes de contrato para UUID default, cópia de identidades e escopo global de metadados integrados pela PR #512 (CI JS e PostgreSQL aprovado).
 - [ ] Preservar a continuidade do histórico, datas e contagens de execução dos treinos após alterações e confirmação de versões (incluindo compatibilidade com registros anteriores à identidade estável).
   - [ ] Aplicar reconciliação conservadora de identidades legadas por título e composição única do treino; validar as contagens após a execução do SQL.
   - [x] Preparar prévia somente leitura para contar candidatos, sessões e séries preservadas antes da migration (PR #291; consulta validada no PostgreSQL efêmero).
@@ -191,7 +193,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Preservar a evolução de carga e tempo dos exercícios pela identidade estável entre versões, inclusive quando o exercício é renomeado; manter fallback por nome para registros legados.
 - [x] Limitar o fallback de contagem por título a treinos legados sem identidade estável, evitando herdar histórico em treinos novos homônimos.
 - [x] Definir identidade estável entre treinos/exercícios copiados entre versões, independente de renomeação.
-- [ ] Permitir substituição isolada de um treino sem zerar o histórico dos demais.
+- [x] Permitir substituição isolada de um treino sem zerar o histórico dos demais: o fluxo existente remove somente a cópia na versão pendente e permite adicionar o substituto; a versão anterior, sessões/séries e demais treinos permanecem preservados. PR #513 adicionou testes SQL/JS para esse contrato, ambos os workflows aprovados e PR integrada. A interface ainda realiza a substituição em dois passos (remover + adicionar), não em ação única; avaliar melhoria de UX separadamente.
   - [x] Garantir que novas versões copiem as identidades estáveis dos treinos e exercícios não alterados.
 
 ## Prioridade 2 — Exercícios por tempo
