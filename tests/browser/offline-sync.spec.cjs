@@ -114,6 +114,34 @@ test('sync core lock helper serializes two real Chromium tabs on the same origin
  await context.close();
 });
 
+test('two Chromium tabs serialize the real sync core and create one completed activity',async({browser})=>{
+ const context=await browser.newContext();
+ const tabA=await context.newPage(),tabB=await context.newPage();
+ await Promise.all([
+  tabA.goto('/tests/browser/fixtures/offline-sync.html'),
+  tabB.goto('/tests/browser/fixtures/offline-sync.html')
+ ]);
+ await tabA.evaluate(()=>{
+  localStorage.removeItem('nexfit-test-server-state');
+  localStorage.setItem('nexfit-pending-workout-snapshot',JSON.stringify(window.makeCompletedSnapshot()));
+ });
+ const runSync=async page=>page.evaluate(async()=>{
+  const userId='browser-test-athlete';
+  const saved=window.NexfitWorkoutSyncCore.parseOwnedSessionSnapshot(localStorage.getItem('nexfit-pending-workout-snapshot'),userId);
+  return window.NexfitWorkoutSyncCore.withCrossContextLock(navigator.locks,'nexfit-workout-sync:'+userId,()=>window.NexfitWorkoutSyncCore.syncWorkoutSnapshot({
+   saved,userId,db:window.createOfflineSyncTestAdapter(),isCurrent:()=>true,now:()=> '2026-12-01T10:45:00.000Z'
+  }));
+ });
+ const [first,second]=await Promise.all([runSync(tabA),runSync(tabB)]);
+ expect(first).toMatchObject({ok:true,completed:true});
+ expect(second).toMatchObject({ok:true,completed:true});
+ const state=await tabA.evaluate(()=>JSON.parse(localStorage.getItem('nexfit-test-server-state')));
+ expect(Object.keys(state.sessions)).toHaveLength(1);
+ expect(Object.keys(state.logs)).toHaveLength(1);
+ expect(Object.keys(state.activities)).toHaveLength(1);
+ await context.close();
+});
+
 test('browser rejects a restored snapshot when the signed-in account changes',async({page})=>{
  const result=await page.evaluate(()=>{
   localStorage.setItem('nexfit-pending-workout-snapshot',JSON.stringify(window.makeCompletedSnapshot()));
