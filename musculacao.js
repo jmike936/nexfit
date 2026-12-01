@@ -82,6 +82,9 @@
  const workoutLastExecutionIndex=window.NexfitWorkoutLastExecutionIndex;
  if(!workoutLastExecutionIndex){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o índice do histórico dos treinos.';return}
  const {buildLastExecutionIndex}=workoutLastExecutionIndex;
+ const workoutOfflineSnapshotBuilder=window.NexfitWorkoutOfflineSnapshotBuilder;
+ if(!workoutOfflineSnapshotBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os dados offline dos treinos.';return}
+ const {buildWorkoutOfflineSnapshots}=workoutOfflineSnapshotBuilder;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -438,22 +441,11 @@
    }
    const workoutsByVersion=new Map(),versionById=new Map((versionsQuery.data||[]).map(row=>[String(row.id),row]));
    for(const workout of workoutsQuery.data||[]){const key=String(workout.version_id);if(!workoutsByVersion.has(key))workoutsByVersion.set(key,[]);workoutsByVersion.get(key).push(workout)}
-   const workouts=[];
    const offlineKey='nexfit-offline-workouts:'+String(renderUserId);
    let offlineSnapshots=[];try{const cached=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(cached))offlineSnapshots=cached}catch{}
-   for(const p of programs){
-    const versionRow=versionById.get(String(p.current_version_id));
-    if(!versionRow)continue;
-    const programWorkouts=workoutsByVersion.get(String(p.current_version_id))||[];
-    const cachedSubworkouts=programWorkouts.map(workout=>Object.fromEntries(Object.entries(workout).filter(([key])=>key!=='training_exercises')));
-    for(const workout of programWorkouts){
-     const exercises=workout.training_exercises||[];
-     workouts.push({program:p,workout,exercises});
-     const snapshot={program:p,version:versionRow,subworkouts:cachedSubworkouts,subworkout:{id:workout.id,title:workout.title,description:workout.description,position:workout.position},exercises};
-     offlineSnapshots=offlineSnapshots.filter(x=>String(x.subworkout?.id)!==String(workout.id));
-     offlineSnapshots.push(snapshot);
-    }
-   }
+   const offlineData=buildWorkoutOfflineSnapshots(programs,workoutsByVersion,versionById,offlineSnapshots);
+   const workouts=offlineData.workouts;
+   offlineSnapshots=offlineData.offlineSnapshots;
    try{localStorage.setItem(offlineKey,JSON.stringify(offlineSnapshots))}catch(error){console.warn('Não foi possível atualizar o cache offline do treino',error)}
    if(!isSameAccount())return;
    const activitiesQ=await renderDb.from('activities').select('activity_date,notes').eq('user_id',renderUserId).eq('sport','Musculação').order('activity_date',{ascending:false}).limit(500);
