@@ -7,6 +7,9 @@
  const workoutInputParsers=window.NexfitWorkoutInputParsers;
  if(!workoutInputParsers){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os validadores de entrada do treino.';return}
  const {parseRestSeconds,parseRepScheme}=workoutInputParsers;
+ const workoutSetInputValidation=window.NexfitWorkoutSetInputValidation;
+ if(!workoutSetInputValidation){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a validação das séries.';return}
+ const {validateWorkoutSetInput}=workoutSetInputValidation;
  const exerciseCatalogKeys=window.NexfitExerciseCatalogKeys;
  if(!exerciseCatalogKeys){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a pesquisa do catálogo de exercícios.';return}
  const {exerciseSearchKey,exerciseCatalogKey}=exerciseCatalogKeys;
@@ -1928,14 +1931,17 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const repsInput=$('sessionReps');
   const reps=isTimed?'0':(repsInput?repsInput.value.trim():String(item.set.reps??''));
   const load=$('sessionLoad')?.value.trim()??'';
-  if(!isTimed&&(!reps||reps==='MR'||Number(reps)<1)){setExecutionFeedback('Informe as repetições realizadas.','error');repsInput?.focus();return}
-  if(isTimed&&timedSeconds<1){setExecutionFeedback('Inicie o cronômetro e registre ao concluir.','error');return}
-  if(load!==''&&!Number.isFinite(Number(load))){setExecutionFeedback('Informe uma carga válida.','error');$('sessionLoad')?.focus();return}
-  if(load!=='')sessionLoads[item.exercise.id+':'+item.setIndex]=load;
   const effortTypeValue=$('sessionEffortType')?.value||'none',effortRaw=$('sessionEffortValue')?.value.trim()??'';
-  if(effortTypeValue!=='none'&&effortRaw===''){setExecutionFeedback('Informe o valor de RPE/RIR ou selecione “Não informar”.','error');$('sessionEffortValue')?.focus();return}
-  const effortNumber=effortRaw===''?null:Number(effortRaw);
-  if(effortNumber!==null&&(!Number.isFinite(effortNumber)||effortNumber< (effortTypeValue==='rir'?0:1)||effortNumber>10||Math.round(effortNumber*2)!==effortNumber*2)){setExecutionFeedback('Informe RPE entre 1 e 10 ou RIR entre 0 e 10, em passos de 0,5.','error');$('sessionEffortValue')?.focus();return}
+  const validation=validateWorkoutSetInput({isTimed,timedSeconds,reps,load,effortType:effortTypeValue,effortRaw});
+  if(validation.rememberLoad&&load!=='')sessionLoads[item.exercise.id+':'+item.setIndex]=load;
+  if(!validation.valid){
+   setExecutionFeedback(validation.error,'error');
+   if(validation.focusField==='reps')repsInput?.focus();
+   else if(validation.focusField==='load')$('sessionLoad')?.focus();
+   else if(validation.focusField==='effort')$('sessionEffortValue')?.focus();
+   return;
+  }
+  const effortNumber=validation.effortNumber;
   const row={session_id:sessionId,exercise_id:item.exercise.id,set_number:item.setIndex+1,reps_completed:Number(reps),load_kg:isTimed?null:(load===''?(item.set.load_kg??null):Number(load)),duration_seconds:isTimed?timedSeconds:null,rpe:effortTypeValue==='rpe'?effortNumber:null,rir:effortTypeValue==='rir'?effortNumber:null,completed_at:new Date().toISOString()};
   if(isTimed){activeExerciseTimer=null;if(timer)clearInterval(timer);timer=null}
   actionLocks.add('savingSet');savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
