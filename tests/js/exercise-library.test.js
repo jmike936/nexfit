@@ -3,12 +3,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const index = fs.readFileSync('index.html', 'utf8');
-const library = fs.readFileSync('exercise-library.js', 'utf8');
+const library = fs.readFileSync('src/exercises/exercise-library.js', 'utf8');
+const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+const release = JSON.parse(fs.readFileSync('version.json', 'utf8'));
 
 test('exercise library has its own authenticated app page and navigation entry', () => {
   assert.match(index, /data-page="exerciseLibraryPage"/);
   assert.match(index, /id="exerciseLibraryPage"/);
-  assert.match(index, /<script src="\.\/exercise-library\.js\?v=/);
+  assert.match(index, /<script src="\.\/src\/exercises\/exercise-library\.js\?v=/);
 });
 
 test('exercise library reads the canonical catalog and scopes its offline cache by account', () => {
@@ -96,4 +98,13 @@ test('exercise library exposes an explicit accessible clear-search button on mob
   assert.ok(library.includes("clearSearch?.addEventListener('click'"));
   assert.match(library, /search\.value=''/);
   assert.match(index, /aria-label="Limpar pesquisa"/);
+});
+
+test('exercise library remains after workout history and is cached from its new path', () => {
+  const modulePath = './src/exercises/exercise-library.js?v=' + release.build;
+  const historyPath = './src/workouts/workout-history.js?v=' + release.build;
+  assert.ok(index.indexOf('src="' + modulePath + '"') > index.indexOf('src="' + historyPath + '"'));
+  assert.ok(serviceWorker.includes(modulePath));
+  assert.doesNotMatch(index, /src="\.\/exercise-library\.js/);
+  assert.doesNotMatch(serviceWorker, /\.\/exercise-library\.js\?v=/);
 });
