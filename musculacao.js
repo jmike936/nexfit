@@ -13,6 +13,9 @@
  const workoutTimeFormatters=window.NexfitWorkoutTimeFormatters;
  if(!workoutTimeFormatters){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a formatação de duração do treino.';return}
  const {formatWorkoutTime}=workoutTimeFormatters;
+ const workoutExerciseIdentity=window.NexfitWorkoutExerciseIdentity;
+ if(!workoutExerciseIdentity){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a identificação dos exercícios.';return}
+ const {exerciseIdentity}=workoutExerciseIdentity;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1434,7 +1437,6 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const hint=$('previousLoadHint');if(hint)hint.textContent='Carga ajustada';
   persistWorkoutState();
  }
- function exerciseIdentity(name){return String(name??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR')}
  async function preloadPreviousLoads(exercises,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const u=userRef(),db=expectedDb;if(!u||!db||!exercises?.length||u.id!==expectedUserId)return;
   const isSameAccount=()=>userRef()?.id===expectedUserId;
