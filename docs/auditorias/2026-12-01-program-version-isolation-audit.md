@@ -15,19 +15,19 @@ Leitura estática de `musculacao.js` na branch `main`, sem executar consultas, m
 
 ## Pontos que exigem decisão ou validação
 
-1. **Metadados do programa:** `editProgram` (aprox. linha 1182) atualiza `training_programs.title` e `training_programs.description` diretamente. Esses campos pertencem ao registro do programa, não à versão. Confirmar se a alteração global é intencional para o atleta e o personal ou se também precisa de semântica isolada/controle por proprietário.
-2. **Identidade de novos registros:** os inserts de novos treinos/exercícios nem sempre enviam `identity_id` explicitamente no cliente. A geração/default/trigger no banco precisa ser confirmada na migration e no Supabase antes de assumir que todos os registros novos recebem identidade estável.
+1. **Metadados do programa:** `editProgram` atualiza `training_programs.title` e `training_programs.description`. A migration `20261122000200_training_core_schema.sql` confirma que esses campos pertencem a `training_programs`; `training_program_versions` possui `change_note`, mas não `title`/`description`. Portanto, o contrato atual é global por programa, não versionado. Isso é uma constatação do schema/código, não uma decisão de produto sobre se esse comportamento é o desejado. Não alterar semântica sem aprovação.
+2. **Identidade de novos registros:** resolvido no schema versionado: a migration `20261122001200_stable_training_identities.sql` adiciona `identity_id uuid not null default gen_random_uuid()` às tabelas `training_subworkouts` e `training_exercises`, além de índices únicos por versão/subtreino. O cliente pode omitir a coluna ao criar registros e o banco gera UUID. A leitura do arquivo não comprova que a migration foi aplicada ao projeto Supabase de produção; isso depende do histórico real de migrations.
 3. **Falhas durante a cópia:** a cópia da versão é feita por várias operações sequenciais no cliente, com rotina de limpeza/arquivamento em falhas. Se a limpeza falhar, o próprio código registra que a versão incompleta pode permanecer. Isso precisa de teste de falha parcial e observabilidade; não alterar para transação/RPC sem desenho e aprovação.
-4. **Cobertura de testes:** a leitura estática confirma a presença do fluxo no shell, mas não comprova o comportamento com dois usuários reais, RLS, sessões históricas existentes ou falhas reais entre cada gravação. Criar testes de contrato/integrados para: preservar a versão vigente; editar/excluir apenas a cópia pendente; manter identidades e contagens; impedir duas versões pendentes; tratar falha parcial; e verificar o efeito de editar metadados do programa.
+4. **Cobertura de testes:** a PR #512 adiciona testes de contrato JS e SQL em PostgreSQL efêmero para defaults de identidade, preservação de identidades na cópia, unicidade por versão/subtreino e escopo global dos metadados. A cobertura ainda não prova RLS no Supabase real, dois usuários reais, sessões históricas reais ou falhas entre cada gravação. Aguardar CI antes de considerar esses contratos automatizados aprovados.
 5. **Substituição isolada:** o fluxo atual permite editar/excluir treino na versão pendente e adicionar outro. A substituição de um treino mantendo o histórico dos demais precisa ser validada como cenário completo, inclusive quando o treino substituído já possui sessões.
 
 ## Próxima sequência segura
 
-1. Inspecionar as migrations que definem `identity_id`, constraints e funções de criação/confirmação de versão.
-2. Confirmar o comportamento de defaults/trigger para novos treinos e exercícios; registrar evidência antes de alterar o cliente.
-3. Definir explicitamente a semântica de edição de nome/descrição do programa (global ou versionada) com base nas regras de produto e permissões atuais.
-4. Adicionar testes automatizados para o fluxo de cópia/edição isolada, sem mudar schema, RLS ou sincronização.
-5. Só então implementar a substituição isolada e validar contagens/histórico em banco descartável e, posteriormente, homologação.
+1. Verificar o histórico de migrations do projeto Supabase para confirmar a aplicação da migration de identidades; não executar SQL em produção como parte desta auditoria.
+2. Aguardar CI da PR #512 para validar os contratos de identidade e metadados em PostgreSQL efêmero.
+3. Definir com clareza de produto se a edição global de nome/descrição é a experiência desejada; não versionar metadados sem aprovação.
+4. Criar cobertura para falhas parciais e isolamento entre contas/RLS em ambiente descartável.
+5. Só então implementar/validar a substituição isolada de treinos e confirmar contagens/histórico.
 
 ## Limites desta auditoria
 
