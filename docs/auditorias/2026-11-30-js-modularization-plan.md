@@ -186,3 +186,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-progress.js`, API global `NexfitWorkoutProgress` e export CommonJS. O shell passa explicitamente as coleções mutáveis de logs e chaves puladas, evitando capturar referências obsoletas.
 - Carregar após `workout-timer-core.js` e antes de `musculacao.js`; incluir no pré-cache. Testar lookup, todos concluídos, parcial, todos pulados, log com zero repetições, séries temporizadas, índice ausente, API global/CommonJS e ordem/cache.
 - Não alterar a persistência de logs, o fluxo de conclusão, as transições da sessão ou a sincronização.
+
+## Décima primeira extração do shell — renderizador do mapa muscular — 01/12/2026
+
+- `renderExecutionMuscleMap(primary, secondary)` produz o bloco HTML/SVG de ativação muscular, incluindo vistas frontal/posterior, regiões coloridas, legenda, resumo textual, avisos para metadados ausentes/não mapeados e rótulo acessível.
+- A extração preserva os caminhos SVG, aliases anatômicos, classes `primary`/`secondary`, texto e avisos. O único acoplamento externo era `esc`; ele passa a ser uma dependência explícita `escapeHtml` recebida como terceiro argumento.
+- Destino: `src/exercises/exercise-muscle-map.js`, API global `NexfitExerciseMuscleMap` e export CommonJS. O shell passa os mesmos arrays de músculos e o mesmo escape HTML.
+- Carregar após `workout-progress.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes de saída SVG/ARIA, foco primário/secundário, dados ausentes, labels não mapeados, escape HTML, API global/CommonJS e ordem/cache. Atualizar o teste de contrato antigo para inspecionar o novo arquivo.
+- Não alterar seleção de imagens, dados musculares, URLs, catálogo ou apresentação do mapa.
