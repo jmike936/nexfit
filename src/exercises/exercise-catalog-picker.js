@@ -13,7 +13,7 @@
   const {exerciseSearchKey,normalizeHumanText,escapeHtml}=dependencies;
   const key=exerciseSearchKey(query),group=filters.group||'',modality=filters.modality||'',equipment=filters.equipment||'',pattern=filters.pattern||'';
   const filtered=catalog.filter(item=>{
-   const groups=(item.taxonomy_groups||[]).map(value=>typeof value==='string'?value:value?.name);
+   const groups=(item.taxonomy_groups||[]).map(value=>typeof value==='string'?value:value.name);
    const modalities=(item.taxonomy_modalities||[]).map(value=>typeof value==='string'?value:value?.name);
    const equipments=(item.taxonomy_equipment||[]).map(value=>typeof value==='string'?value:value?.name);
    const patterns=(item.taxonomy_patterns||[]).map(value=>typeof value==='string'?value:value?.name);
