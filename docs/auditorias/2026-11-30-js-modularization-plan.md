@@ -155,3 +155,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-muscle-focus.js`, API global `NexfitExerciseMuscleFocus` e export CommonJS. `representativeImage` permanece no shell e continua consumindo o mesmo formato de arrays de aliases.
 - Carregar após `workout-human-text.js` e antes de `musculacao.js`; incluir no pré-cache. Testar normalização, grupos combinados, aliases, ordem canônica, caso sem correspondência, API global/CommonJS e ordem/cache.
 - Não alterar seleção de imagens, URLs, catálogo, campos musculares ou persistência.
+
+## Oitava extração do shell — helpers de consulta ao histórico — 01/12/2026
+
+- `workoutHistoryKey`, `lastExecutionForWorkout` e `dateLabel` formam um conjunto de helpers puros usados para associar execuções anteriores aos treinos apresentados.
+- A extração preserva a prioridade da identidade estável do treino; o título normalizado é fallback apenas para registros legados sem identidade. A formatação de data permanece baseada em string ISO `YYYY-MM-DD`, sem conversão de timezone nem validação calendárica adicional.
+- Destino: `src/workouts/workout-history-helpers.js`, API global `NexfitWorkoutHistoryHelpers` e export CommonJS. A construção do mapa de execuções e as consultas continuam no shell.
+- Carregar após `exercise-muscle-focus.js` e antes de `musculacao.js`; incluir no pré-cache. Testar chave, lookup por identidade, fallback legado, ausência de fallback quando há identidade, ausência de histórico, formatação, API global/CommonJS e ordem/cache.
+- Não alterar dados históricos, identidade persistida, consultas Supabase, ordenação ou regras de sessão.
