@@ -209,3 +209,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por criar/remover o overlay, resolver a Promise, validar valores, gerenciar foco e listeners. Carregar o módulo antes de `musculacao.js` e incluir no pré-cache.
 - Testar estrutura acessível, defaults, estado de perigo, campos numéricos e textuais, escaping de conteúdo/atributos, API global/CommonJS e ordem/cache.
 - Não alterar validações, textos, fluxo de confirmação/cancelamento, persistência ou chamadas ao Supabase.
+## Décima quarta extração do shell — controlador de feedback da execução — 01/12/2026
+
+- `setExecutionFeedback(message, state)` atualiza o texto e o estado visual do feedback da execução de séries, cancela o timeout anterior e limpa a mensagem após 6.500 ms, exceto quando o estado é `error`.
+- O controlador preserva a busca do elemento `executionFeedback`, o estado `dataset.state`, o cancelamento de timers anteriores e a proteção `isConnected` antes de limpar o texto.
+- Destino: `src/workouts/workout-feedback.js`, API global `NexfitWorkoutFeedback` e export CommonJS. A fábrica recebe `getElement`, `setTimeoutFn` e `clearTimeoutFn` explicitamente; o shell fornece as dependências do navegador.
+- Testar atualização de texto/estado, cancelamento e reagendamento, erro sem auto-dismiss, elemento removido, elemento ausente, API global/CommonJS e ordem/cache.
+- Não alterar mensagens, ações de série, validação, gravação de logs, sincronização ou temporização do treino.
