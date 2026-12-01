@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const workout = fs.readFileSync('musculacao.js', 'utf8');
+const muscleMapSource = fs.readFileSync('src/exercises/exercise-muscle-map.js', 'utf8');
 
 test('workout execution keeps exercise images out of the default session markup', () => {
   assert.match(workout, /data-guidance-src=/);
@@ -57,9 +58,9 @@ test('exercise muscle map keeps its visual styles after the modal is moved to bo
 });
 
 test('exercise muscle map remains visible when catalog muscle labels are not mapped', () => {
-  const start = workout.indexOf('function renderExecutionMuscleMap');
-  const end = workout.indexOf('function renderSessionStep()', start);
-  const renderer = workout.slice(start, end);
+  const start = muscleMapSource.indexOf('function renderExecutionMuscleMap');
+  const end = muscleMapSource.indexOf('return Object.freeze({renderExecutionMuscleMap})', start);
+  const renderer = muscleMapSource.slice(start, end);
   assert.match(renderer, /replace\(\/\[\\u0300-\\u036f\]\/g/);
   assert.match(renderer, /dorsai\|dorsal\|latissim/);
   assert.doesNotMatch(renderer, /if\(!p\.size&&!s\.size\)return ''/);
