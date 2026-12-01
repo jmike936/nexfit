@@ -131,3 +131,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-exercise-identity.js`, API global `NexfitWorkoutExerciseIdentity` e export CommonJS. Manter os mesmos pontos de chamada dentro de `musculacao.js`.
 - Carregar depois de `workout-time-formatters.js` e antes do shell; incluir no pré-cache. Adicionar testes para acentos, caixa, espaços, pontuação, valores vazios, API global/CommonJS e ordem/cache.
 - Não alterar o algoritmo de correspondência de histórico, associações de catálogo, dados de sessões ou sincronização.
+
+## Quinta extração do shell — parser de modalidade do programa — 01/12/2026
+
+- `programCategory(description)` é um parser puro usado na listagem e gestão de programas para apresentar a modalidade registrada no marcador `[MODALIDADE: ...]`.
+- A extração preserva a expressão regular case-insensitive, o trim do valor e o fallback `Musculação` quando o marcador não existe ou está vazio.
+- Destino: `src/workouts/workout-program-category.js`, API global `NexfitWorkoutProgramCategory` e export CommonJS. O shell mantém os mesmos pontos de chamada.
+- Carregar após `workout-exercise-identity.js` e antes de `musculacao.js`; incluir no pré-cache. Testar modalidades, caixa, espaços, fallback, API global/CommonJS e ordem/cache.
+- Não alterar descrição persistida, categorias existentes, programas, consultas ou dados.
