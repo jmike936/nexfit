@@ -387,3 +387,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - API global NexfitWorkoutListSorting e export CommonJS. O shell continua responsável por consultar e construir o histórico e fornecer o callback de resolução de última execução.
 - Testar ausência de histórico, datas ascendentes, desempate de título, fallback Treino, referência do array, API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, identidade, histórico, ordenação por ownership, persistência, sincronização ou dados.
+
+
+## Trigésima quarta extração do shell — índice de sessões a partir das atividades — 01/12/2026
+
+- renderProgramList consulta atividades de musculação e extrai o marcador [NEXFIT_SESSION:...] das notas para relacionar a data da atividade à sessão concluída.
+- A extração move somente o parser/transformador para src/workouts/workout-activity-session-index.js, preservando regex case-insensitive, captura hexadecimal/hífen, prefixo de dez caracteres, validação de formato YYYY-MM-DD e comportamento de sobrescrita de Map para IDs duplicados.
+- API global NexfitWorkoutActivitySessionIndex e export CommonJS. O shell continua responsável pela consulta Supabase, validação da conta e resolução posterior do histórico.
+- Testar marcadores válidos/ausentes, maiúsculas/minúsculas, datas com timestamp, formato inválido, duplicidade e entrada vazia, além de API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, ownership, identidade, histórico, persistência, permissões ou dados.
