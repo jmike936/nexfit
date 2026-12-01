@@ -4,6 +4,9 @@
  try{
  const workoutSyncCore=window.NexfitWorkoutSyncCore;
  if(!workoutSyncCore){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o módulo de sincronização offline.';return}
+ const workoutInputParsers=window.NexfitWorkoutInputParsers;
+ if(!workoutInputParsers){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os validadores de entrada do treino.';return}
+ const {parseRestSeconds,parseRepScheme}=workoutInputParsers;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1267,27 +1270,6 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(!isCurrentEditor())return false;
   if(error){await showWorkoutDialog({title:'Não foi possível excluir o treino',message:error.message,confirmLabel:'Entendi',danger:true});return false}
   await openProgram(program.id,userId,db);
- }
- function parseRestSeconds(value){
-  const text=String(value??'').trim().toLocaleLowerCase('pt-BR');
-  if(!text)return 0;
-  const clock=text.match(/^(\d{1,2}):([0-5]?\d)$/);
-  if(clock){const seconds=Number(clock[1])*60+Number(clock[2]);if(seconds>3600)throw new Error('O descanso deve ficar entre 0 e 60 minutos.');return seconds}
-  const match=text.match(/^(\d+(?:[.,]\d+)?)\s*(min|minuto|minutos|m|s|seg|segundo|segundos)?$/);
-  if(!match)throw new Error('Informe o descanso em segundos, minutos ou mm:ss.');
-  const amount=Number(match[1].replace(',','.'));
-  const unit=match[2]||'s';
-  const seconds=/^(min|minuto|minutos|m)$/.test(unit)?amount*60:amount;
-  if(!Number.isFinite(seconds)||seconds<0||seconds>3600)throw new Error('O descanso deve ficar entre 0 e 60 minutos.');
-  return Math.round(seconds);
- }
- function parseRepScheme(raw){
-  const text=String(raw||'').trim().toUpperCase();
-  const multi=text.match(/^(\d+)\s*X\s*(MR|AMRAP|\d+(?:[.,]\d+)?)$/);
-  if(multi){const n=Number(multi[1]),rep=/^(MR|AMRAP)$/.test(multi[2])?'MR':Number(multi[2].replace(',','.'));if(n<1||n>30)throw Error('O número de séries deve ficar entre 1 e 30.');return Array(n).fill(rep)}
-  const parts=text.split(/[,;\s]+/).filter(Boolean),out=parts.map(x=>/^(MR|AMRAP)$/.test(x)?'MR':Number(x.replace(',','.')));
-  if(!out.length||out.some(x=>x!=='MR'&&(!Number.isFinite(x)||x<=0)))throw Error('Use valores como 3 x 10, 3 x MR ou 12, 10, 8.');
-  return out;
  }
  async function editExercise(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
