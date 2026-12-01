@@ -16,6 +16,9 @@
  const workoutExerciseIdentity=window.NexfitWorkoutExerciseIdentity;
  if(!workoutExerciseIdentity){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a identificação dos exercícios.';return}
  const {exerciseIdentity}=workoutExerciseIdentity;
+ const workoutProgramCategory=window.NexfitWorkoutProgramCategory;
+ if(!workoutProgramCategory){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as categorias dos programas.';return}
+ const {programCategory}=workoutProgramCategory;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -321,7 +324,6 @@
  tab.onclick=go;
  const field=(id,label,placeholder='',type='text')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}">`;
  function shell(title,body){section.classList.remove('training-gallery');section.innerHTML=`<div class="sectionhead"><div><div class="eyebrow">TREINAMENTO DE FORÇA</div><h2>${title}</h2></div><button class="btn alt" id="refresh">Atualizar</button></div>${body}`;const b=$('refresh');if(b)b.onclick=home}
- function programCategory(description){return String(description||'').match(/\[MODALIDADE:\s*([^\]]+)\]/i)?.[1]?.trim()||'Musculação'}
  async function renderProgramList(){
   const host=$('programList');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
