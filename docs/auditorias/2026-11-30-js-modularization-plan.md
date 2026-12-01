@@ -280,3 +280,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por buscar dados de orientação em cache local, abrir/fechar o modal, carregar imagens sob demanda, cache de mídia, fallback offline, URLs de objeto e listeners.
 - Testar imagens inicial/final, escaping, grupos musculares, instruções, mapa injetado, API global/CommonJS, ordem de carregamento e pré-cache.
 - Não alterar consultas, dados do catálogo, URLs armazenadas, fluxo de treino ou persistência.
+
+
+## Vigésima terceira extração do shell — markup da tela ativa de execução — 01/12/2026
+
+- renderSessionStep calcula estado e dados da série ativa, mas a geração de host.innerHTML da tela de execução pode ser isolada como view pura.
+- A extração preserva cabeçalho e progresso, dados do exercício, painel de descanso, orientação injetada, timer countdown/stopwatch, séries, repetições/MR, carga e dica da carga anterior, campos RPE/RIR, feedback e botões.
+- Destino: src/workouts/workout-execution-view.js, API global NexfitWorkoutExecutionView e export CommonJS. O shell injeta normalizeHumanText, escapeHtml, formatWorkoutTime e exerciseTimerElapsed, e fornece apenas os valores calculados.
+- O shell continua responsável por sessão, plano, persistência, timers, estado, listeners, DOM, gravação e sincronização das séries.
+- Testar markup, escaping, progresso, descanso, countdown/stopwatch, MR, carga, RPE/RIR, estados pausado/ativo, API global/CommonJS, ordem e pré-cache.
+- Não alterar cálculos, identidade, persistência, sincronização, permissões ou dados.
