@@ -270,3 +270,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell permanece responsável por sessionView, aviso offline, composição da página, DOM, eventos e fluxo de conclusão/cancelamento.
 - Testar modos countdown/stopwatch/repetições, MR, carga, descanso, estados, escaping, botões, API global/CommonJS, ordem de carregamento e cache offline.
 - Não alterar gravação de séries, cálculo de progresso, estado de sessão, sincronização, timers ou dados.
+
+
+## Vigésima segunda extração do shell — markup da orientação de execução — 01/12/2026
+
+- A montagem do conteúdo do modal de orientação reúne imagens de demonstração inicial/final, textos alternativos, resumo de grupos musculares, instruções e mapa muscular.
+- A extração preserva data-guidance-src (sem carregar imagens no HTML inicial), captions, textos, IDs, classes, atributos ARIA, escaping e a composição do mapa.
+- Destino: src/exercises/exercise-guidance-view.js, API global NexfitExerciseGuidanceView e export CommonJS. O shell injeta renderExecutionMuscleMap, normalizeHumanText e escapeHtml.
+- O shell continua responsável por buscar dados de orientação em cache local, abrir/fechar o modal, carregar imagens sob demanda, cache de mídia, fallback offline, URLs de objeto e listeners.
+- Testar imagens inicial/final, escaping, grupos musculares, instruções, mapa injetado, API global/CommonJS, ordem de carregamento e pré-cache.
+- Não alterar consultas, dados do catálogo, URLs armazenadas, fluxo de treino ou persistência.
