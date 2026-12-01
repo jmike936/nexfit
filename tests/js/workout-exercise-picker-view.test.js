@@ -13,7 +13,7 @@ const exercises=[
  {name:'Supino <reto>',sets:[{mode:'countdown',target_seconds:90},{mode:'stopwatch'},{mode:'reps',reps:'MR',load_kg:42}],rest_seconds:60},
  {name:'Agachamento & livre',sets:[{mode:'reps',reps:8,load_kg:null}],rest_seconds:0},
  {name:'Remada baixa',sets:[],rest_seconds:45},
- {name:'Prancha',sets:[{mode:'reps',reps:10,load_kg:0}],rest_seconds:30}
+ {name:'Prancha',sets:[{mode:'reps',reps:10,load_kg:42}],rest_seconds:30}
 ];
 const progress=[
  {status:'done',done:3,total:3},
