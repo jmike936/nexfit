@@ -251,3 +251,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-catalog-picker.js`, API global `NexfitExerciseCatalogPicker` e export CommonJS. O módulo recebe `exerciseSearchKey`, `normalizeHumanText` e `escapeHtml`; o shell mantém a leitura dos controles, preenchimento dos selects e atualização do DOM.
 - Testar coleta/deduplicação/ordenação de filtros, busca textual, filtros taxonômicos, fallback de grupo, agrupamento/ordenação, escaping, mensagem vazia, API global/CommonJS e ordem/cache.
 - Não alterar carregamento do catálogo, consultas, persistência, seleção de exercícios ou dados.
+
+## Vigésima extração do shell — seletor de catálogo na edição de exercícios — 01/12/2026
+
+- O fluxo editExercise possui um segundo seletor de catálogo com filtros próprios para grupo, modalidade, equipamento e padrão de movimento.
+- A extração preserva a leitura de taxonomias em string ou objeto com name, busca textual incluindo músculos primários/secundários, fallback de grupo pela categoria, agrupamento e ordenação pt-BR, escaping de categoria/ID/nome, mensagem vazia e atributo delegado data-edit-catalog-pick.
+- Destino: ampliar src/exercises/exercise-catalog-picker.js com renderEditExerciseCatalogPicker, mantendo a API global NexfitExerciseCatalogPicker e export CommonJS. A coleta de valores de filtro reutiliza collectExerciseFilterValues.
+- O shell continua responsável por ler controles, preencher selects, atualizar o DOM e tratar seleção/eventos.
+- Testar filtros com relações em string/objeto, busca, fallback de grupo, escaping, markup, API global/CommonJS e contrato de integração.
+- Não alterar identidade lógica do exercício, seleção persistida, histórico, consultas, atualização de registros ou dados.

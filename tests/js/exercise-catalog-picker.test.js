@@ -75,3 +75,28 @@ test('browser loads catalog picker before musculacao and caches the versioned as
  assert.match(shell,/collectExerciseFilterValues\(catalog,field\)/);
  assert.match(shell,/renderExerciseCatalogPicker\(catalog,query,filters,\{exerciseSearchKey,normalizeHumanText,escapeHtml:esc\}\)/);
 });
+
+
+test('edit catalog picker preserves object-valued taxonomy filters and its dedicated selection attribute',()=>{
+ const editCatalog=[
+  {id:'supino-edit',name:'Supino <reto>',category:'Peito',taxonomy_groups:[{name:'Peito'}],taxonomy_modalities:[{name:'Força'}],taxonomy_equipment:[{name:'Barra'}],taxonomy_patterns:[{name:'Empurrar'}],primary_muscles:['Peitoral'],secondary_muscles:['Tríceps']},
+  {id:'remada-edit',name:'Remada baixa',category:'Costas',taxonomy_groups:[],taxonomy_modalities:['Força'],taxonomy_equipment:['Cabo'],taxonomy_patterns:['Puxar'],primary_muscles:['Dorsal'],secondary_muscles:['Bíceps']}
+ ];
+ const html=picker.renderEditExerciseCatalogPicker(editCatalog,'triceps',{group:'Peito',modality:'Força',equipment:'Barra',pattern:'Empurrar'},dependencies);
+ assert.match(html,/data-edit-catalog-pick="supino-edit"/);
+ assert.match(html,/Supino &lt;reto&gt;/);
+ assert.doesNotMatch(html,/Remada baixa/);
+ const fallback=picker.renderEditExerciseCatalogPicker(editCatalog,'',{group:'Costas'},dependencies);
+ assert.match(fallback,/data-edit-catalog-pick="remada-edit"/);
+ assert.doesNotMatch(fallback,/Supino/);
+});
+
+test('edit catalog picker preserves category, ID and name escaping and empty-results copy',()=>{
+ const html=picker.renderEditExerciseCatalogPicker([
+  {id:'x" onclick="alert(1)',name:'Exercício <forte>',category:'<Peito>',taxonomy_groups:[],taxonomy_modalities:[],taxonomy_equipment:[],taxonomy_patterns:[]}
+ ],'',{},dependencies);
+ assert.match(html,/&lt;Peito&gt;/);
+ assert.match(html,/data-edit-catalog-pick="x&quot; onclick=&quot;alert\(1\)"/);
+ assert.match(html,/Exercício &lt;forte&gt;/);
+ assert.equal(picker.renderEditExerciseCatalogPicker([], '', {}, dependencies),'<p class="muted" style="padding:8px">Nenhum exercício encontrado.</p>');
+});

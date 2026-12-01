@@ -43,4 +43,6 @@ test('edit-exercise picker mirrors search and taxonomy filters while preserving 
  assert.match(edit,/exerciseCatalogOptions\(catalog,e\.catalog_exercise_id\)/);
  assert.match(edit,/editPickerSelect\.value=String\(item\.id\)/);
  assert.match(edit,/data-edit-catalog-pick/);
+ assert.match(edit,/renderEditExerciseCatalogPicker\(catalog,query,filters/);
+ assert.match(pickerModule,/function renderEditExerciseCatalogPicker/);
 });

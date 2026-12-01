@@ -60,7 +60,7 @@
  const {renderBasicField,renderEditorField,renderEditorArea}=workoutFormFields;
  const exerciseCatalogPicker=window.NexfitExerciseCatalogPicker;
  if(!exerciseCatalogPicker){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os filtros do catálogo de exercícios.';return}
- const {collectExerciseFilterValues,renderExerciseCatalogPicker}=exerciseCatalogPicker;
+ const {collectExerciseFilterValues,renderExerciseCatalogPicker,renderEditExerciseCatalogPicker}=exerciseCatalogPicker;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1287,7 +1287,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    await refresh();return true;
   });
   const editPickerPanel=$('editCatalogPickerPanel'),editPickerToggle=$('editCatalogPickerToggle'),editPickerSelect=$('editorCatalogExercise');
-  const editFilterValues=field=>[...new Set(catalog.flatMap(item=>(item[field]||[]).map(value=>typeof value==='string'?value:value?.name).filter(Boolean)))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const editFilterValues=field=>collectExerciseFilterValues(catalog,field);
   const fillEditFilter=(id,field,label)=>{
    const select=$(id),values=editFilterValues(field);
    select.innerHTML='<option value="">'+label+'</option>'+values.map(value=>'<option value="'+esc(value)+'">'+esc(value)+'</option>').join('');
@@ -1297,24 +1297,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   fillEditFilter('editCatalogFilterEquipment','taxonomy_equipment','Todos os equipamentos');
   fillEditFilter('editCatalogFilterPattern','taxonomy_patterns','Todos os movimentos');
   const renderEditCatalogPicker=(query='')=>{
-   const key=exerciseSearchKey(query),group=$('editCatalogFilterGroup').value,modality=$('editCatalogFilterModality').value,equipment=$('editCatalogFilterEquipment').value,pattern=$('editCatalogFilterPattern').value;
-   const filtered=catalog.filter(item=>{
-    const groups=(item.taxonomy_groups||[]).map(value=>typeof value==='string'?value:value.name);
-    const modalities=(item.taxonomy_modalities||[]).map(value=>typeof value==='string'?value:value?.name);
-    const equipments=(item.taxonomy_equipment||[]).map(value=>typeof value==='string'?value:value?.name);
-    const patterns=(item.taxonomy_patterns||[]).map(value=>typeof value==='string'?value:value?.name);
-    const text=[item.name,item.category,...groups,...modalities,...equipments,...patterns,...(item.primary_muscles||[]),...(item.secondary_muscles||[])].join(' ');
-    return (!key||exerciseSearchKey(text).includes(key))&&(!group||groups.includes(group)||(!groups.length&&item.category===group))&&(!modality||modalities.includes(modality))&&(!equipment||equipments.includes(equipment))&&(!pattern||patterns.includes(pattern));
-   });
-   const grouped=new Map();
-   filtered.forEach(item=>{const category=normalizeHumanText(item.category||'Outros');if(!grouped.has(category))grouped.set(category,[]);grouped.get(category).push(item)});
-   const html=[...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'})).map(([category,items])=>
-    '<div style="font-weight:700;padding:7px 5px 3px;color:var(--text-muted,#9aa8b7)">'+esc(category)+'</div>'+
-    items.sort((a,b)=>normalizeHumanText(a.name).localeCompare(normalizeHumanText(b.name),'pt-BR',{sensitivity:'base'})).map(item=>
-     '<button type="button" data-edit-catalog-pick="'+esc(item.id)+'" style="display:block;width:100%;text-align:left;padding:9px 8px;border:0;border-radius:6px;background:transparent;color:inherit">'+esc(normalizeHumanText(item.name))+'</button>'
-    ).join('')
-   ).join('');
-   $('editCatalogPickerResults').innerHTML=html||'<p class="muted" style="padding:8px">Nenhum exercício encontrado.</p>';
+   const filters={group:$('editCatalogFilterGroup').value,modality:$('editCatalogFilterModality').value,equipment:$('editCatalogFilterEquipment').value,pattern:$('editCatalogFilterPattern').value};
+   $('editCatalogPickerResults').innerHTML=renderEditExerciseCatalogPicker(catalog,query,filters,{exerciseSearchKey,normalizeHumanText,escapeHtml:esc});
   };
   renderEditCatalogPicker();
   editPickerToggle.onclick=()=>{
