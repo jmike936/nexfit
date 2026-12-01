@@ -350,3 +350,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por ownership/status, consultas Supabase, verificação de conta, erros de consulta, DOM e handlers que abrem a edição isolada.
 - Testar escaping, fallback de título, programa sem correspondência, identidade, ações delegadas, estado vazio, API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, ownership, regras de versão, persistência, permissões, sincronização ou dados.
+
+
+## Trigésima extração do shell — markup do editor de programas e treinos — 01/12/2026
+
+- showProgramEditor cria/reutiliza o overlay, insere título e campos, controla abrir/fechar, foco, submit, botão de salvar e callback assíncrono.
+- A extração move somente a string de markup para src/workouts/program-editor-view.js, preservando título escapado, conteúdo de campos já preparado, classes, labels, IDs editorClose/programEditorForm/editorCancel/editorSave e texto dos controles.
+- API global NexfitProgramEditorView e export CommonJS; o shell injeta escapeHtml e continua responsável por overlay, eventos, foco, validação e salvamento.
+- Testar escaping do título, inclusão literal dos campos preparados, estrutura e IDs dos controles, API global/CommonJS, ordem e pré-cache.
+- Não alterar validação, permissões, consultas, persistência, fluxos de edição ou dados.
