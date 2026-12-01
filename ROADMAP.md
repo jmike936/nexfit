@@ -192,7 +192,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Preservar a evolução de carga e tempo dos exercícios pela identidade estável entre versões, inclusive quando o exercício é renomeado; manter fallback por nome para registros legados.
 - [x] Limitar o fallback de contagem por título a treinos legados sem identidade estável, evitando herdar histórico em treinos novos homônimos.
 - [x] Definir identidade estável entre treinos/exercícios copiados entre versões, independente de renomeação.
-- [ ] Permitir substituição isolada de um treino sem zerar o histórico dos demais.
+- [x] Permitir substituição isolada de um treino sem zerar o histórico dos demais: o fluxo existente remove somente a cópia na versão pendente e permite adicionar o substituto; a versão anterior, sessões/séries e demais treinos permanecem preservados. PR #513 adicionou testes SQL/JS para esse contrato, ambos os workflows aprovados e PR integrada. A interface ainda realiza a substituição em dois passos (remover + adicionar), não em ação única; avaliar melhoria de UX separadamente.
   - [x] Garantir que novas versões copiem as identidades estáveis dos treinos e exercícios não alterados.
 
 ## Prioridade 2 — Exercícios por tempo
