@@ -112,7 +112,28 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN denied := true;
   END;
   IF NOT denied THEN RAISE EXCEPTION 'History-only professional unexpectedly created a program'; END IF;
-END $$;
+  denied := false;
+  BEGIN
+    INSERT INTO public.training_program_versions(program_id,version_number,created_by,status)
+    VALUES ('a1000000-0000-4000-8000-000000000001',2,auth.uid(),'pending');
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'History-only professional unexpectedly created a program version'; END IF;
+  denied := false;
+  BEGIN
+    INSERT INTO public.training_subworkouts(version_id,title,position)
+    VALUES ('c1000000-0000-4000-8000-000000000001','Treino sem permissão',2);
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'History-only professional unexpectedly created a subworkout'; END IF;
+  denied := false;
+  BEGIN
+    INSERT INTO public.training_exercises(subworkout_id,name,position)
+    VALUES ('d1000000-0000-4000-8000-000000000001','Exercício sem permissão',2);
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'History-only professional unexpectedly created an exercise'; END IF;
+END $;
 RESET ROLE;
 
 -- Linked professional with management permission can manage the program, but cannot read
@@ -130,7 +151,27 @@ BEGIN
   UPDATE public.training_programs SET title='Programa gerenciado' WHERE id='a1000000-0000-4000-8000-000000000002';
   GET DIAGNOSTICS changed_rows = ROW_COUNT;
   IF changed_rows <> 1 THEN RAISE EXCEPTION 'Linked manager could not edit their own program'; END IF;
-END $$;
+  INSERT INTO public.training_program_versions(program_id,version_number,created_by,change_note,status)
+  VALUES ('a1000000-0000-4000-8000-000000000002',2,auth.uid(),'Cópia de teste','pending');
+  IF (SELECT count(*) FROM public.training_program_versions WHERE program_id='a1000000-0000-4000-8000-000000000002' AND status='pending') <> 1
+  THEN RAISE EXCEPTION 'Linked manager could not create a pending version'; END IF;
+  INSERT INTO public.training_subworkouts(version_id,title,position)
+  SELECT id,'Treino copiado',2 FROM public.training_program_versions
+  WHERE program_id='a1000000-0000-4000-8000-000000000002' AND version_number=2;
+  INSERT INTO public.training_exercises(subworkout_id,name,position)
+  SELECT sw.id,'Exercício copiado',1
+  FROM public.training_subworkouts sw
+  JOIN public.training_program_versions v ON v.id=sw.version_id
+  WHERE v.program_id='a1000000-0000-4000-8000-000000000002' AND v.version_number=2;
+  IF (SELECT count(*) FROM public.training_exercises e
+      JOIN public.training_subworkouts sw ON sw.id=e.subworkout_id
+      JOIN public.training_program_versions v ON v.id=sw.version_id
+      WHERE v.program_id='a1000000-0000-4000-8000-000000000002' AND v.version_number=2) <> 1
+  THEN RAISE EXCEPTION 'Linked manager could not populate the copied exercise tree'; END IF;
+  IF (SELECT count(*) FROM public.training_sessions) <> 0 OR
+     (SELECT count(*) FROM public.training_set_logs) <> 0
+  THEN RAISE EXCEPTION 'Program copy unexpectedly exposed or modified history'; END IF;
+END $;
 RESET ROLE;
 
 -- An unlinked professional cannot see programs, workouts, sessions or logs.
