@@ -55,6 +55,8 @@ jobs:
           node --test tests/js/workout-completion-view.test.js
           node --check src/workouts/workout-dialog-view.js
           node --test tests/js/workout-dialog-view.test.js
+          node --check src/workouts/workout-feedback.js
+          node --test tests/js/workout-feedback.test.js
           node --check src/workouts/workout-progress.js
           node --test tests/js/workout-progress.test.js
           node --check src/workouts/workout-timer-core.js
