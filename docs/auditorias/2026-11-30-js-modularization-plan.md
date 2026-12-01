@@ -89,3 +89,13 @@ A leitura integral dos dois módulos de suporte ao treino e dos seus consumidore
 4. Manter musculacao.js e o script inline na raiz até que seus consumidores e efeitos colaterais sejam tratados em uma etapa própria.
 
 Esta auditoria é documental: não altera arquivos executáveis, dados, SQL, políticas ou configuração do Supabase.
+
+## Atualização de publicação e critérios para a próxima migração — 01/12/2026
+
+- A quarta migração (`exercise-evolution.js`, PR #436) está confirmada em produção: o deployment `dpl_5LYKWVoRNeEvoNoDJbBvo14Gmcjb` está `READY`, branch `main`, commit `d7faff47e164e8473a74f768bcca9d5c1d5535e9`, que contém a PR #436 e a atualização documental da PR #437. Versão publicada: PWA 1.5.30 / build `20261130.029` / SW v157.
+- A quinta migração (`workout-personal-records.js`, PR #438) foi integrada à `main` no commit `765e10c694294400017a8e8249aac7992796026e`, com CI aprovado. Entretanto, a consulta à Vercel ainda retorna como último deployment de produção o commit anterior `d7faff47...`; não existe deployment associado ao merge da PR #438 até esta auditoria. A versão 1.5.31 / build `20261130.030` / SW v158 não deve ser descrita como publicada.
+- Não criar deployment manual nem iniciar a sexta migração executável enquanto a integração Git/Vercel não produzir e confirmar um deployment `READY` que contenha o commit `765e10c...` (ou um descendente dele). A confirmação deve incluir SHA, ambiente `production` e estado `READY`.
+- A sexta migração planejada é mover apenas `workout-sync-core.js` para `src/workouts/workout-sync-core.js`. Preservar `NexfitWorkoutSyncCore`, CommonJS, a ordem de carregamento antes de `musculacao.js`, e todos os 38 testes existentes; atualizar teste `require`, ESLint, workflow de sintaxe, `index.html`, pré-cache `sw.js`, versão PWA/build e roadmap. Adicionar teste de contrato que confirme o caminho novo no HTML e no cache e ausência do caminho antigo.
+- A mudança é mecânica: não alterar a lógica de locks, serialização entre abas, fila de cancelamentos, validação de ownership, sync idempotente, retries ou proteção contra troca de conta.
+
+Esta atualização é documental e não modifica runtime, banco de dados, políticas ou dados.
