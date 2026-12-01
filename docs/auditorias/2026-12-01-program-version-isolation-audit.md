@@ -19,7 +19,7 @@ Leitura estática de `musculacao.js` na branch `main`, sem executar consultas, m
 2. **Identidade de novos registros:** resolvido no schema versionado: a migration `20261122001200_stable_training_identities.sql` adiciona `identity_id uuid not null default gen_random_uuid()` às tabelas `training_subworkouts` e `training_exercises`, além de índices únicos por versão/subtreino. O cliente pode omitir a coluna ao criar registros e o banco gera UUID. A leitura do arquivo não comprova que a migration foi aplicada ao projeto Supabase de produção; isso depende do histórico real de migrations.
 3. **Falhas durante a cópia:** a cópia da versão é feita por várias operações sequenciais no cliente, com rotina de limpeza/arquivamento em falhas. Se a limpeza falhar, o próprio código registra que a versão incompleta pode permanecer. Isso precisa de teste de falha parcial e observabilidade; não alterar para transação/RPC sem desenho e aprovação.
 4. **Cobertura de testes:** a PR #512 adiciona testes de contrato JS e SQL em PostgreSQL efêmero para defaults de identidade, preservação de identidades na cópia, unicidade por versão/subtreino e escopo global dos metadados. A cobertura ainda não prova RLS no Supabase real, dois usuários reais, sessões históricas reais ou falhas entre cada gravação. Aguardar CI antes de considerar esses contratos automatizados aprovados.
-5. **Substituição isolada:** o fluxo atual permite editar/excluir treino na versão pendente e adicionar outro. A substituição de um treino mantendo o histórico dos demais precisa ser validada como cenário completo, inclusive quando o treino substituído já possui sessões.
+5. **Substituição isolada:** o fluxo existente permite remover a cópia de um treino na versão pendente e adicionar outro. `deleteSubworkout` consulta sessões pelo ID da cópia e bloqueia a exclusão se houver sessões vinculadas; depois remove apenas exercícios e o treino daquela versão. `addSubworkout` garante que a edição ocorra numa versão pendente e insere o novo treino, recebendo uma identidade nova pelo default do banco. A versão anterior, suas sessões/séries e os demais treinos copiados permanecem preservados. A PR #513 adicionou teste SQL de regressão para essa sequência e teste JS de contrato; ambos os workflows passaram e a PR foi integrada. Limite restante: a operação é feita em dois passos na interface (remover e depois adicionar), não em uma ação atômica única; interromper entre os passos pode deixar a versão pendente temporariamente sem aquele treino, mas não apaga o histórico vigente.
 
 ## Próxima sequência segura
 
@@ -27,7 +27,7 @@ Leitura estática de `musculacao.js` na branch `main`, sem executar consultas, m
 2. Aguardar CI da PR #512 para validar os contratos de identidade e metadados em PostgreSQL efêmero.
 3. Definir com clareza de produto se a edição global de nome/descrição é a experiência desejada; não versionar metadados sem aprovação.
 4. Criar cobertura para falhas parciais e isolamento entre contas/RLS em ambiente descartável.
-5. Só então implementar/validar a substituição isolada de treinos e confirmar contagens/histórico.
+5. Avaliar se a interface precisa de uma ação única de substituição, em vez da sequência atual de remover + adicionar; a preservação de histórico nessa sequência já tem cobertura automatizada.
 
 ## Limites desta auditoria
 
