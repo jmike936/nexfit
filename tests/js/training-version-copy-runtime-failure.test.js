@@ -12,6 +12,7 @@ assert.ok(start >= 0 && end > start, 'newVersion() source must be available');
 const flow = shell.slice(start, end);
 
 function createDatabase(failAt = null) {
+  const failures = new Set(Array.isArray(failAt) ? failAt : failAt ? [failAt] : []);
   const state = {
     versions: [{ id: 'active-version', program_id: 'program-1', version_number: 1, status: 'active' }],
     subworkouts: [{ id: 'old-subworkout', version_id: 'active-version', identity_id: 'sub-identity', title: 'Treino A', position: 1 }],
@@ -70,7 +71,7 @@ function createDatabase(failAt = null) {
     }
 
     state.operations.push(operation);
-    if (failAt === operation) {
+    if (failures.has(operation)) {
       return result(null, { message: `injected failure: ${operation}`, code: 'TEST_FAILURE' });
     }
 
@@ -190,7 +191,7 @@ for (const stage of [
 }
 
 test('newVersion() reports when cleanup itself fails and leaves the pending version for manual repair', async () => {
-  const { result, state, dialogs } = await runVersionCopy('delete-copied-subworkouts');
+  const { result, state, dialogs } = await runVersionCopy(['insert-exercises', 'delete-copied-subworkouts']);
 
   assert.equal(result, false);
   assert.equal(state.versions.find(row => row.id === 'active-version').status, 'active');
