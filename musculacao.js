@@ -12,6 +12,9 @@
  const {validateWorkoutSetInput}=workoutSetInputValidation;
  const workoutSetLogBuilder=window.NexfitWorkoutSetLogBuilder;
  const workoutSessionPayloadBuilder=window.NexfitWorkoutSessionPayloadBuilder;
+ const workoutSessionPlanBuilder=window.NexfitWorkoutSessionPlanBuilder;
+ if(!workoutSessionPlanBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a lista de séries.';return}
+ const {buildWorkoutSessionPlan}=workoutSessionPlanBuilder;
  if(!workoutSessionPayloadBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a sessão de treino.';return}
  const {buildWorkoutSessionPayload}=workoutSessionPayloadBuilder;
  if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
@@ -2009,7 +2012,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   session={...(created||payload),localOnly};sessionExerciseRows=exercises;sessionView='picker';sessionPlan=[];sessionSetLogs=[];skippedSetKeys=new Set();skippedExerciseIndices=new Set();
   try{await preloadPreviousLoads(exercises,userId,db)}catch{}
   if(!isSameAccount()||session?.id!==sessionId)return false;
-  exercises.forEach((exercise,exerciseIndex)=>(exercise.sets||[]).forEach((set,setIndex)=>sessionPlan.push({exercise,exerciseIndex,set,setIndex})));
+  sessionPlan=buildWorkoutSessionPlan(exercises);
   sessionIndex=0;sessionLoads={};
   if(!persistWorkoutState()){
    session=null;sessionPlan=[];sessionExerciseRows=[];
