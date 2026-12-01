@@ -123,3 +123,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-time-formatters.js`, API global `NexfitWorkoutTimeFormatters` e export CommonJS. O shell captura a função antes da inicialização e mantém todos os pontos de chamada.
 - Carregar após `exercise-catalog-keys.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para zero/valores inválidos, segundos, minutos, frações, negativos, minutos acima de 59, API global/CommonJS e ordem/cache.
 - Não alterar lógica de timer, persistência do estado, transições de série ou conclusão de treino.
+
+## Quarta extração do shell — identidade normalizada do exercício — 01/12/2026
+
+- `exerciseIdentity(name)` é um helper puro usado para comparar nomes de exercícios entre sessões, recuperar cargas anteriores e acompanhar a identidade do exercício durante a execução do treino.
+- A função apenas converte para string, normaliza Unicode NFD, remove marcas diacríticas, colapsa espaços, remove espaços nas extremidades e aplica minúsculas em `pt-BR`. Pontuação e demais caracteres permanecem inalterados.
+- Destino: `src/workouts/workout-exercise-identity.js`, API global `NexfitWorkoutExerciseIdentity` e export CommonJS. Manter os mesmos pontos de chamada dentro de `musculacao.js`.
+- Carregar depois de `workout-time-formatters.js` e antes do shell; incluir no pré-cache. Adicionar testes para acentos, caixa, espaços, pontuação, valores vazios, API global/CommonJS e ordem/cache.
+- Não alterar o algoritmo de correspondência de histórico, associações de catálogo, dados de sessões ou sincronização.
