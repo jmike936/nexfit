@@ -599,11 +599,12 @@ test('owned cancellation stops after set-log deletion errors',async()=>{
 test('browser entry point loads the relocated sync core before musculacao and caches the new path', () => {
  const index = fs.readFileSync('index.html', 'utf8');
  const serviceWorker = fs.readFileSync('sw.js', 'utf8');
- const modulePath = './src/workouts/workout-sync-core.js?v=20261201.031';
- const strengthPath = './musculacao.js?v=20261201.031';
+ const release = JSON.parse(fs.readFileSync('version.json', 'utf8'));
+ const modulePath = './src/workouts/workout-sync-core.js?v=' + release.build;
+ const strengthPath = './musculacao.js?v=' + release.build;
  assert.ok(index.indexOf('src="' + modulePath + '"') >= 0);
  assert.ok(index.indexOf('src="' + modulePath + '"') < index.indexOf('src="' + strengthPath + '"'));
- assert.match(serviceWorker, /\.\/src\/workouts\/workout-sync-core\.js\?v=20261201\.031/);
+ assert.ok(serviceWorker.includes(modulePath));
  assert.doesNotMatch(index, /src="\.\/workout-sync-core\.js/);
  assert.doesNotMatch(serviceWorker, /\.\/workout-sync-core\.js\?v=/);
  assert.equal(globalThis.NexfitWorkoutSyncCore, sync);
