@@ -43,6 +43,9 @@
  const workoutDialogView=window.NexfitWorkoutDialogView;
  if(!workoutDialogView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os diálogos do treino.';return}
  const {renderWorkoutDialogMarkup}=workoutDialogView;
+ const workoutFeedback=window.NexfitWorkoutFeedback;
+ if(!workoutFeedback){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as mensagens de feedback do treino.';return}
+ const {createExecutionFeedbackController}=workoutFeedback;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -308,13 +311,6 @@
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
  const tab=nav.querySelector('[data-page="strengthPage"]');if(!tab){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Botão Treinos não encontrado na navegação.';console.error('[NEXFIT] Módulo de musculação: botão Treinos não encontrado.');return;}
  const section=document.createElement('section');section.className='page';section.id='strengthPage';document.querySelector('.app').append(section);
- let executionFeedbackTimer=null;
- function setExecutionFeedback(message,state='info'){
-  const feedback=$('executionFeedback');if(!feedback)return;
-  feedback.textContent=message;feedback.dataset.state=state;
-  if(executionFeedbackTimer)clearTimeout(executionFeedbackTimer);
-  if(state!=='error')executionFeedbackTimer=setTimeout(()=>{if(feedback.isConnected)feedback.textContent=''},6500);
- }
  section.addEventListener('click',async event=>{
   const button=event.target?.closest?.('#completeSet, #skipSet');if(!button||!section.contains(button))return;
   event.preventDefault();if(actionLocks.has('handlingSetAction'))return;
@@ -325,6 +321,8 @@
   finally{actionLocks.delete('handlingSetAction');const restPanel=$('restPanel');if(button.isConnected&&(!restPanel||restPanel.hidden))button.disabled=false}
  });
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const executionFeedbackController=createExecutionFeedbackController({getElement:$,setTimeoutFn:setTimeout,clearTimeoutFn:clearTimeout});
+ const setExecutionFeedback=executionFeedbackController.setExecutionFeedback;
  let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
  const actionLocks=new Set();
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
