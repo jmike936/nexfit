@@ -99,3 +99,11 @@ Esta auditoria é documental: não altera arquivos executáveis, dados, SQL, pol
 - A mudança é mecânica: não alterar a lógica de locks, serialização entre abas, fila de cancelamentos, validação de ownership, sync idempotente, retries ou proteção contra troca de conta.
 
 Esta atualização é documental e não modifica runtime, banco de dados, políticas ou dados.
+
+## Auditoria do shell de musculação e primeira extração — 01/12/2026
+
+- Após as oito migrações anteriores, os únicos JavaScript de runtime ainda na raiz são `musculacao.js` (aprox. 231 KB / 2.320 linhas) e `sw.js`. O shell concentra a inicialização, estado da sessão, gestão de programas, edição de exercícios, sincronização, timers e interface.
+- A primeira extração deve evitar mover handlers ou estado. Foram identificados dois parsers sem dependência de DOM ou de Supabase: `parseRestSeconds(value)` e `parseRepScheme(raw)`. Ambos são usados apenas dentro do próprio `musculacao.js` para validar o descanso e o esquema de repetições.
+- Extração proposta: `src/workouts/workout-input-parsers.js`, API global `NexfitWorkoutInputParsers` e export CommonJS. O shell captura os dois métodos após verificar a dependência, sem alterar os pontos de chamada nem os textos de erro.
+- Carregar o parser depois do `workout-sync-core.js` e antes de `musculacao.js`; pré-cachear no Service Worker. Adicionar testes para segundos/minutos/mm:ss, limites de descanso, séries fixas, MR/AMRAP, listas explícitas, entradas inválidas, API global/CommonJS e ordem/cache.
+- Não alterar regras de negócio, estado da sessão, consultas, persistência, sincronização, timers, dados ou políticas Supabase. A decomposição restante do shell deve continuar em PRs pequenas, com um contrato isolado por vez.
