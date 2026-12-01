@@ -49,6 +49,9 @@
  const workoutProgramAccess=window.NexfitWorkoutProgramAccess;
  if(!workoutProgramAccess){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as permissões locais dos programas.';return}
  const {canManageProgramLocally:canManageProgram}=workoutProgramAccess;
+ const exerciseCatalogOptionsView=window.NexfitExerciseCatalogOptions;
+ if(!exerciseCatalogOptionsView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as opções do catálogo de exercícios.';return}
+ const {renderExerciseCatalogOptions}=exerciseCatalogOptionsView;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1053,22 +1056,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    return catalog;
   }
  }
- function exerciseCatalogOptions(items,selectedId=''){
-  const grouped=new Map();
-  const uncategorized='Outros';
-  for(const item of items||[]){
-   const category=normalizeHumanText(item.category||uncategorized);
-   if(!grouped.has(category))grouped.set(category,[]);
-   grouped.get(category).push(item);
-  }
-  const groups=[...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'}));
-  const options=groups.map(([category,groupItems])=>{
-   const rows=groupItems.slice().sort((a,b)=>normalizeHumanText(a.name).localeCompare(normalizeHumanText(b.name),'pt-BR',{sensitivity:'base'}))
-    .map(item=>'<option value="'+esc(item.id)+'" '+(String(item.id)===String(selectedId)?'selected':'')+'>'+esc(normalizeHumanText(item.name))+'</option>').join('');
-   return '<optgroup label="'+esc(category)+'">'+rows+'</optgroup>';
-  }).join('');
-  return '<option value="">Selecione um exercício…</option>'+options;
- }
+ function exerciseCatalogOptions(items,selectedId=''){return renderExerciseCatalogOptions(items,selectedId,{normalizeHumanText,escapeHtml:esc})}
  async function saveNewCatalogExercise(name,category,expectedDb=dbRef()){
   const clean=normalizeHumanText(name),key=exerciseCatalogKey(clean);
   if(!clean||key.length<2)throw Error('Informe um nome válido para o exercício.');
