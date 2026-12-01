@@ -139,3 +139,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-program-category.js`, API global `NexfitWorkoutProgramCategory` e export CommonJS. O shell mantém os mesmos pontos de chamada.
 - Carregar após `workout-exercise-identity.js` e antes de `musculacao.js`; incluir no pré-cache. Testar modalidades, caixa, espaços, fallback, API global/CommonJS e ordem/cache.
 - Não alterar descrição persistida, categorias existentes, programas, consultas ou dados.
+
+## Sexta extração do shell — normalização de texto humano — 01/12/2026
+
+- `normalizeHumanText(value)` é uma função pura usada nos nomes de programas, treinos, exercícios e textos apresentados na gestão e execução dos treinos.
+- A extração mantém exatamente a normalização NFC, o colapso de espaços, a capitalização da primeira palavra regular e a lista de siglas preservadas (`NEXFIT`, `HIIT`, `AMRAP`, `BCAA`, `TRX`, `MR`, `RM`, `PR`, `PB`, `ABC`, `API`, `CPF`, `CNPJ`, `URL`, `PDF`). Também preserva o comportamento legado em que uma sigla na primeira posição não consome a capitalização da primeira palavra regular seguinte.
+- Destino: `src/workouts/workout-human-text.js`, API global `NexfitWorkoutHumanText` e export CommonJS. Manter todos os pontos de chamada do shell.
+- Carregar após `workout-program-category.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para título, siglas, sigla inicial, Unicode, espaços, pontuação, valores vazios, API global/CommonJS e ordem/cache.
+- Não alterar nomes persistidos, catálogo, programas, consultas ou dados.
