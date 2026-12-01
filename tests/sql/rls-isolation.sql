@@ -90,7 +90,7 @@ RESET ROLE;
 -- but cannot edit the program or create a new one.
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000003';
-DO $$
+DO $rls$
 DECLARE changed_rows integer; denied boolean := false;
 BEGIN
   IF (SELECT count(*) FROM public.training_programs) <> 1 THEN RAISE EXCEPTION 'Read-only professional program visibility failed'; END IF;
@@ -133,14 +133,14 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN denied := true;
   END;
   IF NOT denied THEN RAISE EXCEPTION 'History-only professional unexpectedly created an exercise'; END IF;
-END $;
+END $rls$;
 RESET ROLE;
 
 -- Linked professional with management permission can manage the program, but cannot read
 -- training history unless can_view_history is also enabled.
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000004';
-DO $$
+DO $rls$
 DECLARE changed_rows integer;
 BEGIN
   IF (SELECT count(*) FROM public.training_programs) <> 1 THEN RAISE EXCEPTION 'Manager program visibility failed'; END IF;
@@ -171,7 +171,7 @@ BEGIN
   IF (SELECT count(*) FROM public.training_sessions) <> 0 OR
      (SELECT count(*) FROM public.training_set_logs) <> 0
   THEN RAISE EXCEPTION 'Program copy unexpectedly exposed or modified history'; END IF;
-END $;
+END $rls$;
 RESET ROLE;
 
 -- An unlinked professional cannot see programs, workouts, sessions or logs.
