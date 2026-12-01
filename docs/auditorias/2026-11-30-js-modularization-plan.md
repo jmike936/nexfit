@@ -194,3 +194,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-muscle-map.js`, API global `NexfitExerciseMuscleMap` e export CommonJS. O shell passa os mesmos arrays de músculos e o mesmo escape HTML.
 - Carregar após `workout-progress.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes de saída SVG/ARIA, foco primário/secundário, dados ausentes, labels não mapeados, escape HTML, API global/CommonJS e ordem/cache. Atualizar o teste de contrato antigo para inspecionar o novo arquivo.
 - Não alterar seleção de imagens, dados musculares, URLs, catálogo ou apresentação do mapa.
+
+## Décima segunda extração do shell — seleção de imagem representativa — 01/12/2026
+
+- `representativeImage(workout, exercises)` seleciona a imagem de capa do treino a partir das imagens de demonstração do catálogo e das mídias dos exercícios.
+- A extração preserva o filtro de URLs HTTPS, a prioridade por correspondência entre grupos musculares do treino e músculos principais do exercício, o fallback para a primeira imagem do catálogo e, por último, para a primeira mídia do exercício.
+- Destino: `src/exercises/exercise-representative-image.js`, API global `NexfitExerciseRepresentativeImage` e export CommonJS. O mapa de catálogo, `muscleFocus` e `normalizeMuscle` passam como dependências explícitas; o carregamento de dados continua no shell.
+- Carregar após `exercise-muscle-map.js` e antes de `musculacao.js`; incluir no pré-cache. Testar filtro HTTPS, prioridade de foco, fallback por mídia, fallback por catálogo, ausência de candidatos, API global/CommonJS e ordem/cache.
+- Não alterar URLs persistidas, catálogo, seleção de imagens no banco ou consultas Supabase.
