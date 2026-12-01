@@ -79,6 +79,9 @@
  const workoutActivitySessionIndex=window.NexfitWorkoutActivitySessionIndex;
  if(!workoutActivitySessionIndex){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a consulta ao histórico das atividades.';return}
  const {buildActivityDateBySession}=workoutActivitySessionIndex;
+ const workoutLastExecutionIndex=window.NexfitWorkoutLastExecutionIndex;
+ if(!workoutLastExecutionIndex){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o índice do histórico dos treinos.';return}
+ const {buildLastExecutionIndex}=workoutLastExecutionIndex;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -465,26 +468,7 @@
   const historicalSubworkouts=historicalSubworkoutIds.length?await renderDb.from('training_subworkouts').select('id,title,identity_id').in('id',historicalSubworkoutIds):{data:[],error:null};
   if(!isSameAccount())return;
   if(historicalSubworkouts.error){host.innerHTML='<div class="training-empty"><h3>Não foi possível relacionar as execuções anteriores</h3><p class="muted">'+esc(historicalSubworkouts.error.message)+'</p></div>';return}
-  const historicalById=new Map((historicalSubworkouts.data||[]).map(item=>[String(item.id),{
-   identityId:String(item.identity_id||''),
-   title:String(item.title||'').trim().toLocaleLowerCase('pt-BR')
-  }]));
-  const lastExecution=new Map();
-  for(const item of history.data||[]){
-   const date=activityDateBySession.get(item.id),historical=historicalById.get(String(item.subworkout_id));
-   if(!item.subworkout_id||!historical||!date)continue;
-   const keys=[];
-   if(historical.identityId){
-    keys.push(workoutHistoryKey(item.program_id,'identity',historical.identityId));
-   }else if(historical.title){
-    // Fallback apenas para sessões legadas sem identidade estável.
-    keys.push(workoutHistoryKey(item.program_id,'legacy-title',historical.title));
-   }
-   for(const key of keys){
-    const previous=lastExecution.get(key);
-    if(!previous||date>previous)lastExecution.set(key,date);
-   }
-  }
+  const lastExecution=buildLastExecutionIndex(history.data||[],activityDateBySession,historicalSubworkouts.data||[],workoutHistoryKey);
   sortWorkoutsByLastExecution(workouts,lastExecution,lastExecutionForWorkout);
   // Carrega o catálogo em lote para escolher uma imagem que represente o foco muscular do treino.
   const catalogIds=[...new Set(workouts.flatMap(({exercises})=>exercises.map(x=>x.catalog_exercise_id).filter(Boolean).map(String)))];
