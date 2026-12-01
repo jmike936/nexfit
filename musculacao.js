@@ -49,6 +49,9 @@
  const workoutSubworkoutView=window.NexfitWorkoutSubworkoutView;
  if(!workoutSubworkoutView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos treinos.';return}
  const {renderWorkoutSubworkoutMarkup}=workoutSubworkoutView;
+ const publicProgramCardView=window.NexfitPublicProgramCardView;
+ if(!publicProgramCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos programas públicos.';return}
+ const {renderPublicProgramCardMarkup}=publicProgramCardView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -376,10 +379,7 @@
    const cards=[];
    for(const p of models){
     const workouts=workoutsByVersion.get(String(p.current_version_id))||[];
-    const exerciseCount=workouts.reduce((n,w)=>n+(w.training_exercises||[]).length,0);
-    const category=programCategory(p.description);
-    const description=(p.description||'').replace(/\[MODALIDADE:[^\]]+\]\s*/i,'').trim();
-    cards.push('<article class="training-card model-program-card"><div class="training-card-main"><div class="training-card-placeholder" aria-hidden="true"><span>✦</span></div><span class="training-card-copy"><strong>'+esc(normalizeHumanText(p.title))+'</strong><span>'+esc(category)+(description?' · '+esc(description):'')+'</span><small>'+workouts.length+' '+(workouts.length===1?'treino':'treinos')+' · '+exerciseCount+' '+(exerciseCount===1?'exercício':'exercícios')+'</small></span></div><div class="model-workout-preview">'+workouts.slice(0,4).map((w,i)=>'<span>'+esc(w.title||'Treino '+(i+1))+'</span>').join('')+'</div><button class="btn model-copy-button" data-copy-public="'+esc(p.id)+'">Adicionar ao meu perfil</button></article>');
+    cards.push(renderPublicProgramCardMarkup(p,workouts,{programCategory,normalizeHumanText,escapeHtml:esc}));
    }
    if(!isSameAccount())return;
    host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum modelo público disponível</h3></div>';
