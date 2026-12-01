@@ -378,3 +378,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por sessão, navegação, estado, carregamento lazy, consultas, handlers, permissões e atualização do DOM.
 - Testar IDs/labels, estado ativo das abas, campos dinâmicos e seus argumentos, API global/CommonJS, ordem e pré-cache.
 - Não alterar chamadas, consultas, persistência, permissões, fluxo offline ou dados.
+
+
+## Trigésima terceira extração do shell — ordenação da lista de treinos — 01/12/2026
+
+- renderProgramList ordena os cartões próprios pela data da última execução, priorizando itens sem histórico; em empate usa título com locale pt-BR e sensibilidade base.
+- A extração move somente o comparador e a chamada de sort para src/workouts/workout-list-sorting.js, preservando a mutação do array original, o callback lastExecutionForWorkout e a ordem de critérios.
+- API global NexfitWorkoutListSorting e export CommonJS. O shell continua responsável por consultar e construir o histórico e fornecer o callback de resolução de última execução.
+- Testar ausência de histórico, datas ascendentes, desempate de título, fallback Treino, referência do array, API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, identidade, histórico, ordenação por ownership, persistência, sincronização ou dados.
