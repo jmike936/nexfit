@@ -340,3 +340,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável pela filtragem por ownership/status, leitura de conta e banco, atualização do DOM e associação de todos os handlers com userId/db capturados.
 - Testar escaping de títulos/IDs, categoria, estados público/privado, ações delegadas, estado vazio, API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, ownership, permissões, persistência, publicação, arquivamento ou dados.
+
+
+## Vigésima nona extração do shell — linhas de gerenciamento de treinos — 01/12/2026
+
+- renderTrainingManagement consulta treinos das versões ativas dos programas que o usuário pode gerenciar e gera linhas com título, programa, categoria e ações para editar/remover em uma nova versão.
+- A extração move somente o markup para src/workouts/training-management-view.js, preservando mensagem introdutória, fallback Treino, escaping, ícones, rótulos e atributos data-edit-training, data-delete-training e data-training-identity.
+- API global NexfitTrainingManagementView e export CommonJS. O shell injeta normalizeHumanText, escapeHtml, programCategory, editIcon e trashIcon e fornece os treinos e o mapa de programas por versão.
+- O shell continua responsável por ownership/status, consultas Supabase, verificação de conta, erros de consulta, DOM e handlers que abrem a edição isolada.
+- Testar escaping, fallback de título, programa sem correspondência, identidade, ações delegadas, estado vazio, API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, ownership, regras de versão, persistência, permissões, sincronização ou dados.
