@@ -41,10 +41,10 @@ test('exercise guidance keeps both demonstration images side by side after movin
 });
 
 test('exercise muscle map displays both front and back views together without toggle buttons', () => {
-  assert.match(workout, /viewBox="0 0 354 224"/);
-  assert.match(workout, /vistas frontal e posterior/);
-  assert.doesNotMatch(workout, /data-muscle-view=/);
-  assert.doesNotMatch(workout, /muscle-map-view-toggle/);
+  assert.match(muscleMapSource, /viewBox="0 0 354 224"/);
+  assert.match(muscleMapSource, /vistas frontal e posterior/);
+  assert.doesNotMatch(muscleMapSource, /data-muscle-view=/);
+  assert.doesNotMatch(muscleMapSource, /muscle-map-view-toggle/);
   const index = fs.readFileSync('index.html', 'utf8');
   assert.match(index, /\.execution-guidance-modal \.muscle-map-svg\{width:100%;max-width:420px;height:auto;max-height:none;aspect-ratio:354 \/ 224/);
   assert.doesNotMatch(index, /\.execution-guidance-modal \.muscle-map-view-toggle/);
