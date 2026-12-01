@@ -12,6 +12,7 @@ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;'
 const dependencies={exerciseSearchKey:normalize,normalizeHumanText:value=>String(value??'').trim().replace(/\s+/g,' '),escapeHtml};
 const catalog=[
  {id:'supino',name:'Supino reto',category:'Peito',taxonomy_groups:['Peito'],taxonomy_modalities:['Força'],taxonomy_equipment:['Barra'],taxonomy_patterns:['Empurrar'],primary_muscles:['Peitoral'],secondary_muscles:['Tríceps']},
+ {id:'crucifixo',name:'Crucifixo',category:'Peito',taxonomy_groups:['Peito'],taxonomy_modalities:['Força'],taxonomy_equipment:['Halteres'],taxonomy_patterns:['Empurrar'],primary_muscles:['Peitoral'],secondary_muscles:['Ombro']},
  {id:'agachamento',name:'Agachamento',category:'Pernas',taxonomy_groups:[{name:'Pernas'}],taxonomy_modalities:['Força'],taxonomy_equipment:['Barra'],taxonomy_patterns:['Agachar'],primary_muscles:['Quadríceps'],secondary_muscles:['Glúteos']},
  {id:'remada',name:'Remada baixa',category:'Costas',taxonomy_groups:[],taxonomy_modalities:['Força'],taxonomy_equipment:['Cabo'],taxonomy_patterns:['Puxar'],primary_muscles:['Dorsal'],secondary_muscles:['Bíceps']}
 ];
@@ -27,7 +28,8 @@ test('filter values collect unique strings and object names and sort in Portugue
 test('catalog picker groups categories and sorts exercises within each group',()=>{
  const html=picker.renderExerciseCatalogPicker(catalog,'',{},dependencies);
  assert.ok(html.indexOf('Costas')<html.indexOf('Pernas'));
- assert.ok(html.indexOf('Pernas')<html.indexOf('Peito'));
+ assert.ok(html.indexOf('Peito')<html.indexOf('Pernas'));
+ assert.ok(html.indexOf('Crucifixo')<html.indexOf('Supino reto'));
  assert.match(html,/data-catalog-pick="supino"/);
  assert.match(html,/data-catalog-pick="agachamento"/);
 });
