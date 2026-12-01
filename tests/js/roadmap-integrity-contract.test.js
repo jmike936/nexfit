@@ -24,7 +24,8 @@ test('program isolation implementation is not overstated as fully complete',()=>
  const item=roadmap.split('\n').find(line=>line.includes('Permitir alterações individuais do atleta/personal'));
  assert.ok(item);
  assert.match(item,/^- \[ \]/);
- assert.match(audit,/não comprova que a migration foi aplicada ao projeto Supabase de produção/);
+ assert.match(audit,/Supabase de produção por consultas somente leitura/);
+ assert.match(audit,/a migration `20261122001200_stable_training_identities` não aparece nessa lista/);
 });
 
 test('isolated replacement is documented with its two-step UI limitation and passing regression PR',()=>{
