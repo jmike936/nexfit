@@ -19,7 +19,8 @@ test('exercise guidance loads only after an explicit user action', () => {
 test('exercise guidance reuses cached images and provides an offline fallback', () => {
   assert.match(workout, /nexfit-exercise-library-images-v1/);
   assert.match(workout, /nexfit-exercise-library:v2:/);
-  assert.match(workout, /normalizeLookupName\(entry\.name\)===normalizeLookupName\(e\.name\)/);
+  assert.match(workout, /exerciseSearchKey\(entry\.name\)===exerciseSearchKey\(e\.name\)/);
+  assert.doesNotMatch(workout, /const normalizeLookupName=/);
   assert.match(workout, /entry\.id\)===String\(e\.catalog_exercise_id\)/);
   assert.match(workout, /if\(!navigator\.onLine\)\{showGuidanceImageFallback\(img\);return\}/);
   assert.match(workout, /Demonstração visual indisponível offline/);

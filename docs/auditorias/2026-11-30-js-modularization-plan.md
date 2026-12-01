@@ -163,3 +163,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-history-helpers.js`, API global `NexfitWorkoutHistoryHelpers` e export CommonJS. A construção do mapa de execuções e as consultas continuam no shell.
 - Carregar após `exercise-muscle-focus.js` e antes de `musculacao.js`; incluir no pré-cache. Testar chave, lookup por identidade, fallback legado, ausência de fallback quando há identidade, ausência de histórico, formatação, API global/CommonJS e ordem/cache.
 - Não alterar dados históricos, identidade persistida, consultas Supabase, ordenação ou regras de sessão.
+
+## Consolidação de normalização de nomes na orientação de exercícios — 01/12/2026
+
+- O carregamento de orientação em `musculacao.js` mantinha `normalizeLookupName`, com a mesma transformação já oferecida por `exerciseSearchKey` em `src/exercises/exercise-catalog-keys.js`: NFD, remoção de diacríticos, minúsculas `pt-BR`, trim e colapso de espaços.
+- A consolidação remove a função local e reutiliza `exerciseSearchKey` para comparar o nome do catálogo e o nome do exercício executado. Não altera a busca por ID do catálogo, cache de imagens, URLs ou fallback offline.
+- Atualizar o teste de contrato de orientação para confirmar a reutilização da API compartilhada e a ausência do helper duplicado.
+- Nenhuma mudança de dados, catálogo, Supabase ou comportamento visual.
