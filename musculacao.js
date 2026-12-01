@@ -58,6 +58,9 @@
  const ownedWorkoutCardView=window.NexfitOwnedWorkoutCardView;
  if(!ownedWorkoutCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos treinos próprios.';return}
  const {renderOwnedWorkoutCardMarkup}=ownedWorkoutCardView;
+ const programManagementView=window.NexfitProgramManagementView;
+ if(!programManagementView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o gerenciamento de programas.';return}
+ const {renderProgramManagementMarkup}=programManagementView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -667,7 +670,7 @@
   const renderUserId=userRef()?.id,renderDb=dbRef();
   if(!renderUserId||!renderDb)return;
   const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active');
-  host.innerHTML=active.length?active.map(p=>'<div class="training-management-row"><div><strong>'+esc(normalizeHumanText(p.title))+'</strong><small>'+esc(programCategory(p.description))+' · '+(p.is_public?'Público':'Privado')+'</small></div><div class="training-row-actions"><button class="btn alt" data-manage-program="'+esc(p.id)+'">Treinos e exercícios</button><button class="btn alt" data-toggle-public="'+esc(p.id)+'">'+(p.is_public?'Tornar privado':'Tornar público')+'</button><button class="icon-action" data-edit-program="'+esc(p.id)+'" title="Editar programa" aria-label="Editar programa">'+editIcon+'</button><button class="icon-action danger" data-archive-program="'+esc(p.id)+'" title="Excluir programa" aria-label="Excluir programa">'+trashIcon+'</button></div></div>').join(''):'<p class="muted">Nenhum programa vigente.</p>';
+  host.innerHTML=renderProgramManagementMarkup(active,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon});
   host.querySelectorAll('[data-manage-program]').forEach(b=>b.onclick=()=>openProgram(b.dataset.manageProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-edit-program]').forEach(b=>b.onclick=()=>editProgram(b.dataset.editProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-toggle-public]').forEach(b=>b.onclick=()=>toggleProgramVisibility(b.dataset.togglePublic,renderUserId,renderDb));
