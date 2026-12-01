@@ -76,6 +76,9 @@
  const workoutListSorting=window.NexfitWorkoutListSorting;
  if(!workoutListSorting){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a ordenação dos treinos.';return}
  const {sortWorkoutsByLastExecution}=workoutListSorting;
+ const workoutActivitySessionIndex=window.NexfitWorkoutActivitySessionIndex;
+ if(!workoutActivitySessionIndex){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a consulta ao histórico das atividades.';return}
+ const {buildActivityDateBySession}=workoutActivitySessionIndex;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -453,10 +456,7 @@
    const activitiesQ=await renderDb.from('activities').select('activity_date,notes').eq('user_id',renderUserId).eq('sport','Musculação').order('activity_date',{ascending:false}).limit(500);
   if(!isSameAccount())return;
   if(activitiesQ.error){host.innerHTML='<div class="training-empty"><h3>Não foi possível carregar as últimas execuções</h3><p class="muted">'+esc(activitiesQ.error.message)+'</p></div>';return}
-  const activityDateBySession=new Map((activitiesQ.data||[]).map(activity=>({
-   sessionId:(activity.notes||'').match(/\[NEXFIT_SESSION:([a-f0-9-]+)\]/i)?.[1],
-   date:String(activity.activity_date||'').slice(0,10)
-  })).filter(item=>item.sessionId&&/^\d{4}-\d{2}-\d{2}$/.test(item.date)).map(item=>[item.sessionId,item.date]));
+  const activityDateBySession=buildActivityDateBySession(activitiesQ.data||[]);
   const sessionIds=[...activityDateBySession.keys()];
   const history=sessionIds.length?await renderDb.from('training_sessions').select('id,program_id,subworkout_id').eq('athlete_id',renderUserId).eq('status','completed').not('finished_at','is',null).in('id',sessionIds):{data:[],error:null};
   if(!isSameAccount())return;
