@@ -10,7 +10,11 @@ language plpgsql
 as $
 begin
   if current_setting('nexfit.test_fail_cleanup_stage', true) = TG_TABLE_NAME || ':' || TG_OP then
-    if TG_TABLE_NAME <> 'training_program_versions' or NEW.status = 'archived' then
+    if TG_TABLE_NAME = 'training_program_versions' then
+      if NEW.status = 'archived' then
+        raise exception 'NEXFIT_TEST_INJECTED_FAILURE at %:%', TG_TABLE_NAME, TG_OP;
+      end if;
+    else
       raise exception 'NEXFIT_TEST_INJECTED_FAILURE at %:%', TG_TABLE_NAME, TG_OP;
     end if;
   end if;
@@ -43,7 +47,7 @@ declare
   pending_workout uuid;
   active_exercise uuid;
   pending_exercise uuid;
-  session_id uuid;
+  v_session_id uuid;
 begin
   insert into auth.users(id, email)
   values (athlete, 'copy-cleanup-failure@example.test');
@@ -74,10 +78,10 @@ begin
 
   insert into public.training_sessions(athlete_id, program_id, version_id, subworkout_id, status)
   values (athlete, program, active_version, active_workout, 'completed')
-  returning id into session_id;
+  returning id into v_session_id;
 
-  insert into public.training_set_logs(session_id, exercise_id, set_number, reps_completed, load_kg)
-  values (session_id, active_exercise, 1, 10, 42.5);
+  insert into public.training_set_logs(v_session_id, exercise_id, set_number, reps_completed, load_kg)
+  values (v_session_id, active_exercise, 1, 10, 42.5);
 
   insert into public.training_subworkouts(version_id, identity_id, title, position)
   select pending_version, identity_id, title, position
@@ -157,8 +161,8 @@ begin
      or (select current_version_id from public.training_programs where id = program) <> active_version
      or not exists (select 1 from public.training_subworkouts where id = active_workout)
      or not exists (select 1 from public.training_exercises where id = active_exercise)
-     or not exists (select 1 from public.training_sessions where id = session_id and version_id = active_version)
-     or not exists (select 1 from public.training_set_logs where session_id = session_id and exercise_id = active_exercise and load_kg = 42.5) then
+     or not exists (select 1 from public.training_sessions where id = v_session_id and version_id = active_version)
+     or not exists (select 1 from public.training_set_logs where training_set_logs.session_id = v_session_id and exercise_id = active_exercise and load_kg = 42.5) then
     raise exception 'Falha de limpeza afetou a versão vigente ou o histórico';
   end if;
 
