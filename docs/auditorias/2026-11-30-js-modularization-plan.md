@@ -237,3 +237,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-representative-image.js`, API global `NexfitExerciseRepresentativeImage` e export CommonJS. O shell passa explicitamente o treino, exercícios, `catalogById`, `muscleFocus` e `normalizeMuscle`.
 - Testar correspondência de foco, fallback para catálogo, fallback para mídia do exercício, ausência de fontes HTTPS, API global/CommonJS e ordem/cache.
 - Não alterar consultas ao catálogo, seleção de imagens de execução, URLs armazenadas, dados ou persistência.
+## Décima oitava extração do shell — builders de campos de formulário — 01/12/2026
+
+- `field`, `editorField` e `editorArea` montam o HTML dos campos usados na criação e edição de programas, treinos e acessos profissionais.
+- A extração preserva o markup básico de `field`; nos editores, mantém a normalização de valores apenas quando o ID termina em `Title` ou `Name`, o escape HTML de rótulos/valores/placeholders e os atributos de input/textarea.
+- Destino: `src/workouts/workout-form-fields.js`, API global `NexfitWorkoutFormFields` e export CommonJS. O módulo recebe `normalizeHumanText` e `escapeHtml` explicitamente para os builders de edição.
+- Testar markup básico, tipos e placeholders, normalização condicional, escape HTML em rótulos/valores, textarea, API global/CommonJS e ordem/cache.
+- Não alterar validação de formulários, submissão, persistência, consultas, permissões ou dados.
