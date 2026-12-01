@@ -52,6 +52,9 @@
  const exerciseCatalogOptionsView=window.NexfitExerciseCatalogOptions;
  if(!exerciseCatalogOptionsView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as opções do catálogo de exercícios.';return}
  const {renderExerciseCatalogOptions}=exerciseCatalogOptionsView;
+ const exerciseRepresentativeImage=window.NexfitExerciseRepresentativeImage;
+ if(!exerciseRepresentativeImage){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as imagens representativas dos treinos.';return}
+ const {selectRepresentativeImage}=exerciseRepresentativeImage;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -458,21 +461,7 @@
     if(!catalogQuery.error)catalogById=new Map((catalogQuery.data||[]).map(item=>[String(item.id),item]));
    }catch(error){console.warn('Não foi possível carregar imagens representativas do catálogo',error)}
   }
-  const representativeImage=(workout,exercises)=>{
-   const focus=muscleFocus(workout);
-   const candidates=exercises.map(exercise=>({exercise,catalog:catalogById.get(String(exercise.catalog_exercise_id||''))}))
-    .filter(item=>/^https:\/\//i.test(item.catalog?.demonstration_image_url||'')||/^https:\/\//i.test(item.exercise?.media_url||''));
-   if(!candidates.length)return '';
-   if(focus.length){
-    const matching=candidates.find(item=>{
-     const muscles=(item.catalog?.primary_muscles||[]).map(normalizeMuscle);
-     return muscles.some(muscle=>focus.some(group=>group.some(alias=>muscle.includes(normalizeMuscle(alias)))));
-    });
-    if(matching)return matching.catalog?.demonstration_image_url||matching.exercise.media_url||'';
-   }
-   const catalogImage=candidates.find(item=>item.catalog?.demonstration_image_url)?.catalog?.demonstration_image_url;
-   return catalogImage||candidates.find(item=>item.exercise?.media_url)?.exercise.media_url||'';
-  };
+  const representativeImage=(workout,exercises)=>selectRepresentativeImage(workout,exercises,catalogById,{muscleFocus,normalizeMuscle});
   const cards=workouts.map(({program:p,workout,exercises})=>{
    const thumb=representativeImage(workout,exercises);
    const image=thumb?'<img src="'+esc(thumb)+'" alt="" loading="lazy">':'<div class="training-card-placeholder" aria-hidden="true"><span>✦</span></div>';
