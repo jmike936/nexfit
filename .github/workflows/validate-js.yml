@@ -141,6 +141,7 @@ jobs:
           node --test tests/js/release-version.test.js
           node --test tests/js/inline-global-consumer-contract.test.js
           node --test tests/js/profile-identity-guards.test.js
+          node --test tests/js/activity-details-workout-link.test.js
           node --check src/workouts/workout-history.js
           node --test tests/js/workout-history.test.js
           node --test tests/js/legacy-identity-preview.test.js
