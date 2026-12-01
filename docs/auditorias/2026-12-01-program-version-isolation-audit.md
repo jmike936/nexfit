@@ -2,7 +2,7 @@
 
 ## Escopo
 
-Leitura estática de `musculacao.js` na branch `main`, sem executar consultas, migrations ou alterações no Supabase. O objetivo é mapear o comportamento já implementado antes de avançar a Prioridade 1 do roadmap.
+Leitura estática de `musculacao.js` e das migrations versionadas na branch `main`, complementada por consultas exclusivamente de leitura no Supabase real em 01/12/2026. Nenhuma migration, DDL, DML, policy, grant ou dado foi alterado. O objetivo é mapear o comportamento já implementado antes de avançar a Prioridade 1 do roadmap.
 
 ## Fluxo observado
 
