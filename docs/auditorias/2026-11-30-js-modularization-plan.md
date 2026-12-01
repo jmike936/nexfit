@@ -320,3 +320,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por leitura/gravação de localStorage, validação do snapshot, modo offline, início da sessão, DOM e eventos.
 - Testar IDs escapados, títulos, contagem, fallbacks, API global/CommonJS, ordem e pré-cache.
 - Não alterar formato dos snapshots, armazenamento, sincronização, identidade, início do treino ou dados.
+
+
+## Vigésima sétima extração do shell — cartões de treinos próprios — 01/12/2026
+
+- O ramo online de renderProgramList consulta programas, versões, exercícios, histórico e catálogo para construir cartões de treinos próprios com imagem representativa e última execução.
+- A extração move somente o markup de cada cartão, preservando imagem lazy/fallback, títulos e descrição, categoria, contagem singular/plural de exercícios, última execução, escaping, classes, aria-label e atributos data-start-training, data-version e data-workout.
+- Destino: src/workouts/owned-workout-card-view.js, API global NexfitOwnedWorkoutCardView e export CommonJS. O shell injeta normalizeHumanText e escapeHtml e fornece thumbnail, categoria e data já calculadas.
+- O shell continua responsável por consultas, snapshots offline, resolução de identidade/histórico, ordenação, seleção da imagem, DOM e handler runWorkoutStart/startListedWorkout.
+- Testar imagem e placeholder, escaping, descrição, contagens, data de execução, atributos delegados, API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, histórico, identidade, ordenação, armazenamento, permissões, sincronização ou dados.

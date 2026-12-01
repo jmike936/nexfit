@@ -55,6 +55,9 @@
  const workoutOfflineCardView=window.NexfitWorkoutOfflineCardView;
  if(!workoutOfflineCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões offline dos treinos.';return}
  const {renderOfflineWorkoutCardMarkup}=workoutOfflineCardView;
+ const ownedWorkoutCardView=window.NexfitOwnedWorkoutCardView;
+ if(!ownedWorkoutCardView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos treinos próprios.';return}
+ const {renderOwnedWorkoutCardMarkup}=ownedWorkoutCardView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -485,11 +488,9 @@
   const representativeImage=(workout,exercises)=>selectRepresentativeImage(workout,exercises,catalogById,{muscleFocus,normalizeMuscle});
   const cards=workouts.map(({program:p,workout,exercises})=>{
    const thumb=representativeImage(workout,exercises);
-   const image=thumb?'<img src="'+esc(thumb)+'" alt="" loading="lazy">':'<div class="training-card-placeholder" aria-hidden="true"><span>✦</span></div>';
    const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution);
    const lastDate=dateLabel(last);
-   const executionInfo=lastDate?' <span style="font-size:10px;font-weight:500;color:#a0a99c">· Última execução registrada</span> <span style="font-size:11px;font-weight:600;color:#B7F34A">'+esc(lastDate)+'</span>':'';
-   return '<article class="training-card" data-training-card><button class="training-card-main" data-start-training="'+esc(p.id)+'" data-version="'+esc(p.current_version_id)+'" data-workout="'+esc(workout.id)+'">'+image+'<span class="training-card-copy"><strong>'+esc(normalizeHumanText(workout.title||'Treino'))+executionInfo+'</strong><small>'+esc((normalizeHumanText(p.title)||category)+(workout.description?' · '+normalizeHumanText(workout.description):''))+' · '+exercises.length+' '+(exercises.length===1?'exercício':'exercícios')+'</small></span><span class="training-chevron" aria-label="Registrar atividade">›</span></button></article>';
+   return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
   host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
