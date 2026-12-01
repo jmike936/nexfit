@@ -194,3 +194,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-muscle-map.js`, API global `NexfitExerciseMuscleMap` e export CommonJS. O shell passa os mesmos arrays de músculos e o mesmo escape HTML.
 - Carregar após `workout-progress.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes de saída SVG/ARIA, foco primário/secundário, dados ausentes, labels não mapeados, escape HTML, API global/CommonJS e ordem/cache. Atualizar o teste de contrato antigo para inspecionar o novo arquivo.
 - Não alterar seleção de imagens, dados musculares, URLs, catálogo ou apresentação do mapa.
+## Décima segunda extração do shell — renderização da conclusão do treino — 01/12/2026
+
+- `renderPersonalRecordCelebration(records)` e `renderWorkoutCompletion(summary)` geram o markup da celebração de recordes e da tela de conclusão. A montagem é determinística a partir do resumo da sessão e não precisa manipular o DOM.
+- A extração mantém títulos, textos de conclusão total/parcial, estatísticas, indicador de sincronização online/offline, formatação de duração/repetições/carga, rótulos dos recordes e IDs dos botões.
+- Destino: `src/workouts/workout-completion-view.js`, API global `NexfitWorkoutCompletionView` e export CommonJS. `formatWorkoutTime`, `normalizeHumanText` e o escape HTML `esc` são injetados explicitamente; o shell continua responsável por atribuir `innerHTML` e conectar os handlers de navegação.
+- Carregar antes de `musculacao.js` e incluir no pré-cache. Testar conclusão completa/parcial, estado sincronizado/pendente, ausência/presença de recordes, formatação, escape HTML, API global/CommonJS e ordem/cache.
+- Não alterar a persistência, detecção de recordes, fluxo de finalização, consultas ou gravação de sessões.

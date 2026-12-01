@@ -29,7 +29,7 @@ test('does not create estimated 1RM from sets above twelve reps',()=>{
 
 test('workout completion passes detected personal records to the celebration screen',()=>{
  assert.match(workout,/const summary=\{[\s\S]*?personalRecords,[\s\S]*?synced:!!synced/);
- assert.match(workout,/renderPersonalRecordCelebration\(summary\.personalRecords\)/);
+ assert.match(workout,/renderWorkoutCompletionMarkup\(summary,\{formatWorkoutTime,escapeHtml:esc,normalizeHumanText\}\)/);
 });
 
 test('first completed workout can create personal records without a prior session',()=>{
