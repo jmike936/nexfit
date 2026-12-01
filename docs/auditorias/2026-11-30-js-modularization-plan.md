@@ -290,3 +290,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por sessão, plano, persistência, timers, estado, listeners, DOM, gravação e sincronização das séries.
 - Testar markup, escaping, progresso, descanso, countdown/stopwatch, MR, carga, RPE/RIR, estados pausado/ativo, API global/CommonJS, ordem e pré-cache.
 - Não alterar cálculos, identidade, persistência, sincronização, permissões ou dados.
+
+
+## Vigésima quarta extração do shell — cartões de treinos dentro de um programa — 01/12/2026
+
+- renderSubworkouts consulta exercícios e sessões concluídas, resolve contagem histórica por identity_id (com fallback legado por título) e gera o cartão HTML de cada treino.
+- A extração move somente o markup do cartão, preservando título/descrição, contagem singular/plural, ícones, nomes e identidades, resumo de séries (countdown/stopwatch/repetições/carga), descanso e atributos data-edit-sub, data-delete-sub, data-edit-ex, data-delete-ex, data-add-ex, data-start, data-workout-identity e data-exercise-identity.
+- Destino: src/workouts/workout-subworkout-view.js, API global NexfitWorkoutSubworkoutView e export CommonJS. O shell injeta normalizeHumanText, escapeHtml, formatWorkoutTime, editIcon e trashIcon.
+- O shell continua responsável por consultas, histórico/ownership, verificação de conta/versão, atualização do DOM e handlers.
+- Testar markup, escaping, contagem singular/plural, resumos de séries, identidade, atributos de ação, API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, contagem histórica, identidade, persistência, permissões, sincronização ou dados.
