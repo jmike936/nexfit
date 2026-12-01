@@ -80,7 +80,7 @@ begin
   values (athlete, program, active_version, active_workout, 'completed')
   returning id into v_session_id;
 
-  insert into public.training_set_logs(v_session_id, exercise_id, set_number, reps_completed, load_kg)
+  insert into public.training_set_logs(session_id, exercise_id, set_number, reps_completed, load_kg)
   values (v_session_id, active_exercise, 1, 10, 42.5);
 
   insert into public.training_subworkouts(version_id, identity_id, title, position)
