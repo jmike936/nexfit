@@ -195,3 +195,44 @@ test('two Chromium tabs preserve distinct offline cancellations in the real queu
  expect(normalized).toHaveLength(2);
  await context.close();
 });
+
+test('two Chromium tabs do not lose a newly queued cancellation while another is removed',async({browser})=>{
+ const context=await browser.newContext();
+ const tabA=await context.newPage(),tabB=await context.newPage();
+ await Promise.all([
+  tabA.goto('/tests/browser/fixtures/offline-sync.html'),
+  tabB.goto('/tests/browser/fixtures/offline-sync.html')
+ ]);
+ const userId='browser-test-athlete';
+ const storageKey='nexfit-pending-workout-cancellations:'+userId;
+ const lockName='nexfit-workout-cancellations:'+userId;
+ const removedId='33333333-3333-4333-8333-333333333333';
+ const addedId='44444444-4444-4444-8444-444444444444';
+ await tabA.evaluate(({storageKey,userId,removedId})=>{
+  localStorage.setItem(storageKey,JSON.stringify([{
+   userId,sessionId:removedId,queuedAt:'2026-12-01T10:45:00.000Z'
+  }]));
+ },{storageKey,userId,removedId});
+ const removeCompleted=tabA.evaluate(async({storageKey,userId,removedId,lockName})=>
+  window.NexfitWorkoutSyncCore.withCrossContextLock(navigator.locks,lockName,async()=>{
+   const pending=JSON.parse(localStorage.getItem(storageKey)||'[]');
+   await new Promise(resolve=>setTimeout(resolve,100));
+   const next=window.NexfitWorkoutSyncCore.removePendingCancellation(pending,removedId,userId);
+   localStorage.setItem(storageKey,JSON.stringify(next));
+   return true;
+  }),{storageKey,userId,removedId,lockName});
+ const enqueueNew=tabB.evaluate(async({storageKey,userId,addedId,lockName})=>
+  window.NexfitWorkoutSyncCore.withCrossContextLock(navigator.locks,lockName,async()=>{
+   const pending=JSON.parse(localStorage.getItem(storageKey)||'[]');
+   const next=window.NexfitWorkoutSyncCore.queueCancellation(pending,addedId,userId,'2026-12-01T10:45:02.000Z');
+   if(!next)return false;
+   localStorage.setItem(storageKey,JSON.stringify(next));
+   return true;
+  }),{storageKey,userId,addedId,lockName});
+ const [removed,enqueued]=await Promise.all([removeCompleted,enqueueNew]);
+ expect(removed).toBe(true);
+ expect(enqueued).toBe(true);
+ const queue=await tabA.evaluate(key=>JSON.parse(localStorage.getItem(key)||'[]'),storageKey);
+ expect(queue.map(item=>item.sessionId)).toEqual([addedId]);
+ await context.close();
+});
