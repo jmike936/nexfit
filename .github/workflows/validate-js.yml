@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
-        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js src/workouts/workout-sync-core.js src/workouts/workout-input-parsers.js src/workouts/workout-time-formatters.js src/workouts/workout-exercise-identity.js src/workouts/workout-program-category.js src/workouts/workout-human-text.js src/exercises/exercise-muscle-focus.js src/exercises/exercise-muscle-map.js src/exercises/exercise-guidance-view.js src/workouts/workout-execution-view.js src/workouts/workout-subworkout-view.js src/workouts/public-program-card-view.js src/workouts/workout-offline-card-view.js src/workouts/owned-workout-card-view.js src/workouts/program-management-view.js src/workouts/training-management-view.js src/workouts/program-editor-view.js src/workouts/workout-history-helpers.js src/workouts/workout-timer-core.js src/workouts/workout-progress.js src/exercises/exercise-catalog-keys.js src/evolution/exercise-evolution-core.js src/evolution/exercise-plateau.js src/evolution/evolution-periods.js src/evolution/exercise-evolution.js src/workouts/workout-personal-records.js src/exercises/exercise-library.js src/exercises/exercise-catalog-picker.js src/workouts/workout-exercise-picker-view.js src/workouts/workout-history.js sw.js musculacao.js
+        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js src/workouts/workout-sync-core.js src/workouts/workout-input-parsers.js src/workouts/workout-time-formatters.js src/workouts/workout-exercise-identity.js src/workouts/workout-program-category.js src/workouts/workout-human-text.js src/exercises/exercise-muscle-focus.js src/exercises/exercise-muscle-map.js src/exercises/exercise-guidance-view.js src/workouts/workout-execution-view.js src/workouts/workout-subworkout-view.js src/workouts/public-program-card-view.js src/workouts/workout-offline-card-view.js src/workouts/owned-workout-card-view.js src/workouts/program-management-view.js src/workouts/training-management-view.js src/workouts/program-editor-view.js src/workouts/workout-program-selector-view.js src/workouts/workout-history-helpers.js src/workouts/workout-timer-core.js src/workouts/workout-progress.js src/exercises/exercise-catalog-keys.js src/evolution/exercise-evolution-core.js src/evolution/exercise-plateau.js src/evolution/evolution-periods.js src/evolution/exercise-evolution.js src/workouts/workout-personal-records.js src/exercises/exercise-library.js src/exercises/exercise-catalog-picker.js src/workouts/workout-exercise-picker-view.js src/workouts/workout-history.js sw.js musculacao.js
       - name: Lint inline browser script for undefined globals
         shell: bash
         run: |
@@ -108,6 +108,8 @@ jobs:
           node --test tests/js/training-management-view.test.js
           node --check src/workouts/program-editor-view.js
           node --test tests/js/program-editor-view.test.js
+          node --check src/workouts/workout-program-selector-view.js
+          node --test tests/js/workout-program-selector-view.test.js
           node --test tests/js/workout-sync-core.test.js
           node --test tests/js/release-version.test.js
           node --test tests/js/inline-global-consumer-contract.test.js
