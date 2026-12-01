@@ -330,3 +330,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por consultas, snapshots offline, resolução de identidade/histórico, ordenação, seleção da imagem, DOM e handler runWorkoutStart/startListedWorkout.
 - Testar imagem e placeholder, escaping, descrição, contagens, data de execução, atributos delegados, API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, histórico, identidade, ordenação, armazenamento, permissões, sincronização ou dados.
+
+
+## Vigésima oitava extração do shell — linhas de gerenciamento de programas — 01/12/2026
+
+- renderProgramManagement filtra programas pertencentes ao usuário e ativos, gera linhas com título, categoria, status público/privado e ações de gerenciar treinos/exercícios, editar, alternar visibilidade e arquivar.
+- A extração move somente a geração do markup para src/workouts/program-management-view.js, mantendo os mesmos rótulos, classes, ícones, escaping e atributos data-manage-program, data-edit-program, data-toggle-public e data-archive-program.
+- API global NexfitProgramManagementView e export CommonJS. O shell injeta normalizeHumanText, escapeHtml, programCategory, editIcon e trashIcon.
+- O shell continua responsável pela filtragem por ownership/status, leitura de conta e banco, atualização do DOM e associação de todos os handlers com userId/db capturados.
+- Testar escaping de títulos/IDs, categoria, estados público/privado, ações delegadas, estado vazio, API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, ownership, permissões, persistência, publicação, arquivamento ou dados.
