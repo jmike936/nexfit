@@ -61,6 +61,9 @@
  const programManagementView=window.NexfitProgramManagementView;
  if(!programManagementView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o gerenciamento de programas.';return}
  const {renderProgramManagementMarkup}=programManagementView;
+ const trainingManagementView=window.NexfitTrainingManagementView;
+ if(!trainingManagementView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a lista de treinos do gerenciamento.';return}
+ const {renderTrainingManagementMarkup}=trainingManagementView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -725,7 +728,7 @@
   const host=$('trainingManagement');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
   if(!renderUserId||!renderDb)return;
-  const rows=[],programs=plans.filter(x=>canManageProgramLocally(x)&&x.status==='active'&&x.current_version_id);
+  const programs=plans.filter(x=>canManageProgramLocally(x)&&x.status==='active'&&x.current_version_id);
   const versionIds=[...new Set(programs.map(p=>p.current_version_id).filter(Boolean))];
   const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
   let workouts=[];
@@ -739,11 +742,7 @@
    workouts=query.data||[];
   }
   if(!isSameAccount())return;
-  for(const w of workouts){
-   const p=programByVersion.get(String(w.version_id));if(!p)continue;
-   rows.push('<div class="training-management-row"><div><strong>'+esc(normalizeHumanText(w.title||'Treino'))+'</strong><small>'+esc(normalizeHumanText(p.title))+' · '+esc(programCategory(p.description))+'</small></div><div class="training-row-actions"><button class="icon-action" data-edit-training="'+esc(p.id)+'" data-training-identity="'+esc(w.identity_id)+'" title="Editar em uma nova versão" aria-label="Editar em uma nova versão">'+editIcon+'</button><button class="icon-action danger" data-delete-training="'+esc(p.id)+'" data-training-identity="'+esc(w.identity_id)+'" title="Remover em uma nova versão" aria-label="Remover em uma nova versão">'+trashIcon+'</button></div></div>');
-  }
-  host.innerHTML=rows.length?'<p class="muted">As alterações são preparadas em uma nova versão. O programa vigente só muda após a confirmação do atleta.</p>'+rows.join(''):'<p class="muted">Nenhum treino nos programas vigentes.</p>';
+  host.innerHTML=renderTrainingManagementMarkup(workouts,programByVersion,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon});
   host.querySelectorAll('[data-edit-training]').forEach(b=>b.onclick=async()=>{if(!isSameAccount())return;await openIsolatedWorkoutEdit(b.dataset.editTraining,b.dataset.trainingIdentity,'',renderUserId,renderDb,'edit')});
   host.querySelectorAll('[data-delete-training]').forEach(b=>b.onclick=async()=>{if(!isSameAccount())return;await openIsolatedWorkoutEdit(b.dataset.deleteTraining,b.dataset.trainingIdentity,'',renderUserId,renderDb,'delete')});
  }
