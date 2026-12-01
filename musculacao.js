@@ -25,6 +25,9 @@
  const exerciseMuscleFocus=window.NexfitExerciseMuscleFocus;
  if(!exerciseMuscleFocus){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o mapeamento muscular dos exercícios.';return}
  const {normalizeMuscle,muscleFocus}=exerciseMuscleFocus;
+ const workoutHistoryHelpers=window.NexfitWorkoutHistoryHelpers;
+ if(!workoutHistoryHelpers){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a consulta ao histórico dos treinos.';return}
+ const {workoutHistoryKey,lastExecutionForWorkout,dateLabel}=workoutHistoryHelpers;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -402,7 +405,6 @@
    identityId:String(item.identity_id||''),
    title:String(item.title||'').trim().toLocaleLowerCase('pt-BR')
   }]));
-  const workoutHistoryKey=(programId,kind,value)=>String(programId)+'|'+kind+'|'+String(value||'');
   const lastExecution=new Map();
   for(const item of history.data||[]){
    const date=activityDateBySession.get(item.id),historical=historicalById.get(String(item.subworkout_id));
@@ -419,19 +421,8 @@
     if(!previous||date>previous)lastExecution.set(key,date);
    }
   }
-  const lastExecutionForWorkout=(programId,workout)=>{
-   const identityId=String(workout.identity_id||'');
-   if(identityId)return lastExecution.get(workoutHistoryKey(programId,'identity',identityId))||null;
-   const legacyTitle=String(workout.title||'').trim().toLocaleLowerCase('pt-BR');
-   return legacyTitle?lastExecution.get(workoutHistoryKey(programId,'legacy-title',legacyTitle))||null:null;
-  };
-  const dateLabel=value=>{
-   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
-   const [year,month,day]=value.split('-');
-   return day+'/'+month+'/'+year;
-  };
   workouts.sort((a,b)=>{
-   const da=lastExecutionForWorkout(a.program.id,a.workout),db=lastExecutionForWorkout(b.program.id,b.workout);
+   const da=lastExecutionForWorkout(a.program.id,a.workout,lastExecution),db=lastExecutionForWorkout(b.program.id,b.workout,lastExecution);
    if(!da&&db)return -1;if(da&&!db)return 1;
    if(da&&db){const diff=da.localeCompare(db);if(diff)return diff}
    return String(a.workout.title||'Treino').localeCompare(String(b.workout.title||'Treino'),'pt-BR',{sensitivity:'base'});
@@ -466,7 +457,7 @@
   const cards=workouts.map(({program:p,workout,exercises})=>{
    const thumb=representativeImage(workout,exercises);
    const image=thumb?'<img src="'+esc(thumb)+'" alt="" loading="lazy">':'<div class="training-card-placeholder" aria-hidden="true"><span>✦</span></div>';
-   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout);
+   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution);
    const lastDate=dateLabel(last);
    const executionInfo=lastDate?' <span style="font-size:10px;font-weight:500;color:#a0a99c">· Última execução registrada</span> <span style="font-size:11px;font-weight:600;color:#B7F34A">'+esc(lastDate)+'</span>':'';
    return '<article class="training-card" data-training-card><button class="training-card-main" data-start-training="'+esc(p.id)+'" data-version="'+esc(p.current_version_id)+'" data-workout="'+esc(workout.id)+'">'+image+'<span class="training-card-copy"><strong>'+esc(normalizeHumanText(workout.title||'Treino'))+executionInfo+'</strong><small>'+esc((normalizeHumanText(p.title)||category)+(workout.description?' · '+normalizeHumanText(workout.description):''))+' · '+exercises.length+' '+(exercises.length===1?'exercício':'exercícios')+'</small></span><span class="training-chevron" aria-label="Registrar atividade">›</span></button></article>';
