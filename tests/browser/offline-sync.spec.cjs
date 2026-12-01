@@ -193,6 +193,5 @@ test('two Chromium tabs preserve distinct offline cancellations in the real queu
  expect(queue.every(item=>item.userId===userId)).toBe(true);
  const normalized=await tabA.evaluate(({queue,userId})=>window.NexfitWorkoutSyncCore.parseOwnedCancellationQueue(queue,userId),{queue,userId});
  expect(normalized).toHaveLength(2);
- expect(window).toBeDefined();
  await context.close();
 });
