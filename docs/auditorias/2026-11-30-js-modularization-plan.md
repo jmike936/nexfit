@@ -216,3 +216,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-feedback.js`, API global `NexfitWorkoutFeedback` e export CommonJS. A fábrica recebe `getElement`, `setTimeoutFn` e `clearTimeoutFn` explicitamente; o shell fornece as dependências do navegador.
 - Testar atualização de texto/estado, cancelamento e reagendamento, erro sem auto-dismiss, elemento removido, elemento ausente, API global/CommonJS e ordem/cache.
 - Não alterar mensagens, ações de série, validação, gravação de logs, sincronização ou temporização do treino.
+## Décima quinta extração do shell — predicado local de gestão de programas — 01/12/2026
+
+- `canManageProgramLocally(program)` é consultado em múltiplos pontos de listagem e gestão para decidir se o usuário atual pode ver ações locais de edição/gestão.
+- A extração mantém exatamente a regra existente: retornar verdadeiro quando há usuário e `program.athlete_id === user.id` ou `program.created_by === user.id`; sem usuário, retornar falso.
+- Destino: `src/workouts/workout-program-access.js`, API global `NexfitWorkoutProgramAccess` e export CommonJS. O shell mantém um adaptador que fornece `userRef()` ao predicado puro.
+- Testar proprietário, criador, terceiro, usuário ausente, API global/CommonJS e ordem/cache.
+- Esta regra é exclusivamente um filtro local de interface; não é fronteira de autorização e não substitui políticas RLS nem verificações do servidor. Não alterar permissões persistidas, consultas ou grants.
