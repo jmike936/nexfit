@@ -7,7 +7,7 @@ begin;
 create or replace function public.nexfit_test_inject_cleanup_failure()
 returns trigger
 language plpgsql
-as $
+as $function$
 begin
   if current_setting('nexfit.test_fail_cleanup_stage', true) = TG_TABLE_NAME || ':' || TG_OP then
     if TG_TABLE_NAME = 'training_program_versions' then
@@ -23,7 +23,7 @@ begin
   end if;
   return NEW;
 end
-$;
+$function$;
 
 create trigger nexfit_test_fail_exercise_cleanup
 before delete on public.training_exercises
@@ -37,7 +37,7 @@ create trigger nexfit_test_fail_version_archive
 before update on public.training_program_versions
 for each row execute function public.nexfit_test_inject_cleanup_failure();
 
-do $
+do $block$
 declare
   athlete uuid := '10000000-0000-4000-8000-000000000091';
   program uuid;
@@ -168,6 +168,6 @@ begin
 
   raise notice 'Falhas injetadas nas três etapas interromperam a limpeza; versão vigente e histórico preservados.';
 end
-$$;
+$block$;
 
 rollback;
