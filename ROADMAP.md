@@ -5,7 +5,7 @@ Atualizado em 01/12/2026.
 ## Itens adicionados — sem prioridade definida
 
 - [x] **Detalhar exercícios e séries no histórico de atividades do atleta:** ao abrir uma atividade concluída, permitir consultar os exercícios realizados e os dados de cada série em formato de tabela, com as colunas **Exercício | Repetições | Carga**. Cada linha representa uma série, com o exercício identificado e colunas de repetições/carga. PR #293 integrada e publicada em produção em 27/11/2026.
-- [ ] **Completar os detalhes da atividade no histórico:** a tela/modal de detalhes deve apresentar, além de categoria, distância, duração e descrição, o conteúdo efetivamente realizado no treino: exercícios e todas as séries, com repetições, carga e, quando disponíveis, RPE/RIR e duração. Organizar por exercício, em layout legível no celular, distinguindo claramente séries concluídas e dados ausentes. Validar com uma sessão concluída e sincronizada; conferir que os dados persistem após atualizar/reabrir o histórico. A experiência atual observada em 01/12/2026 exibe somente os metadados gerais e não permite consultar séries/cargas. Auditar a implementação existente (incluindo PR #293) antes de alterar, para corrigir a tela correta sem duplicar componentes nem modificar schema/sincronização sem necessidade.
+- [ ] **Completar e validar os detalhes da atividade no histórico:** o modal geral agora oferece acesso ao histórico detalhado de musculação, reutilizando a tela existente de exercícios e séries (PR #507 integrada e publicada). A correção do cache do PWA foi publicada na PR #508 (Service Worker v206; app 1.5.79 / build `20261201.078`), e o usuário confirmou que a versão instalada exibe corretamente a atualização e o acesso. Permanecem pendentes a validação de uma sessão concluída e sincronizada com todas as séries/cargas reais e a confirmação de persistência após atualizar/reabrir o histórico. Exibir repetições, carga e, quando disponíveis, RPE/RIR e duração, distinguindo séries concluídas e dados ausentes, em layout legível no celular. Não duplicar a tela existente nem alterar schema/sincronização sem necessidade.
 - [x] **Tornar a evolução mais compreensível:** revisar a apresentação dos indicadores para que o atleta entenda facilmente o que está evoluindo. Não apresentar a evolução como uma operação ou combinação pouco intuitiva de **carga × repetições**; usar indicadores e rótulos claros. O resumo semanal agora conta séries por grupo muscular, sem multiplicar carga por repetições; as métricas de carga, repetições e 1RM permanecem separadas. PR #293 integrada e publicada em produção em 27/11/2026.
 - [x] **Corrigir a responsividade da página Evolução em celulares:** reduzir a ocupação visual e reorganizar as informações dos exercícios exibidas na parte inferior da página. Implementadas a compactação dos registros e cartões (PR #306) e as correções de largura/rolagem horizontal (PR #311). Validação visual confirmada pelo usuário em celular em 30/11/2026.
 - [x] **Corrigir a imagem em “Ver execução” durante o treino:** corrigida a divergência da chave do cache local (Biblioteca já grava em `nexfit-exercise-library:v2`, enquanto a tela de treino consultava `v1`) e adicionado fallback de associação pelo nome normalizado quando o ID não coincidir. Mantidos o carregamento sob demanda e o cache offline (PR #310).
@@ -15,7 +15,6 @@ Atualizado em 01/12/2026.
 - [x] **Complementar a responsividade mobile da Evolução:** corrigidos os limites de largura intrínseca dos painéis, cartões e filtros; comparações semanais agora quebram linhas, enquanto tabela e gráfico mantêm rolagem horizontal apenas dentro de seus próprios contêineres (PR #311).
 
   - [x] Validar visualmente no dispositivo do usuário após publicação: responsividade e ausência de corte horizontal confirmadas em 30/11/2026. Validação em iOS/Safari e Android adicionais permanece pendente.
-
 
 ## Ideias de engajamento e progresso — sem prioridade definida
 
@@ -42,7 +41,6 @@ Princípios para orientar a implementação gradual:
 - **Social opcional e leve:** feed, grupos e rankings somente para quem escolher participar, com controles claros de privacidade.
 - **Celebrar o progresso:** valorizar consistência e evolução individual, não apenas cargas absolutas ou comparação entre pessoas.
 - **Integrações por último:** wearables e plataformas externas ficam no horizonte distante e não bloqueiam a evolução das funcionalidades internas.
-
 
 ## Acompanhamento físico e composição corporal — backlog gradual
 
@@ -132,7 +130,6 @@ Integração com o roadmap existente:
 - [x] Validar automaticamente a consistência entre versão exibida, `version.json`, URLs dos scripts e assets do Service Worker no CI.
 - [ ] Validar a atualização de ponta a ponta em iOS/Android após a publicação, incluindo instalação já existente e retorno do app em segundo plano.
   - [x] Validação funcional pós-publicação da versão 1.5.5 / build 20261130.003 no dispositivo do usuário: correções de Evolução, imagem durante o treino e limpeza da busca da Biblioteca confirmadas em 30/11/2026. A validação específica de ciclo de atualização em iOS/Safari e Android permanece pendente.
-
 
 - [ ] Evoluir o mapa muscular para um atlas anatômico interativo: silhuetas mais realistas, músculos individuais identificáveis nas vistas frontal e posterior, distinção entre músculos primários e secundários e interação por toque para identificar cada região. Usar ilustrações próprias ou licenciadas e preservar o layout validado da tela “Ver execução” até que a nova experiência esteja pronta.
 
