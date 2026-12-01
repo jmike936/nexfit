@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const index = fs.readFileSync('index.html', 'utf8');
-const library = fs.readFileSync('exercise-library.js', 'utf8');
+const library = fs.readFileSync('src/exercises/exercise-library.js', 'utf8');
 
 test('exercise library exposes a purpose filter and queries only approved catalog-purpose links', () => {
   assert.match(index, /id="exerciseLibraryPurpose"/);
