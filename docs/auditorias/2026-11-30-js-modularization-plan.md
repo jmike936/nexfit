@@ -230,3 +230,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/exercises/exercise-catalog-options.js`, API global `NexfitExerciseCatalogOptions` e export CommonJS. O módulo recebe `normalizeHumanText` e `escapeHtml` como dependências; o shell mantém um adaptador para os dois pontos de chamada existentes.
 - Testar ordenação de grupos/itens, seleção, opção inicial, escaping de categoria/nome/ID, categoria ausente, entrada vazia, API global/CommonJS e ordem/cache.
 - Não alterar consultas do catálogo, persistência, filtros da biblioteca, identidade dos exercícios ou dados.
+## Décima sétima extração do shell — seleção de imagem representativa do treino — 01/12/2026
+
+- `representativeImage(workout, exercises)` escolhe a imagem de capa de um treino a partir das mídias dos exercícios e dos grupos musculares principais do catálogo.
+- A extração preserva a ordem: primeiro candidato com músculos principais correspondentes ao foco do treino; se não houver, primeira imagem de demonstração do catálogo; por fim, primeira mídia do próprio exercício. Mantém o filtro HTTPS existente para formar a lista de candidatos.
+- Destino: `src/exercises/exercise-representative-image.js`, API global `NexfitExerciseRepresentativeImage` e export CommonJS. O shell passa explicitamente o treino, exercícios, `catalogById`, `muscleFocus` e `normalizeMuscle`.
+- Testar correspondência de foco, fallback para catálogo, fallback para mídia do exercício, ausência de fontes HTTPS, API global/CommonJS e ordem/cache.
+- Não alterar consultas ao catálogo, seleção de imagens de execução, URLs armazenadas, dados ou persistência.
