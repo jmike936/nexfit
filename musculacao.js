@@ -37,6 +37,9 @@
  const exerciseMuscleMap=window.NexfitExerciseMuscleMap;
  if(!exerciseMuscleMap){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o mapa muscular dos exercícios.';return}
  const {renderExecutionMuscleMap}=exerciseMuscleMap;
+ const workoutCompletionView=window.NexfitWorkoutCompletionView;
+ if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
+ const {renderWorkoutCompletionMarkup}=workoutCompletionView;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -2109,33 +2112,9 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return api.detectNewRecords({currentLogs,currentExercises:exercises,historicalLogs,historicalExercises:exercisesQ.data||[]});
   }catch(error){console.warn('Não foi possível comparar recordes pessoais',error);return []}
  }
- function renderPersonalRecordCelebration(records){
-  if(!records?.length)return '';
-  const formatValue=record=>record.type==='duration'?formatWorkoutTime(record.value):record.type==='reps'?Number(record.value).toLocaleString('pt-BR')+' reps':Number(record.value).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
-  return '<section class="completion-records" aria-label="Novos recordes pessoais"><h2>🏆 Novos recordes pessoais!</h2>'+records.map(item=>'<div class="completion-record-item"><strong>'+esc(normalizeHumanText(item.exerciseName))+'</strong><span>'+item.records.map(record=>esc(record.label)+' · '+esc(formatValue(record))).join('  |  ')+'</span></div>').join('')+'</section>';
- }
  function renderWorkoutCompletion(summary){
-  const duration=formatWorkoutTime(summary.durationSeconds);
-  const subtitle=summary.allExercisesDone
-   ?'Você concluiu todas as etapas deste treino. Excelente trabalho — seu progresso foi registrado!'
-   :'Seu treino foi finalizado e o que você realizou ficou registrado. Continue evoluindo no seu ritmo.';
   section.classList.remove('training-gallery');
-  section.innerHTML='<div class="completion-screen">'+
-   '<div class="completion-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></div>'+
-   '<p class="completion-workout">'+esc(summary.workoutTitle)+'</p>'+
-   '<h1>'+(summary.allExercisesDone?'Parabéns!':'Boa sessão!')+'</h1>'+
-   '<p class="completion-subtitle">'+subtitle+'</p>'+renderPersonalRecordCelebration(summary.personalRecords)+
-   '<div class="completion-stats">'+
-    '<div class="completion-stat"><strong>'+duration+'</strong><span>Tempo de treino</span></div>'+
-    '<div class="completion-stat"><strong>'+summary.completedSets+'/'+summary.totalSets+'</strong><span>Séries registradas</span></div>'+
-    '<div class="completion-stat"><strong>'+summary.completedExercises+'/'+summary.totalExercises+'</strong><span>Exercícios concluídos</span></div>'+
-    '<div class="completion-stat"><strong>'+summary.skippedExercises+'</strong><span>Não concluídos/parciais</span></div>'+
-   '</div>'+
-   '<div class="completion-sync '+(summary.synced?'':'pending')+'" role="status" aria-live="polite">'+
-    (summary.synced?'✓ Treino sincronizado com seu histórico.':'↻ Treino salvo neste aparelho. A sincronização será concluída automaticamente quando a conexão voltar. Não apague os dados do navegador antes disso.')+
-   '</div>'+
-   '<div class="completion-actions"><button type="button" class="completion-primary" id="completionBackToWorkouts">Voltar aos treinos</button><button type="button" class="completion-secondary" id="completionGoHome">Ir para o início</button></div>'+
-  '</div>';
+  section.innerHTML=renderWorkoutCompletionMarkup(summary,{formatWorkoutTime,escapeHtml:esc,normalizeHumanText});
   $('completionBackToWorkouts').onclick=()=>home();
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
  }
