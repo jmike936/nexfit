@@ -41,11 +41,13 @@ test('first completed workout can create personal records without a prior sessio
 
 const index = fs.readFileSync('index.html', 'utf8');
 const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+const release = JSON.parse(fs.readFileSync('version.json', 'utf8'));
 
 test('browser entry point loads personal records before the strength app and caches the relocated module', () => {
- const modulePath = './src/workouts/workout-personal-records.js?v=20261130.030';
- assert.ok(index.indexOf('src="' + modulePath + '"') < index.indexOf('src="./musculacao.js?v=20261130.030"'));
- assert.match(serviceWorker, /\.\/src\/workouts\/workout-personal-records\.js\?v=20261130\.030/);
+ const modulePath = './src/workouts/workout-personal-records.js?v=' + release.build;
+ const strengthPath = './musculacao.js?v=' + release.build;
+ assert.ok(index.indexOf('src="' + modulePath + '"') < index.indexOf('src="' + strengthPath + '"'));
+ assert.ok(serviceWorker.includes(modulePath));
  assert.doesNotMatch(index, /src="\.\/workout-personal-records\.js/);
  assert.doesNotMatch(serviceWorker, /\.\/workout-personal-records\.js\?v=/);
 });
