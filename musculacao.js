@@ -31,6 +31,9 @@
  const workoutTimerCore=window.NexfitWorkoutTimerCore;
  if(!workoutTimerCore){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o cronômetro do treino.';return}
  const {exerciseTimerElapsed}=workoutTimerCore;
+ const workoutProgress=window.NexfitWorkoutProgress;
+ if(!workoutProgress){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o progresso das séries.';return}
+ const {hasSetLog,exerciseProgress}=workoutProgress;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1785,21 +1788,21 @@ function renderSessionStep(){
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
   const item=sessionPlan[sessionIndex];
   if(!item){setExecutionFeedback('Não foi possível identificar a série atual.','error');return}
-  if(hasSetLog(item.exercise.id,item.setIndex+1)){setExecutionFeedback('Esta série já estava registrada. Recuperando a execução…','success');continueAfterRecordedSet(item);return}
+  if(hasSetLog(item.exercise.id,item.setIndex+1,sessionSetLogs)){setExecutionFeedback('Esta série já estava registrada. Recuperando a execução…','success');continueAfterRecordedSet(item);return}
   const button=$('skipSet'),completeButton=$('completeSet');
   actionLocks.add('skippingSet');if(button)button.disabled=true;if(completeButton)completeButton.disabled=true;
   try{
    const confirmed=await showWorkoutDialog({title:'Pular esta série?',message:'Esta série será registrada com 0 repetições e 0 kg. As demais séries deste exercício continuarão normalmente.',confirmLabel:'Sim, pular série',danger:true});
    if(!confirmed){setExecutionFeedback('Tudo certo. A série foi mantida.');return}
    if(!isCurrent()||actionLocks.has('savingSet'))return;
-   if(hasSetLog(item.exercise.id,item.setIndex+1)){setExecutionFeedback('Esta série já foi registrada. Atualizando a execução…','success');continueAfterRecordedSet(item);return}
+   if(hasSetLog(item.exercise.id,item.setIndex+1,sessionSetLogs)){setExecutionFeedback('Esta série já foi registrada. Atualizando a execução…','success');continueAfterRecordedSet(item);return}
    const isTimed=!!item.set?.mode&&item.set.mode!=='reps';
    const row={session_id:sessionId,exercise_id:item.exercise.id,set_number:item.setIndex+1,reps_completed:0,load_kg:isTimed?null:0,duration_seconds:null,notes:'Série pulada pelo atleta',completed_at:new Date().toISOString()};
    if(isTimed){activeExerciseTimer=null;lastExerciseTimerPersistedSecond=-1;if(timer)clearInterval(timer);timer=null}
    actionLocks.add('savingSet');savingSetOwner=sessionId;
    try{
     setExecutionFeedback('Salvando série neste aparelho…');
-    if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
+    if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
     if(!persistWorkoutState()){sessionSetLogs=sessionSetLogs.filter(x=>!(x.exercise_id===row.exercise_id&&Number(x.set_number)===Number(row.set_number)));throw new Error('Não há espaço disponível para guardar a série neste aparelho.')}
     if(navigator.onLine&&!session.localOnly){
      try{const savedRow=await saveSetLogOnce(row,db);if(!isCurrent())return;sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===savedRow.exercise_id&&Number(x.set_number)===Number(savedRow.set_number)?savedRow:x);setExecutionFeedback('Série sincronizada com sucesso.','success')}
@@ -1833,7 +1836,7 @@ function renderSessionStep(){
    if(actionLocks.has('savingSet')){setExecutionFeedback('Aguarde o registro da série terminar antes de pular o exercício.');return}
    const previousSkippedKeys=new Set(skippedSetKeys),previousSkippedExercises=new Set(skippedExerciseIndices),previousTimer=activeExerciseTimer?{...activeExerciseTimer}:null,previousView=sessionView;
    skippedExerciseIndices.add(item.exerciseIndex);
-   for(const planItem of sessionPlan.filter(x=>x.exerciseIndex===item.exerciseIndex&&!hasSetLog(x.exercise.id,x.setIndex+1)))skippedSetKeys.add(planItem.exercise.id+':'+(planItem.setIndex+1));
+   for(const planItem of sessionPlan.filter(x=>x.exerciseIndex===item.exerciseIndex&&!hasSetLog(x.exercise.id,x.setIndex+1,sessionSetLogs)))skippedSetKeys.add(planItem.exercise.id+':'+(planItem.setIndex+1));
    // Encerrar o cronômetro da série pulada para que ele não continue ativo na lista
    // nem seja reaproveitado acidentalmente pelo próximo exercício.
    if(timer)clearInterval(timer);timer=null;activeExerciseTimer=null;lastExerciseTimerPersistedSecond=-1;
@@ -1849,23 +1852,12 @@ function renderSessionStep(){
    renderExercisePicker();
   }finally{actionLocks.delete('skippingExercise')}
  }
- function hasSetLog(exerciseId,setNumber){
-  return sessionSetLogs.some(x=>x.exercise_id===exerciseId&&Number(x.set_number)===Number(setNumber));
- }
- function exerciseProgress(index){
-  const exercise=sessionExerciseRows[index],sets=exercise?.sets||[];
-  const logForSet=(setNumber)=>sessionSetLogs.find(x=>x.exercise_id===exercise.id&&Number(x.set_number)===Number(setNumber));
-  const done=sets.filter((set,i)=>{const row=logForSet(i+1);return row&&(set.mode&&set.mode!=='reps'?Number(row.duration_seconds)>0:Number(row.reps_completed)>0)}).length;
-  const skipped=sets.filter((_,i)=>skippedSetKeys.has(exercise.id+':'+(i+1))||Number(logForSet(i+1)?.reps_completed)===0).length;
-  const status=done===sets.length&&sets.length?'done':done?'partial':skipped===sets.length&&sets.length?'skipped':skipped?'partial':'pending';
-  return {done,total:sets.length,skipped,status};
- }
  function renderExercisePicker(){
   if(!session)return;
   sessionView='picker';
   const sub=subworkouts.find(s=>s.id===session.subworkout_id);
   let cards=sessionExerciseRows.map((e,index)=>{
-   const p=exerciseProgress(index),label=p.status==='done'?'Feito':p.status==='skipped'?'Não executado':p.status==='partial'?'Parcial':'Pendente';
+   const p=exerciseProgress(index,sessionExerciseRows,sessionSetLogs,skippedSetKeys),label=p.status==='done'?'Feito':p.status==='skipped'?'Não executado':p.status==='partial'?'Parcial':'Pendente';
    const color=p.status==='done'?'#b7f34a':p.status==='skipped'?'#ff7a7a':'#91a0af';
    const summary=(e.sets||[]).map(x=>x.mode==='countdown'?formatWorkoutTime(x.target_seconds)+' alvo':x.mode==='stopwatch'?'Cronômetro livre':x.reps==='MR'?'MR':x.reps+' reps'+(x.load_kg!=null?' · '+x.load_kg+' kg':'')).join(' / ');
    return '<div class="item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong style="font-size:17px">'+(index+1)+'. '+esc(normalizeHumanText(e.name))+'</strong><span class="tag" style="color:'+color+'">'+label+'</span></div><p class="muted">'+p.done+'/'+p.total+' séries · '+summary+' · descanso '+(e.rest_seconds||0)+' s</p>'+(p.status!=='done'?'<button type="button" class="btn" data-begin-ex="'+index+'">'+(p.status==='partial'||p.status==='skipped'?'Continuar exercício':'Iniciar exercício')+'</button><span class="exercise-status-actions"><button type="button" class="exercise-status-icon" data-mark-done="'+index+'" aria-label="Marcar como feito" title="Marcar como feito"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/></svg></button><button type="button" class="exercise-status-icon skipped" data-mark-skipped="'+index+'" aria-label="Marcar como não executado" title="Marcar como não executado"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m0-8-8 8"/></svg></button></span>':'')+'</div>';
@@ -1875,7 +1867,7 @@ function renderSessionStep(){
   section.querySelectorAll('[data-begin-ex]').forEach(b=>b.onclick=()=>beginExercise(Number(b.dataset.beginEx)));
   section.querySelectorAll('[data-mark-done]').forEach(b=>b.onclick=()=>markExerciseDone(Number(b.dataset.markDone)));
   section.querySelectorAll('[data-mark-skipped]').forEach(b=>b.onclick=()=>markExerciseNotDone(Number(b.dataset.markSkipped)));
-$('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_,i)=>exerciseProgress(i)).filter(x=>x.status!=='done').length;if(unfinished&&!await showWorkoutDialog({title:'Finalizar treino?',message:unfinished+' exercício(s) ainda não estão marcados como feitos. Eles aparecerão como não realizados ou parciais no histórico. Deseja finalizar mesmo assim?',confirmLabel:'Finalizar treino',danger:true}))return;finishSession()};
+$('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_,i)=>exerciseProgress(i,sessionExerciseRows,sessionSetLogs,skippedSetKeys)).filter(x=>x.status!=='done').length;if(unfinished&&!await showWorkoutDialog({title:'Finalizar treino?',message:unfinished+' exercício(s) ainda não estão marcados como feitos. Eles aparecerão como não realizados ou parciais no histórico. Deseja finalizar mesmo assim?',confirmLabel:'Finalizar treino',danger:true}))return;finishSession()};
   $('cancelSession').onclick=exitSessionToHome;
  }
  async function exitSessionToHome(){
@@ -1942,7 +1934,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   skippedExerciseIndices.delete(index);
   const exercise=sessionExerciseRows[index];
   for(let i=0;i<(exercise.sets||[]).length;i++)skippedSetKeys.delete(exercise.id+':'+(i+1));
-  const first=sessionPlan.findIndex(x=>x.exerciseIndex===index&&!hasSetLog(x.exercise.id,x.setIndex+1));
+  const first=sessionPlan.findIndex(x=>x.exerciseIndex===index&&!hasSetLog(x.exercise.id,x.setIndex+1,sessionSetLogs));
   if(first<0)return renderExercisePicker();
   sessionIndex=first;shell('Executando exercício','<div id="sessionExercises"></div>');renderSessionStep();
  }
@@ -1950,7 +1942,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(actionLocks.has('savingSet'))return setExecutionFeedback('Já existe um registro de série em andamento. Aguarde.');
   const exercise=sessionExerciseRows[index];if(!exercise||!session)return;
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
-  const pending=sessionPlan.filter(x=>x.exerciseIndex===index&&!hasSetLog(x.exercise.id,x.setIndex+1));
+  const pending=sessionPlan.filter(x=>x.exerciseIndex===index&&!hasSetLog(x.exercise.id,x.setIndex+1,sessionSetLogs));
   if(pending.some(x=>x.set.mode&&x.set.mode!=='reps')){await showWorkoutDialog({title:'Registre as séries pelo cronômetro',message:'Para marcar este exercício como feito, inicie o cronômetro de cada série e registre o tempo realizado ao terminar.',confirmLabel:'Entendi'});return false}
   if(!pending.length)return renderExercisePicker();
   if(!await showWorkoutDialog({title:'Marcar como feito?',message:'As séries pendentes de “'+exercise.name+'” serão registradas usando as repetições e cargas programadas. Você poderá ajustar os valores no histórico.',confirmLabel:'Sim, marcar como feito'}))return;
@@ -1966,7 +1958,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const previousLogs=sessionSetLogs.slice(),previousSkippedKeys=new Set(skippedSetKeys),previousSkippedExercises=new Set(skippedExerciseIndices);
   actionLocks.add('savingSet');savingSetOwner=sessionId;
   try{
-   for(const row of rows)if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
+   for(const row of rows)if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
    skippedExerciseIndices.delete(index);
    for(const row of rows)skippedSetKeys.delete(row.exercise_id+':'+row.set_number);
    if(!persistWorkoutState()){
@@ -1988,7 +1980,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!await showWorkoutDialog({title:'Marcar como não realizado?',message:'“'+exercise.name+'” ficará registrado como não realizado. As séries já concluídas serão preservadas.',confirmLabel:'Sim, não realizado',danger:true}))return;
   const previousSkippedKeys=new Set(skippedSetKeys),previousSkippedExercises=new Set(skippedExerciseIndices);
   skippedExerciseIndices.add(index);
-  for(let i=0;i<(exercise.sets||[]).length;i++)if(!hasSetLog(exercise.id,i+1))skippedSetKeys.add(exercise.id+':'+(i+1));
+  for(let i=0;i<(exercise.sets||[]).length;i++)if(!hasSetLog(exercise.id,i+1,sessionSetLogs))skippedSetKeys.add(exercise.id+':'+(i+1));
   if(!persistWorkoutState()){
    skippedSetKeys=previousSkippedKeys;skippedExerciseIndices=previousSkippedExercises;
    await showWorkoutDialog({title:'Alteração não salva',message:'Não foi possível guardar a alteração neste aparelho. Libere espaço e tente novamente. O exercício permanece pendente.',confirmLabel:'Entendi',danger:true});return false;
@@ -2045,7 +2037,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const sessionId=session.id,userId=userRef()?.id,db=dbRef(),isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
   const item=sessionPlan[sessionIndex],button=$('completeSet');
   if(!item){setExecutionFeedback('Não foi possível identificar a série atual. Atualize a tela do exercício antes de continuar.','error');return}
-  if(hasSetLog(item.exercise.id,item.setIndex+1)){setExecutionFeedback('Esta série já estava registrada. Recuperando a execução…','success');continueAfterRecordedSet(item);return}
+  if(hasSetLog(item.exercise.id,item.setIndex+1,sessionSetLogs)){setExecutionFeedback('Esta série já estava registrada. Recuperando a execução…','success');continueAfterRecordedSet(item);return}
   const isTimed=!!item.set?.mode&&item.set.mode!=='reps';
   const timedSeconds=isTimed?Math.max(0,Math.floor(exerciseTimerElapsed(activeExerciseTimer))):0;
   if(isTimed&&activeExerciseTimer){activeExerciseTimer.elapsedSeconds=timedSeconds;activeExerciseTimer.running=false;activeExerciseTimer.startedAt=null}
@@ -2064,7 +2056,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(isTimed){activeExerciseTimer=null;if(timer)clearInterval(timer);timer=null}
   actionLocks.add('savingSet');savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
   try{
-   if(!hasSetLog(row.exercise_id,row.set_number))sessionSetLogs.push(row);
+   if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
    skippedSetKeys.delete(item.exercise.id+':'+(item.setIndex+1));if(!persistWorkoutState())throw new Error('Não há espaço disponível para guardar o treino neste aparelho.');
    if(navigator.onLine&&!session.localOnly){
     try{
@@ -2216,7 +2208,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!isCurrent())return;
   const personalRecords=await findNewWorkoutPersonalRecords(userId,sessionId,sessionExerciseRows,sessionSetLogs,synced);
   if(!isCurrent())return;
-  const progress=sessionExerciseRows.map((_,i)=>exerciseProgress(i));
+  const progress=sessionExerciseRows.map((_,i)=>exerciseProgress(i,sessionExerciseRows,sessionSetLogs,skippedSetKeys));
   const totalSets=sessionPlan.length;
   const completedSets=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0).length;
   const completedExercises=progress.filter(item=>item.status==='done').length;
