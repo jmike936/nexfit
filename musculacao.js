@@ -73,6 +73,9 @@
  const workoutHomeView=window.NexfitWorkoutHomeView;
  if(!workoutHomeView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de treinos.';return}
  const {renderWorkoutHomeMarkup}=workoutHomeView;
+ const workoutListSorting=window.NexfitWorkoutListSorting;
+ if(!workoutListSorting){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a ordenação dos treinos.';return}
+ const {sortWorkoutsByLastExecution}=workoutListSorting;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -482,12 +485,7 @@
     if(!previous||date>previous)lastExecution.set(key,date);
    }
   }
-  workouts.sort((a,b)=>{
-   const da=lastExecutionForWorkout(a.program.id,a.workout,lastExecution),db=lastExecutionForWorkout(b.program.id,b.workout,lastExecution);
-   if(!da&&db)return -1;if(da&&!db)return 1;
-   if(da&&db){const diff=da.localeCompare(db);if(diff)return diff}
-   return String(a.workout.title||'Treino').localeCompare(String(b.workout.title||'Treino'),'pt-BR',{sensitivity:'base'});
-  });
+  sortWorkoutsByLastExecution(workouts,lastExecution,lastExecutionForWorkout);
   // Carrega o catálogo em lote para escolher uma imagem que represente o foco muscular do treino.
   const catalogIds=[...new Set(workouts.flatMap(({exercises})=>exercises.map(x=>x.catalog_exercise_id).filter(Boolean).map(String)))];
   let catalogById=new Map();
