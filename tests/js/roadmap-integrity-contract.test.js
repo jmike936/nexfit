@@ -26,6 +26,10 @@ test('program isolation implementation is not overstated as fully complete',()=>
  assert.match(item,/^- \[ \]/);
  assert.match(audit,/Supabase de produção por consultas somente leitura/);
  assert.match(audit,/a migration `20261122001200_stable_training_identities` não aparece nessa lista/);
+ assert.match(audit,/27 treinos elegíveis/);
+ assert.match(audit,/216 exercícios elegíveis/);
+ assert.match(audit,/291 séries vinculadas/);
+ assert.match(audit,/ainda não foi executada/);
 });
 
 test('isolated replacement is documented with its two-step UI limitation and passing regression PR',()=>{
