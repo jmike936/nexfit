@@ -166,5 +166,7 @@ jobs:
           node --test tests/js/workout-catalog-picker.test.js
           node --check tests/js/training-version-identity-contract.test.js
           node --test tests/js/training-version-identity-contract.test.js
+          node --check tests/js/roadmap-integrity-contract.test.js
+          node --test tests/js/roadmap-integrity-contract.test.js
       - name: Run Chromium offline sync browser tests
         run: npx playwright test --config=tests/browser/playwright.config.cjs
