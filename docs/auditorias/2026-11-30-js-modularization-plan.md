@@ -405,3 +405,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - API global NexfitWorkoutLastExecutionIndex e export CommonJS; o shell continua responsável pelas consultas, validação de conta, mapa de datas e fornece workoutHistoryKey.
 - Testar prioridade de identidade estável, fallback legado, normalização pt-BR, múltiplas sessões, ausência de data/subtreino e API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, ownership, identidade, persistência, sincronização, permissões ou dados.
+
+
+## Trigésima sexta extração do shell — montagem de snapshots offline de treinos — 01/12/2026
+
+- renderProgramList agrupa treinos por versão e prepara dois modelos: dados para os cartões da lista e snapshots persistidos em localStorage para uso offline.
+- A extração move a transformação para src/workouts/workout-offline-snapshot-builder.js, preservando shape de workouts, referência de program/version, exercises completos, subworkout mínimo e subworkouts sem training_exercises.
+- Ao atualizar, remove snapshots antigos cujo subworkout.id corresponde ao treino e mantém os demais; ignora programas sem versionRow.
+- API global NexfitWorkoutOfflineSnapshotBuilder e export CommonJS. O shell continua responsável por consultas, agrupamento, leitura/gravação de localStorage, validação de conta e handlers.
+- Testar shape, remoção de training_exercises, substituição por ID, preservação de snapshots alheios, versão ausente, entradas vazias, API global/CommonJS, ordem e pré-cache.
+- Não alterar esquema, persistência local, ownership, sincronização, permissões ou dados.
