@@ -28,6 +28,7 @@ test('sync feedback never removes the pending snapshot before server confirmatio
 });
 
 test('completion view retains explicit pending messaging for offline completion',()=>{
- assert.match(completion,/completion-sync pending/);
+ assert.match(completion,/class="completion-sync '/);
+ assert.match(completion,/summary\\.synced\\?'':'pending'/);
  assert.match(completion,/Não apague os dados do navegador antes disso/);
 });
