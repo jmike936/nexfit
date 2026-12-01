@@ -170,3 +170,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - A consolidação remove a função local e reutiliza `exerciseSearchKey` para comparar o nome do catálogo e o nome do exercício executado. Não altera a busca por ID do catálogo, cache de imagens, URLs ou fallback offline.
 - Atualizar o teste de contrato de orientação para confirmar a reutilização da API compartilhada e a ausência do helper duplicado.
 - Nenhuma mudança de dados, catálogo, Supabase ou comportamento visual.
+
+## Nona extração do shell — cálculo do cronômetro de exercício — 01/12/2026
+
+- `exerciseTimerElapsed` calcula o tempo decorrido a partir do tempo já acumulado, do estado `running` e do timestamp `startedAt`. É uma função pura quando recebe o estado do cronômetro e o instante atual como argumentos.
+- A extração preserva a regra: retornar zero sem timer; somar somente segundos inteiros desde `startedAt` quando em execução; manter o valor acumulado sem arredondamento quando pausado; limitar o resultado mínimo a zero.
+- Destino: `src/workouts/workout-timer-core.js`, API global `NexfitWorkoutTimerCore` e export CommonJS. O shell passa o objeto `activeExerciseTimer` explicitamente, sem alterar o controle de intervalos ou persistência.
+- Carregar após `workout-history-helpers.js` e antes de `musculacao.js`; incluir no pré-cache. Testar ausência de timer, estado pausado, execução, frações, relógio anterior ao início, valores inválidos, API global/CommonJS e ordem/cache.
+- Não alterar intervalos, start/pause/resume, persistência de sessão ou conclusão automática de séries.
