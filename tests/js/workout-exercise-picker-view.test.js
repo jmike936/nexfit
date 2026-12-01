@@ -35,7 +35,7 @@ test('exercise picker cards preserve status labels, progress, timing and set sum
  assert.match(html,/1\. Supino &lt;reto&gt;/);
  assert.match(html,/Feito/);
  assert.match(html,/3\/3 séries/);
- assert.match(html,/01:30 alvo · Cronômetro livre · MR/);
+ assert.match(html,/01:30 alvo / Cronômetro livre / MR/);
  assert.match(html,/42 kg/);
  assert.match(html,/2\. Agachamento &amp; livre/);
  assert.match(html,/1\/3 séries/);
