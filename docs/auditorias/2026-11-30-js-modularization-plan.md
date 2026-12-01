@@ -359,3 +359,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - API global NexfitProgramEditorView e export CommonJS; o shell injeta escapeHtml e continua responsável por overlay, eventos, foco, validação e salvamento.
 - Testar escaping do título, inclusão literal dos campos preparados, estrutura e IDs dos controles, API global/CommonJS, ordem e pré-cache.
 - Não alterar validação, permissões, consultas, persistência, fluxos de edição ou dados.
+
+
+## Trigésima primeira extração do shell — opções do seletor de programa — 01/12/2026
+
+- populateProgramSelectors filtra localmente programas gerenciáveis, ativos e com versão vigente e gera as opções do select workoutProgram.
+- A extração move somente a geração do HTML das opções para src/workouts/workout-program-selector-view.js, preservando placeholder, ordem de entrada, categoria, normalização do título e escaping.
+- API global NexfitProgramSelectorView e export CommonJS; o shell continua responsável pelo filtro de ownership/status/versão e atualização do elemento DOM.
+- Testar placeholder, rótulos/categorias, escaping de IDs e títulos, lista vazia, API global/CommonJS, ordem e pré-cache.
+- Não alterar ownership, regras de versão, consultas, permissões, persistência ou dados.
