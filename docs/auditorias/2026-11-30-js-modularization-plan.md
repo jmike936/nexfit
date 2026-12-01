@@ -147,3 +147,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-human-text.js`, API global `NexfitWorkoutHumanText` e export CommonJS. Manter todos os pontos de chamada do shell.
 - Carregar após `workout-program-category.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para título, siglas, sigla inicial, Unicode, espaços, pontuação, valores vazios, API global/CommonJS e ordem/cache.
 - Não alterar nomes persistidos, catálogo, programas, consultas ou dados.
+
+## Sétima extração do shell — mapeamento de grupos musculares — 01/12/2026
+
+- `normalizeMuscle` e `muscleFocus` são funções puras que classificam grupos musculares a partir do título e descrição do treino; o resultado orienta a escolha de uma imagem representativa entre os exercícios cadastrados.
+- A extração mantém sem alterações a lista de chaves e aliases para peito, tríceps, ombros, bíceps, costas, quadríceps, posterior, glúteos, panturrilhas e abdômen, além da ordem original dos grupos.
+- Destino: `src/exercises/exercise-muscle-focus.js`, API global `NexfitExerciseMuscleFocus` e export CommonJS. `representativeImage` permanece no shell e continua consumindo o mesmo formato de arrays de aliases.
+- Carregar após `workout-human-text.js` e antes de `musculacao.js`; incluir no pré-cache. Testar normalização, grupos combinados, aliases, ordem canônica, caso sem correspondência, API global/CommonJS e ordem/cache.
+- Não alterar seleção de imagens, URLs, catálogo, campos musculares ou persistência.
