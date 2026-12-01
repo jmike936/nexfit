@@ -396,3 +396,12 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - API global NexfitWorkoutActivitySessionIndex e export CommonJS. O shell continua responsável pela consulta Supabase, validação da conta e resolução posterior do histórico.
 - Testar marcadores válidos/ausentes, maiúsculas/minúsculas, datas com timestamp, formato inválido, duplicidade e entrada vazia, além de API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, ownership, identidade, histórico, persistência, permissões ou dados.
+
+
+## Trigésima quinta extração do shell — índice da última execução — 01/12/2026
+
+- renderProgramList correlaciona sessões concluídas com datas de atividades, resolve a identidade do treino e mantém a última data por programa/treino.
+- A extração move a transformação pura para src/workouts/workout-last-execution-index.js: indexa subtreinos por ID, normaliza o título legado, prioriza identity_id, usa legacy-title apenas quando a identidade está ausente e escolhe a data lexicograficamente mais recente.
+- API global NexfitWorkoutLastExecutionIndex e export CommonJS; o shell continua responsável pelas consultas, validação de conta, mapa de datas e fornece workoutHistoryKey.
+- Testar prioridade de identidade estável, fallback legado, normalização pt-BR, múltiplas sessões, ausência de data/subtreino e API global/CommonJS, ordem e pré-cache.
+- Não alterar consultas, ownership, identidade, persistência, sincronização, permissões ou dados.
