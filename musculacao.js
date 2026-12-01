@@ -19,6 +19,9 @@
  const workoutProgramCategory=window.NexfitWorkoutProgramCategory;
  if(!workoutProgramCategory){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as categorias dos programas.';return}
  const {programCategory}=workoutProgramCategory;
+ const workoutHumanText=window.NexfitWorkoutHumanText;
+ if(!workoutHumanText){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a formatação de textos do treino.';return}
+ const {normalizeHumanText}=workoutHumanText;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -300,19 +303,6 @@
   catch(error){setExecutionFeedback('Falha ao processar o comando: '+(error?.message||'erro inesperado.'),'error')}
   finally{actionLocks.delete('handlingSetAction');const restPanel=$('restPanel');if(button.isConnected&&(!restPanel||restPanel.hidden))button.disabled=false}
  });
- function normalizeHumanText(value){
- const text=String(value??'').normalize('NFC').replace(/\s+/gu,' ').trim();
- if(!text)return '';
- const acronyms=new Set(['NEXFIT','HIIT','AMRAP','BCAA','TRX','MR','RM','PR','PB','ABC','API','CPF','CNPJ','URL','PDF']);
- const lower=text.toLocaleLowerCase('pt-BR');
- let first=true;
- return lower.replace(/[\p{L}\p{M}]+/gu,word=>{
-  const upper=word.toLocaleUpperCase('pt-BR');
-  if(acronyms.has(upper))return upper;
-  if(first){first=false;return word.charAt(0).toLocaleUpperCase('pt-BR')+word.slice(1)}
-  return word;
- });
-}
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
  const actionLocks=new Set();
