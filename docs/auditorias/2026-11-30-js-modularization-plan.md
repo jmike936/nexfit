@@ -223,3 +223,10 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-program-access.js`, API global `NexfitWorkoutProgramAccess` e export CommonJS. O shell mantém um adaptador que fornece `userRef()` ao predicado puro.
 - Testar proprietário, criador, terceiro, usuário ausente, API global/CommonJS e ordem/cache.
 - Esta regra é exclusivamente um filtro local de interface; não é fronteira de autorização e não substitui políticas RLS nem verificações do servidor. Não alterar permissões persistidas, consultas ou grants.
+## Décima sexta extração do shell — opções agrupadas do catálogo de exercícios — 01/12/2026
+
+- `exerciseCatalogOptions(items, selectedId)` gera as opções do seletor nativo de exercícios usado nos formulários de criação e edição.
+- A extração preserva o agrupamento por categoria, fallback `Outros`, ordenação de categorias e nomes com `localeCompare('pt-BR', { sensitivity: 'base' })`, opção inicial, seleção pelo ID e escape HTML.
+- Destino: `src/exercises/exercise-catalog-options.js`, API global `NexfitExerciseCatalogOptions` e export CommonJS. O módulo recebe `normalizeHumanText` e `escapeHtml` como dependências; o shell mantém um adaptador para os dois pontos de chamada existentes.
+- Testar ordenação de grupos/itens, seleção, opção inicial, escaping de categoria/nome/ID, categoria ausente, entrada vazia, API global/CommonJS e ordem/cache.
+- Não alterar consultas do catálogo, persistência, filtros da biblioteca, identidade dos exercícios ou dados.
