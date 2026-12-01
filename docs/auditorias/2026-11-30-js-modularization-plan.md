@@ -300,3 +300,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por consultas, histórico/ownership, verificação de conta/versão, atualização do DOM e handlers.
 - Testar markup, escaping, contagem singular/plural, resumos de séries, identidade, atributos de ação, API global/CommonJS, ordem e pré-cache.
 - Não alterar consultas, contagem histórica, identidade, persistência, permissões, sincronização ou dados.
+
+
+## Vigésima quinta extração do shell — cartões de programas públicos — 01/12/2026
+
+- O ramo activeTrainingTab=models filtra programas públicos ativos, consulta seus treinos e exercícios, agrupa por versão e gera um cartão com categoria, descrição, contagens, prévia de treinos e ação de cópia.
+- A extração move somente o markup de cada cartão, preservando o marcador [MODALIDADE:...] removido da descrição visível, categoria, contagem singular/plural de treinos e exercícios, prévia limitada aos quatro primeiros títulos, escaping e data-copy-public.
+- Destino: src/workouts/public-program-card-view.js, API global NexfitPublicProgramCardView e export CommonJS. O shell injeta programCategory, normalizeHumanText e escapeHtml.
+- O shell continua responsável por filtro de visibilidade/ownership, consulta, agrupamento por versão, verificação de conta, DOM e handler copyPublicProgram.
+- Testar escaping, modalidade, categoria, contagens, limite da prévia, ação de cópia, API global/CommonJS, ordem e pré-cache.
+- Não alterar regras de publicação, acesso, cópia de programa, identidade, consultas, persistência ou dados.
