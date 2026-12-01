@@ -107,3 +107,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Extração proposta: `src/workouts/workout-input-parsers.js`, API global `NexfitWorkoutInputParsers` e export CommonJS. O shell captura os dois métodos após verificar a dependência, sem alterar os pontos de chamada nem os textos de erro.
 - Carregar o parser depois do `workout-sync-core.js` e antes de `musculacao.js`; pré-cachear no Service Worker. Adicionar testes para segundos/minutos/mm:ss, limites de descanso, séries fixas, MR/AMRAP, listas explícitas, entradas inválidas, API global/CommonJS e ordem/cache.
 - Não alterar regras de negócio, estado da sessão, consultas, persistência, sincronização, timers, dados ou políticas Supabase. A decomposição restante do shell deve continuar em PRs pequenas, com um contrato isolado por vez.
+
+## Segunda extração do shell — chaves do catálogo de exercícios — 01/12/2026
+
+- A leitura dos usos de `exerciseSearchKey` e `exerciseCatalogKey` confirmou que são funções puras, sem acesso a DOM, Supabase ou estado de sessão, usadas apenas nos fluxos de inclusão/edição de exercícios e na validação de identidade canônica.
+- `exerciseSearchKey` remove diacríticos, normaliza minúsculas e espaços, mantendo a pontuação; `exerciseCatalogKey` remove caracteres não alfanuméricos e preserva os aliases históricos `leg45`, `legpress45grau`, `legpress45graus` e `agachamento`.
+- Extração proposta: `src/exercises/exercise-catalog-keys.js`, API global `NexfitExerciseCatalogKeys` e CommonJS. O shell captura os métodos antes de iniciar os fluxos de treino, sem alterar chamadas existentes.
+- Carregar depois de `workout-input-parsers.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para acentos, espaços, pontuação, aliases, API global/CommonJS e ordem/cache.
+- Manter as regras atuais de correspondência e identidade; não modificar registros existentes, catálogo, dados ou políticas Supabase.

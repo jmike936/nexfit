@@ -7,6 +7,9 @@
  const workoutInputParsers=window.NexfitWorkoutInputParsers;
  if(!workoutInputParsers){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os validadores de entrada do treino.';return}
  const {parseRestSeconds,parseRepScheme}=workoutInputParsers;
+ const exerciseCatalogKeys=window.NexfitExerciseCatalogKeys;
+ if(!exerciseCatalogKeys){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a pesquisa do catálogo de exercícios.';return}
+ const {exerciseSearchKey,exerciseCatalogKey}=exerciseCatalogKeys;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -1074,14 +1077,6 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    return '<optgroup label="'+esc(category)+'">'+rows+'</optgroup>';
   }).join('');
   return '<option value="">Selecione um exercício…</option>'+options;
- }
- function exerciseSearchKey(value){
-  return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim().replace(/\s+/g,' ');
- }
- function exerciseCatalogKey(value){
-  const key=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]/g,'');
-  const aliases={leg45:'legpress45',legpress45grau:'legpress45',legpress45graus:'legpress45',agachamento:'agachamentolivre'};
-  return aliases[key]||key;
  }
  async function saveNewCatalogExercise(name,category,expectedDb=dbRef()){
   const clean=normalizeHumanText(name),key=exerciseCatalogKey(clean);
