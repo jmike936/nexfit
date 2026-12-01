@@ -115,3 +115,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Extração proposta: `src/exercises/exercise-catalog-keys.js`, API global `NexfitExerciseCatalogKeys` e CommonJS. O shell captura os métodos antes de iniciar os fluxos de treino, sem alterar chamadas existentes.
 - Carregar depois de `workout-input-parsers.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para acentos, espaços, pontuação, aliases, API global/CommonJS e ordem/cache.
 - Manter as regras atuais de correspondência e identidade; não modificar registros existentes, catálogo, dados ou políticas Supabase.
+
+## Terceira extração do shell — formatação de duração — 01/12/2026
+
+- `formatWorkoutTime(seconds)` é um helper puro, sem dependência de DOM, estado ou Supabase, utilizado pela edição/visualização de programas, cronômetros da sessão e tela de conclusão.
+- A extração preserva exatamente a regra atual: converter para número, usar zero para valores falsy/ inválidos, aplicar `Math.floor`, limitar o mínimo a zero e montar `MM:SS`, permitindo minutos acima de 59.
+- Destino: `src/workouts/workout-time-formatters.js`, API global `NexfitWorkoutTimeFormatters` e export CommonJS. O shell captura a função antes da inicialização e mantém todos os pontos de chamada.
+- Carregar após `exercise-catalog-keys.js` e antes de `musculacao.js`; incluir no pré-cache. Adicionar testes para zero/valores inválidos, segundos, minutos, frações, negativos, minutos acima de 59, API global/CommonJS e ordem/cache.
+- Não alterar lógica de timer, persistência do estado, transições de série ou conclusão de treino.
