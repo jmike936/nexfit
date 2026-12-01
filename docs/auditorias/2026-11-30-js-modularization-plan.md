@@ -260,3 +260,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - O shell continua responsável por ler controles, preencher selects, atualizar o DOM e tratar seleção/eventos.
 - Testar filtros com relações em string/objeto, busca, fallback de grupo, escaping, markup, API global/CommonJS e contrato de integração.
 - Não alterar identidade lógica do exercício, seleção persistida, histórico, consultas, atualização de registros ou dados.
+
+
+## Vigésima primeira extração do shell — cartões do seletor de exercícios em execução — 01/12/2026
+
+- renderExercisePicker combina cálculo de progresso por exercício e geração do HTML dos cartões, incluindo status, séries concluídas, resumo de séries, carga, duração, descanso e ações.
+- A extração preserva rótulos Feito/Não executado/Parcial/Pendente, cores, regras de exibição dos botões, textos Continuar exercício/Iniciar exercício, SVGs, classes e atributos delegados data-begin-ex, data-mark-done e data-mark-skipped.
+- Destino: src/workouts/workout-exercise-picker-view.js, API global NexfitWorkoutExercisePickerView e export CommonJS. O shell injeta exerciseProgress, formatWorkoutTime, normalizeHumanText e escapeHtml.
+- O shell permanece responsável por sessionView, aviso offline, composição da página, DOM, eventos e fluxo de conclusão/cancelamento.
+- Testar modos countdown/stopwatch/repetições, MR, carga, descanso, estados, escaping, botões, API global/CommonJS, ordem de carregamento e cache offline.
+- Não alterar gravação de séries, cálculo de progresso, estado de sessão, sincronização, timers ou dados.

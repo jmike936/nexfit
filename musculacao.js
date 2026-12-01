@@ -34,6 +34,9 @@
  const workoutProgress=window.NexfitWorkoutProgress;
  if(!workoutProgress){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o progresso das séries.';return}
  const {hasSetLog,exerciseProgress}=workoutProgress;
+ const workoutExercisePickerView=window.NexfitWorkoutExercisePickerView;
+ if(!workoutExercisePickerView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os cartões dos exercícios.';return}
+ const {renderWorkoutExercisePickerCards}=workoutExercisePickerView;
  const exerciseMuscleMap=window.NexfitExerciseMuscleMap;
  if(!exerciseMuscleMap){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o mapa muscular dos exercícios.';return}
  const {renderExecutionMuscleMap}=exerciseMuscleMap;
@@ -1765,12 +1768,7 @@ function renderSessionStep(){
   if(!session)return;
   sessionView='picker';
   const sub=subworkouts.find(s=>s.id===session.subworkout_id);
-  let cards=sessionExerciseRows.map((e,index)=>{
-   const p=exerciseProgress(index,sessionExerciseRows,sessionSetLogs,skippedSetKeys),label=p.status==='done'?'Feito':p.status==='skipped'?'Não executado':p.status==='partial'?'Parcial':'Pendente';
-   const color=p.status==='done'?'#b7f34a':p.status==='skipped'?'#ff7a7a':'#91a0af';
-   const summary=(e.sets||[]).map(x=>x.mode==='countdown'?formatWorkoutTime(x.target_seconds)+' alvo':x.mode==='stopwatch'?'Cronômetro livre':x.reps==='MR'?'MR':x.reps+' reps'+(x.load_kg!=null?' · '+x.load_kg+' kg':'')).join(' / ');
-   return '<div class="item"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><strong style="font-size:17px">'+(index+1)+'. '+esc(normalizeHumanText(e.name))+'</strong><span class="tag" style="color:'+color+'">'+label+'</span></div><p class="muted">'+p.done+'/'+p.total+' séries · '+summary+' · descanso '+(e.rest_seconds||0)+' s</p>'+(p.status!=='done'?'<button type="button" class="btn" data-begin-ex="'+index+'">'+(p.status==='partial'||p.status==='skipped'?'Continuar exercício':'Iniciar exercício')+'</button><span class="exercise-status-actions"><button type="button" class="exercise-status-icon" data-mark-done="'+index+'" aria-label="Marcar como feito" title="Marcar como feito"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16.5 9"/></svg></button><button type="button" class="exercise-status-icon skipped" data-mark-skipped="'+index+'" aria-label="Marcar como não executado" title="Marcar como não executado"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 8 8 8m0-8-8 8"/></svg></button></span>':'')+'</div>';
-  }).join('');
+  const cards=renderWorkoutExercisePickerCards(sessionExerciseRows,sessionSetLogs,skippedSetKeys,{exerciseProgress,formatWorkoutTime,normalizeHumanText,escapeHtml:esc});
   const offlineNotice=(!navigator.onLine||session.localOnly)?'<p class="muted" style="border:1px solid #526b32;border-radius:10px;padding:9px">Modo offline: o treino e as séries ficam guardados neste aparelho e serão sincronizados quando a conexão voltar.</p>':'';
   shell('Escolha o próximo exercício','<div class="panel">'+offlineNotice+'<h3>'+esc(normalizeHumanText(current.title))+' · '+esc(normalizeHumanText(sub?.title||'Treino'))+'</h3><p class="muted">Escolha qualquer exercício disponível. Se o aparelho estiver ocupado, marque como não executado e continue com outro.</p>'+cards+'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="finishWorkout">Finalizar treino</button><button class="btn alt" id="cancelSession">Sair sem finalizar</button></div></div>');
   section.querySelectorAll('[data-begin-ex]').forEach(b=>b.onclick=()=>beginExercise(Number(b.dataset.beginEx)));
