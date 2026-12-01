@@ -343,6 +343,9 @@
  #strengthPage .completion-stat span{color:#a0a99c;font-size:11px}
  #strengthPage .completion-sync{display:flex;align-items:flex-start;gap:9px;margin:16px 0;padding:12px;border:1px solid #526b32;border-radius:12px;background:#18221a;color:#d5ff7b;text-align:left;font-size:12px;line-height:1.5}
  #strengthPage .completion-sync.pending{border-color:#665b32;background:#282418;color:#f2d88a}
+ #strengthPage .workout-sync-status{margin:12px 0;padding:12px;border:1px solid #526b32;border-radius:12px;background:#18221a;color:#d5ff7b;font-size:13px;line-height:1.5}
+ #strengthPage .workout-sync-status.pending{border-color:#665b32;background:#282418;color:#f2d88a}
+ #strengthPage .workout-sync-status.synced{border-color:#526b32;background:#18221a;color:#d5ff7b}
  #strengthPage .completion-actions{display:grid;gap:9px;margin-top:20px}
  #strengthPage .completion-actions button{width:100%;min-height:48px;border-radius:13px;padding:12px 16px;font-weight:800}
  #strengthPage .completion-primary{border:0;background:#b7f34a;color:#141a0d}
@@ -569,6 +572,12 @@
   if(!restoreAttempted){restoreAttempted=true;restorePromise=restoreWorkoutState()}if(restorePromise){const pending=restorePromise;const restored=await pending;if(!isSameAccount())return;if(restorePromise===pending)restorePromise=null;if(restored)return}
   shell('Meus Treinos',renderWorkoutHomeMarkup(activeTrainingTab,field));
   section.classList.add('training-gallery');section.querySelector('.sectionhead')?.remove();
+  const pendingCompleted=pendingCompletedWorkout(u.id);
+  if(pendingCompleted){
+   const notice=document.createElement('div');notice.id='workoutSyncStatus';notice.className='workout-sync-status pending';notice.setAttribute('role','status');notice.setAttribute('aria-live','polite');
+   notice.textContent='Treino concluído salvo neste aparelho. A sincronização ainda não foi confirmada. Mantenha os dados locais; o aplicativo tentará novamente quando houver conexão.';
+   section.insertBefore(notice,section.firstChild);
+  }
   section.querySelectorAll('[data-training-tab]').forEach(b=>b.onclick=()=>{activeTrainingTab=b.dataset.trainingTab;home()});
   $('createProgram').onclick=createProgram;$('createForAthlete').onclick=createProgramForAthlete;$('createWorkout').onclick=createWorkout;$('requestAccess').onclick=requestAccess;
   const accountType=u.user_metadata?.account_type||'athlete';if(accountType!=='professional')$('professionalRequestControls').style.display='none';
@@ -1527,6 +1536,20 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   session=null;sessionPlan=[];sessionIndex=0;sessionExerciseRows=[];sessionLoads={};sessionSetLogs=[];
   skippedSetKeys.clear();skippedExerciseIndices.clear();current=null;version=null;subworkouts=[];editorSubworkoutId=null;previousLoadsByExercise={};actionLocks.delete('savingSet');savingSetOwner=null;actionLocks.delete('skippingExercise');actionLocks.delete('finishingSession');finishingSessionOwner=null;
  };
+ function pendingCompletedWorkout(userId=userRef()?.id){
+  if(!userId)return null;
+  try{
+   const saved=workoutSyncCore.parseOwnedSessionSnapshot(localStorage.getItem(sessionStorageKeyFor(userId)),userId);
+   return saved?.session&&(saved.session.status==='completed'||!!saved.session.finished_at)?saved:null;
+  }catch{return null}
+ }
+ function updateWorkoutSyncFeedback(status){
+  const synced=status==='synced',message=synced?'✓ Treino sincronizado e confirmado no histórico.':'Treino concluído salvo neste aparelho. A sincronização ainda não foi confirmada; seus dados locais foram preservados e haverá nova tentativa.';
+  const banner=$('workoutSyncStatus');
+  if(banner){banner.className='workout-sync-status '+(synced?'synced':'pending');banner.textContent=message}
+  const completion=section.querySelector('.completion-sync');
+  if(completion){completion.classList.toggle('pending',!synced);completion.textContent=message}
+ }
  async function syncPendingWorkout(){
   const syncUserId=userRef()?.id,syncDb=dbRef();if(!syncUserId||!syncDb)return false;
     const isSameAccount=()=>userRef()?.id===syncUserId;
@@ -1549,6 +1572,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const result=await workoutSyncCore.syncWorkoutSnapshot({saved,userId:syncUserId,db:adapter,isCurrent:isSameAccount});
   if(!result.ok||!isSameAccount())return false;
   if(result.completed){
+   updateWorkoutSyncFeedback('synced');
    const {activityId,activityPayload}=result;
    if(typeof activities!=='undefined'&&!activities.some(item=>item.id===activityId))activities.unshift({id:activityId,sport:'Musculação',date:activityPayload.activity_date,duration:activityPayload.duration_minutes,distance:0,notes:activityPayload.notes});
    try{localStorage.removeItem(storageKey)}catch{}
