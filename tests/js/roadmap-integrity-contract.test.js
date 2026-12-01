@@ -25,7 +25,7 @@ test('program isolation implementation is not overstated as fully complete',()=>
  assert.ok(item);
  assert.match(item,/^- \[ \]/);
  assert.match(audit,/Supabase de produção por consultas somente leitura/);
- assert.match(audit,/a migration `20261122001200_stable_training_identities` não aparece nessa lista/);
+ assert.match(audit,/migration `20261122001200_stable_training_identities` não aparece/);
  assert.match(audit,/27 treinos elegíveis/);
  assert.match(audit,/216 exercícios elegíveis/);
  assert.match(audit,/291 séries vinculadas/);
