@@ -46,6 +46,6 @@ test('browser loads duration formatters after catalog keys and before musculacao
  assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+catalogPath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes(modulePath));
- assert.doesNotMatch(index,/src="\\.\\/workout-time-formatters\\.js/);
- assert.doesNotMatch(serviceWorker,/\\.\\/workout-time-formatters\\.js\\?v=/);
+ assert.ok(!index.includes('src="./workout-time-formatters.js'));
+ assert.ok(!serviceWorker.includes('./workout-time-formatters.js?v='));
 });
