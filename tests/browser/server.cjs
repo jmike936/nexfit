@@ -5,7 +5,8 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.css':'text/css; charset=utf-8'};
 const server=http.createServer((req,res)=>{
- const pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+ let pathname=decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname);
+ if(pathname==='/')pathname='/index.html';
  const file=path.resolve(root,'.'+pathname);
  if(!file.startsWith(root+path.sep)){res.writeHead(403);res.end('Forbidden');return}
  fs.readFile(file,(error,body)=>{
