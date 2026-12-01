@@ -65,6 +65,8 @@ jobs:
           node --test tests/js/exercise-representative-image.test.js
           node --check src/workouts/workout-form-fields.js
           node --test tests/js/workout-form-fields.test.js
+          node --check src/exercises/exercise-catalog-picker.js
+          node --test tests/js/exercise-catalog-picker.test.js
           node --check src/workouts/workout-progress.js
           node --test tests/js/workout-progress.test.js
           node --check src/workouts/workout-timer-core.js
