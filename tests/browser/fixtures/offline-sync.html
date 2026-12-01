@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEXFIT offline sync browser fixture</title></head>
+<body>
+ <main><h1>Fixture de sincronização offline</h1><p id="status">ready</p></main>
+ <script src="/src/workouts/workout-sync-core.js"></script>
+ <script>
+  window.createOfflineSyncTestAdapter=function(){
+   const read=()=>JSON.parse(localStorage.getItem('nexfit-test-server-state')||'{"sessions":{},"logs":{},"activities":{}}');
+   const write=state=>localStorage.setItem('nexfit-test-server-state',JSON.stringify(state));
+   const failIfOffline=()=>localStorage.getItem('nexfit-test-backend-offline')==='true';
+   return {
+    async upsertSession(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.sessions[row.id]={...(s.sessions[row.id]||{}),...row};write(s);return {data:null,error:null}},
+    async upsertSetLogs(rows){if(failIfOffline())return {error:new Error('offline')};const s=read();for(const row of rows)s.logs[row.exercise_id+':'+row.set_number]=row;write(s);return {data:null,error:null}},
+    async completeSession(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.sessions[row.id]={...(s.sessions[row.id]||{}),...row};write(s);return {data:null,error:null}},
+    async findActivityByMarker(userId,notes){const s=read();const row=Object.values(s.activities).find(x=>x.user_id===userId&&x.notes===notes);return {data:row?{id:row.id}:null,error:null}},
+    async insertActivity(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.activities[row.id]=row;write(s);return {data:{id:row.id},error:null}},
+    async findActivityByIdAndMarker(id,userId,notes){const row=read().activities[id];return {data:row&&row.user_id===userId&&row.notes===notes?{id:row.id}:null,error:null}}
+   };
+  };
+  window.makeCompletedSnapshot=function(){
+   return {
+    userId:'browser-test-athlete',sessionId:'browser-test-session',programId:'program-1',versionId:'version-1',subworkoutId:'workout-1',
+    session:{id:'browser-test-session',athlete_id:'browser-test-athlete',started_at:'2026-12-01T10:00:00.000Z',finished_at:'2026-12-01T10:45:00.000Z',status:'completed'},
+    sessionSetLogs:[{exercise_id:'exercise-1',set_number:1,reps_completed:10,load_kg:60,completed_at:'2026-12-01T10:30:00.000Z'}],
+    subworkouts:[{id:'workout-1',title:'Treino A'}],current:{title:'Hipertrofia'}
+   };
+  };
+ </script>
+</body>
+</html>
