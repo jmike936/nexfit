@@ -67,6 +67,9 @@
  const programEditorView=window.NexfitProgramEditorView;
  if(!programEditorView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o editor de programas.';return}
  const {renderProgramEditorMarkup}=programEditorView;
+ const programSelectorView=window.NexfitProgramSelectorView;
+ if(!programSelectorView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as opções de programas.';return}
+ const {renderWorkoutProgramSelectorOptions}=programSelectorView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -657,7 +660,7 @@
  function populateProgramSelectors(){
   const select=$('workoutProgram');if(!select)return;
   const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id);
-  select.innerHTML='<option value="">Selecione um programa</option>'+active.map(p=>'<option value="'+esc(p.id)+'">'+esc(programCategory(p.description)+' · '+normalizeHumanText(p.title))+'</option>').join('');
+  select.innerHTML=renderWorkoutProgramSelectorOptions(active,{escapeHtml:esc,programCategory,normalizeHumanText});
  }
  async function toggleProgramVisibility(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
