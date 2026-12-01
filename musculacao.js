@@ -15,6 +15,9 @@
  const workoutSessionPlanBuilder=window.NexfitWorkoutSessionPlanBuilder;
  if(!workoutSessionPlanBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a lista de séries.';return}
  const {buildWorkoutSessionPlan}=workoutSessionPlanBuilder;
+ const workoutCompletionSummaryBuilder=window.NexfitWorkoutCompletionSummaryBuilder;
+ if(!workoutCompletionSummaryBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o resumo de conclusão do treino.';return}
+ const {buildWorkoutCompletionSummary}=workoutCompletionSummaryBuilder;
  if(!workoutSessionPayloadBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a sessão de treino.';return}
  const {buildWorkoutSessionPayload}=workoutSessionPayloadBuilder;
  if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
@@ -2083,18 +2086,11 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const personalRecords=await findNewWorkoutPersonalRecords(userId,sessionId,sessionExerciseRows,sessionSetLogs,synced);
   if(!isCurrent())return;
   const progress=sessionExerciseRows.map((_,i)=>exerciseProgress(i,sessionExerciseRows,sessionSetLogs,skippedSetKeys));
-  const totalSets=sessionPlan.length;
-  const completedSets=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0).length;
-  const completedExercises=progress.filter(item=>item.status==='done').length;
-  const summary={
+  const summary=buildWorkoutCompletionSummary({
    workoutTitle:subworkouts.find(item=>String(item.id)===String(session.subworkout_id))?.title||'Treino',
-   durationSeconds:Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(session.started_at||finishedAt).getTime())/1000)),
-   completedSets,totalSets,completedExercises,totalExercises:sessionExerciseRows.length,
-   skippedExercises:progress.filter(item=>item.status!=='done').length,
-   allExercisesDone:progress.length>0&&progress.every(item=>item.status==='done'),
-   personalRecords,
-   synced:!!synced
-  };
+   finishedAt,startedAt:session.started_at,totalSets:sessionPlan.length,
+   sessionSetLogs,progress,personalRecords,synced:!!synced
+  });
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
   if(finishingSessionOwner===sessionId){actionLocks.delete('finishingSession');finishingSessionOwner=null}
