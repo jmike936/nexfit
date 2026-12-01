@@ -1,6 +1,7 @@
 -- NEXFIT: falhas injetadas na limpeza de cópia parcial de versão.
 -- Executado somente no PostgreSQL efêmero do CI; fixture revertida ao final.
 -- Exercita as mesmas operações e a mesma ordem usadas por newVersion() no cliente.
+-- O teste de integração SQL não substitui uma simulação do adaptador Supabase no JavaScript.
 
 begin;
 
