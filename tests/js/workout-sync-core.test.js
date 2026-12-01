@@ -1,6 +1,7 @@
 const test = require('node:test');
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
-const sync = require('../../workout-sync-core.js');
+const sync = require('../../src/workouts/workout-sync-core.js');
 
 test('session snapshot is scoped to its owning account',()=>{
  const saved={userId:'athlete-a',sessionId:'session-1'};
@@ -593,4 +594,17 @@ test('owned cancellation stops after set-log deletion errors',async()=>{
   db:{findOwnedSession:async()=>({data:{id:'95b1d343-ec80-421c-9d12-c68528deba21',athlete_id:'athlete-a'}}),deleteSetLogs:async()=>({error:new Error('denied')}),deleteSession:async()=>{deletedSession=true;return {}}}
  });
  assert.equal(result.ok,false);assert.equal(result.reason,'logs-delete-failed');assert.equal(deletedSession,false);
+});
+
+test('browser entry point loads the relocated sync core before musculacao and caches the new path', () => {
+ const index = fs.readFileSync('index.html', 'utf8');
+ const serviceWorker = fs.readFileSync('sw.js', 'utf8');
+ const modulePath = './src/workouts/workout-sync-core.js?v=20261201.031';
+ const strengthPath = './musculacao.js?v=20261201.031';
+ assert.ok(index.indexOf('src="' + modulePath + '"') >= 0);
+ assert.ok(index.indexOf('src="' + modulePath + '"') < index.indexOf('src="' + strengthPath + '"'));
+ assert.match(serviceWorker, /\.\/src\/workouts\/workout-sync-core\.js\?v=20261201\.031/);
+ assert.doesNotMatch(index, /src="\.\/workout-sync-core\.js/);
+ assert.doesNotMatch(serviceWorker, /\.\/workout-sync-core\.js\?v=/);
+ assert.equal(globalThis.NexfitWorkoutSyncCore, sync);
 });
