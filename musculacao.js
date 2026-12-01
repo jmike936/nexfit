@@ -22,6 +22,9 @@
  const workoutHumanText=window.NexfitWorkoutHumanText;
  if(!workoutHumanText){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a formatação de textos do treino.';return}
  const {normalizeHumanText}=workoutHumanText;
+ const exerciseMuscleFocus=window.NexfitExerciseMuscleFocus;
+ if(!exerciseMuscleFocus){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o mapeamento muscular dos exercícios.';return}
+ const {normalizeMuscle,muscleFocus}=exerciseMuscleFocus;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -445,23 +448,6 @@
     if(!catalogQuery.error)catalogById=new Map((catalogQuery.data||[]).map(item=>[String(item.id),item]));
    }catch(error){console.warn('Não foi possível carregar imagens representativas do catálogo',error)}
   }
-  const muscleAliases=[
-   {keys:['peito','peitoral','chest'],aliases:['peito','peitoral','pector']},
-   {keys:['triceps','tríceps'],aliases:['triceps','tríceps']},
-   {keys:['ombro','ombros','deltoide'],aliases:['ombro','deltoide']},
-   {keys:['biceps','bíceps'],aliases:['biceps','bíceps']},
-   {keys:['costas','dorsal','lats'],aliases:['costas','dorsal','latissimo','latíssimo']},
-   {keys:['quadriceps','quadríceps','pernas'],aliases:['quadriceps','quadríceps','coxa']},
-   {keys:['posterior','isquiotibiais'],aliases:['posterior','isquiotibiais','femoral']},
-   {keys:['gluteo','glúteo','gluteos','glúteos'],aliases:['gluteo','glúteo']},
-   {keys:['panturrilha','panturrilhas','gemeos','gêmeos'],aliases:['panturrilha','gastrocnemio','gastrocnêmio','soleo','sóleo']},
-   {keys:['abdomen','abdômen','abdominal'],aliases:['abdomen','abdômen','obliquo','oblíquo']}
-  ];
-  const normalizeMuscle=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
-  const muscleFocus=(workout)=>{
-   const text=normalizeMuscle([workout.title,workout.description].join(' '));
-   return muscleAliases.filter(group=>group.keys.some(key=>text.includes(normalizeMuscle(key)))).map(group=>group.aliases);
-  };
   const representativeImage=(workout,exercises)=>{
    const focus=muscleFocus(workout);
    const candidates=exercises.map(exercise=>({exercise,catalog:catalogById.get(String(exercise.catalog_exercise_id||''))}))
