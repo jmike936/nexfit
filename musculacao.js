@@ -18,6 +18,9 @@
  const workoutCompletionSummaryBuilder=window.NexfitWorkoutCompletionSummaryBuilder;
  if(!workoutCompletionSummaryBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o resumo de conclusão do treino.';return}
  const {buildWorkoutCompletionSummary}=workoutCompletionSummaryBuilder;
+ const workoutPreviousLoadsBuilder=window.NexfitWorkoutPreviousLoadsBuilder;
+ if(!workoutPreviousLoadsBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as cargas anteriores.';return}
+ const {buildPreviousLoadsByExercise}=workoutPreviousLoadsBuilder;
  if(!workoutSessionPayloadBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a sessão de treino.';return}
  const {buildWorkoutSessionPayload}=workoutSessionPayloadBuilder;
  if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
@@ -1386,11 +1389,11 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(sessions.error||allExercises.error){console.warn('Não foi possível consultar cargas anteriores',sessions.error||allExercises.error);return}
   const matching=(allExercises.data||[]).filter(e=>wanted.has(exerciseIdentity(e.name)));
   if(!matching.length||!sessions.data?.length){previousLoadsByExercise={};return}
-  const sessionIds=sessions.data.map(x=>x.id),exerciseIds=matching.map(x=>x.id),nameById=new Map(matching.map(x=>[x.id,exerciseIdentity(x.name)])),nextLoads={};
+  const sessionIds=sessions.data.map(x=>x.id),exerciseIds=matching.map(x=>x.id),nameById=new Map(matching.map(x=>[x.id,exerciseIdentity(x.name)]));
   const logs=await db.from('training_set_logs').select('exercise_id,reps_completed,load_kg,completed_at,session_id').in('session_id',sessionIds).in('exercise_id',exerciseIds).not('load_kg','is',null).not('reps_completed','is',null).order('completed_at',{ascending:false}).limit(5000);
   if(!isSameAccount())return;
   if(logs.error){console.warn('Não foi possível consultar cargas anteriores',logs.error);return}
-  for(const row of logs.data||[]){const identity=nameById.get(row.exercise_id),reps=Number(row.reps_completed),load=Number(row.load_kg);if(!identity||!Number.isFinite(reps)||reps<1||!Number.isFinite(load)||load<0)continue;if(!nextLoads[identity])nextLoads[identity]={};if(nextLoads[identity][reps]===undefined)nextLoads[identity][reps]=load}
+  const nextLoads=buildPreviousLoadsByExercise(logs.data||[],nameById);
   if(isSameAccount())previousLoadsByExercise=nextLoads;
  }
  let sessionView='picker',restSnapshot=null,restoreAttempted=false,restorePromise=null,restoreUserId=null,restoreGeneration=0;
