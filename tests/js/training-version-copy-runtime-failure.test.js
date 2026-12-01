@@ -43,7 +43,7 @@ function createDatabase(failAt = null) {
   }
 
   function execute(query, single = false) {
-    const { table, method, filters, payload, columns } = query;
+    const { table, method, filters, payload } = query;
     const filter = key => filters.find(([name]) => name === key)?.[1];
     let operation = '';
 
