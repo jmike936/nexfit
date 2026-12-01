@@ -154,3 +154,45 @@ test('browser rejects a restored snapshot when the signed-in account changes',as
  expect(result.owner).toBe('browser-test-athlete');
  expect(result.other).toBeNull();
 });
+
+test('two Chromium tabs preserve distinct offline cancellations in the real queue helpers',async({browser})=>{
+ const context=await browser.newContext();
+ const tabA=await context.newPage(),tabB=await context.newPage();
+ await Promise.all([
+  tabA.goto('/tests/browser/fixtures/offline-sync.html'),
+  tabB.goto('/tests/browser/fixtures/offline-sync.html')
+ ]);
+ const userId='browser-test-athlete';
+ const storageKey='nexfit-pending-workout-cancellations:'+userId;
+ await tabA.evaluate(key=>localStorage.removeItem(key),storageKey);
+ const enqueue=async(page,sessionId,queuedAt)=>page.evaluate(async({userId,storageKey,sessionId,queuedAt})=>{
+  return window.NexfitWorkoutSyncCore.withCrossContextLock(
+   navigator.locks,
+   'nexfit-workout-cancellations:'+userId,
+   async()=>{
+    const pending=JSON.parse(localStorage.getItem(storageKey)||'[]');
+    const queue=window.NexfitWorkoutSyncCore.queueCancellation(pending,sessionId,userId,queuedAt);
+    await new Promise(resolve=>setTimeout(resolve,100));
+    if(!queue)return false;
+    localStorage.setItem(storageKey,JSON.stringify(queue));
+    return true;
+   }
+  );
+ },{userId,storageKey,sessionId,queuedAt});
+ const ids=[
+  '11111111-1111-4111-8111-111111111111',
+  '22222222-2222-4222-8222-222222222222'
+ ];
+ const results=await Promise.all([
+  enqueue(tabA,ids[0],'2026-12-01T10:45:00.000Z'),
+  enqueue(tabB,ids[1],'2026-12-01T10:45:01.000Z')
+ ]);
+ expect(results).toEqual([true,true]);
+ const queue=await tabA.evaluate(key=>JSON.parse(localStorage.getItem(key)||'[]'),storageKey);
+ expect(queue.map(item=>item.sessionId).sort()).toEqual([...ids].sort());
+ expect(queue.every(item=>item.userId===userId)).toBe(true);
+ const normalized=await tabA.evaluate(({queue,userId})=>window.NexfitWorkoutSyncCore.parseOwnedCancellationQueue(queue,userId),{queue,userId});
+ expect(normalized).toHaveLength(2);
+ expect(window).toBeDefined();
+ await context.close();
+});
