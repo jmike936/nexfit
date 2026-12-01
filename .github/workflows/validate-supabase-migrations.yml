@@ -56,6 +56,8 @@ jobs:
           done
       - name: Verify read-only legacy identity preflight query
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/preview_legacy_workout_identity_reconciliation.sql
+      - name: Verify stable workout and exercise identities across versions
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-identity-contract.sql
       - name: Verify exercise catalog taxonomy security and seed
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/exercise-catalog-taxonomy.sql
       - name: Execute read-only legacy catalog category audits
