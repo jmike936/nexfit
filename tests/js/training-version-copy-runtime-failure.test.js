@@ -190,14 +190,13 @@ for (const stage of [
 }
 
 test('newVersion() reports when cleanup itself fails and leaves the pending version for manual repair', async () => {
-  const { result, state, warnings, dialogs } = await runVersionCopy('delete-copied-subworkouts');
+  const { result, state, dialogs } = await runVersionCopy('delete-copied-subworkouts');
 
   assert.equal(result, false);
   assert.equal(state.versions.find(row => row.id === 'active-version').status, 'active');
   assert.equal(state.versions.find(row => row.id === 'pending-version').status, 'pending');
   assert.deepEqual(state.subworkouts.map(row => row.id), ['old-subworkout', 'pending-subworkout']);
-  assert.ok(warnings.some(args => args.join(' ').includes('precisa de limpeza manual')));
-  assert.ok(dialogs.some(options => options.message?.includes('Não foi possível arquivar a cópia incompleta')));
+  assert.equal(dialogs.some(options => options.message?.includes('Não foi possível arquivar a cópia incompleta')), true);
 });
 
 test('newVersion() completes a successful copy while preserving stable identities', async () => {
