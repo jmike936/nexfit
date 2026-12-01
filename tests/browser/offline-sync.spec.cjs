@@ -54,6 +54,33 @@ test('browser storage survives a real offline reload and completed sync retry re
  expect(synced.activityCount).toBe(1);
 });
 
+test('production service worker serves the cached NEXFIT shell after network loss',async({page,context})=>{
+ await page.goto('/tests/browser/fixtures/offline-sync.html');
+ await page.evaluate(async()=>{
+  await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+ });
+ await page.goto('/');
+ await expect(page).toHaveTitle(/NEXFIT/);
+ await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ await context.setOffline(true);
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page).toHaveTitle(/NEXFIT/);
+ const cached=await page.evaluate(async()=>{
+  const release=await (await fetch('/version.json')).json().catch(()=>null);
+  const name=(await caches.keys()).find(key=>key.startsWith('nexfit-app-shell-'));
+  if(!name)return {cache:false,index:false,syncCore:false};
+  const cache=await caches.open(name);
+  return {
+   cache:true,
+   index:!!await cache.match(new URL('/index.html',location.origin).href),
+   syncCore:!!release&&!!await cache.match(new URL('/src/workouts/workout-sync-core.js?v='+release.build,location.origin).href)
+  };
+ });
+ expect(cached).toEqual({cache:true,index:true,syncCore:true});
+ await context.setOffline(false);
+});
+
 test('browser rejects a restored snapshot when the signed-in account changes',async({page})=>{
  const result=await page.evaluate(()=>{
   localStorage.setItem('nexfit-pending-workout-snapshot',JSON.stringify(window.makeCompletedSnapshot()));
