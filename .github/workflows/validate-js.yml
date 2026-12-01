@@ -22,7 +22,7 @@ jobs:
         with:
           node-version: 22
       - name: Lint Node.js test suite with ESLint
-        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js src/workouts/workout-sync-core.js src/workouts/workout-input-parsers.js src/workouts/workout-time-formatters.js src/workouts/workout-exercise-identity.js src/workouts/workout-program-category.js src/workouts/workout-human-text.js src/exercises/exercise-muscle-focus.js src/workouts/workout-history-helpers.js src/workouts/workout-timer-core.js src/workouts/workout-progress.js src/exercises/exercise-catalog-keys.js src/evolution/exercise-evolution-core.js src/evolution/exercise-plateau.js src/evolution/evolution-periods.js src/evolution/exercise-evolution.js src/workouts/workout-personal-records.js src/exercises/exercise-library.js src/workouts/workout-history.js sw.js musculacao.js
+        run: npx --yes eslint@10.16.0 --config eslint.config.mjs tests/js src/workouts/workout-sync-core.js src/workouts/workout-input-parsers.js src/workouts/workout-time-formatters.js src/workouts/workout-exercise-identity.js src/workouts/workout-program-category.js src/workouts/workout-human-text.js src/exercises/exercise-muscle-focus.js src/exercises/exercise-muscle-map.js src/workouts/workout-history-helpers.js src/workouts/workout-timer-core.js src/workouts/workout-progress.js src/exercises/exercise-catalog-keys.js src/evolution/exercise-evolution-core.js src/evolution/exercise-plateau.js src/evolution/evolution-periods.js src/evolution/exercise-evolution.js src/workouts/workout-personal-records.js src/exercises/exercise-library.js src/workouts/workout-history.js sw.js musculacao.js
       - name: Lint inline browser script for undefined globals
         shell: bash
         run: |
@@ -49,6 +49,8 @@ jobs:
           node --check src/workouts/workout-sync-core.js
           node --check src/workouts/workout-input-parsers.js
           node --check src/workouts/workout-time-formatters.js
+          node --check src/exercises/exercise-muscle-map.js
+          node --test tests/js/exercise-muscle-map.test.js
           node --check src/workouts/workout-progress.js
           node --test tests/js/workout-progress.test.js
           node --check src/workouts/workout-timer-core.js
