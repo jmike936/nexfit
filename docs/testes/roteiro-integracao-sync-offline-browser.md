@@ -130,6 +130,40 @@ Para cada caso, registrar **Aprovado**, **Falhou** ou **Não executado**, com pa
 
 Não marcar os casos como concluídos no roadmap até haver evidência real. Problemas encontrados devem virar correção isolada e novo ciclo de teste. A validação de concorrência entre dispositivos depende de duas sessões reais e de dados de homologação.
 
+### Modelo de registro de execução
+
+Copie este bloco para cada combinação de navegador/dispositivo executada. Um único registro não valida outros navegadores nem outros tipos de instalação.
+
+```text
+Execução:
+Data/hora e fuso:
+Ambiente: homologação
+Commit / build:
+Sistema operacional e versão:
+Dispositivo (modelo, se relevante):
+Navegador e versão:
+Modo: aba | PWA instalado
+Conta descartável: A | B (não incluir e-mail ou identificador real)
+
+Caso 1 — persistência offline: Aprovado | Falhou | Não executado
+Caso 2 — interrupção durante envio: Aprovado | Falhou | Não executado
+Caso 3 — sincronização em duas abas: Aprovado | Falhou | Não executado
+Web Locks disponível: Sim | Não
+Caso 3A — fila de cancelamentos: Aprovado | Falhou | Não executado
+Caso 4 — troca de conta: Aprovado | Falhou | Não executado
+Caso 5 — dois dispositivos: Aprovado | Falhou | Não executado
+
+Resultado observado:
+Diferenças em relação ao esperado:
+Referência da evidência sanitizada:
+Limpeza dos dados descartáveis: Concluída | Pendente
+Responsável pela execução:
+```
+
+**Critério de evidência:** registrar contagens e estados observáveis (por exemplo, uma sessão, uma atividade e N séries) e anexar captura/log sanitizado quando necessário. Não anexar HAR, cookies, tokens, cabeçalhos de autorização, payloads com dados pessoais ou dumps integrais do Local Storage. Para cada falha, preservar o resultado antes de limpar os dados descartáveis.
+
+Um caso marcado como **Não executado** não é aprovação parcial. A etapa do roadmap só pode ser encerrada quando os casos aplicáveis tiverem evidência no ambiente de homologação e a matriz de navegadores estiver explicitamente delimitada.
+
 ## Limpeza
 
 Após registrar os resultados, remover somente os treinos e contas descartáveis criados para o teste, usando os meios administrativos autorizados do ambiente de homologação. Não executar exclusões amplas nem limpeza em produção.
