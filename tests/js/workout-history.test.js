@@ -2,7 +2,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const history=fs.readFileSync('workout-history.js','utf8');
+const history=fs.readFileSync('src/workouts/workout-history.js','utf8');
+const index=fs.readFileSync('index.html','utf8');
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 
 test('history session lookup selects only the fields needed for matching and display',()=>{
  assert.match(history,/select\('id,athlete_id,program_id,subworkout_id,started_at,finished_at'\)/);
@@ -39,4 +42,15 @@ test('history details use the requested per-set table columns',()=>{
  assert.ok(history.includes('>Repetições</th>'));
  assert.ok(history.includes('>Carga</th>'));
  assert.ok(history.includes("if(!editing)return '<tr><td><strong>'+esc(normalizeHumanText(e.name))"));
+});
+
+test('history interface remains after the strength app and is available offline from src',()=>{
+ const modulePath='./src/workouts/workout-history.js?v='+release.build;
+ const strengthPath='./musculacao.js?v='+release.build;
+ assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(serviceWorker.includes(modulePath));
+ assert.doesNotMatch(index,/src="\.\/workout-history\.js/);
+ assert.doesNotMatch(serviceWorker,/\.\/workout-history\.js\?v=/);
+ assert.match(history,/window\.__nexfitWorkoutHistory/);
+ assert.match(history,/window\.resetWorkoutHistoryUserState=function/);
 });
