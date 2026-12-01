@@ -81,7 +81,7 @@ test('production service worker serves the cached NEXFIT shell after network los
  await context.setOffline(false);
 });
 
-test('native Web Locks serializes two real Chromium tabs on the same origin',async({browser})=>{
+test('sync core lock helper serializes two real Chromium tabs on the same origin',async({browser})=>{
  const context=await browser.newContext();
  const tabA=await context.newPage(),tabB=await context.newPage();
  await Promise.all([
@@ -89,24 +89,25 @@ test('native Web Locks serializes two real Chromium tabs on the same origin',asy
   tabB.goto('/tests/browser/fixtures/offline-sync.html')
  ]);
  await Promise.all([tabA.evaluate(()=>localStorage.removeItem('nexfit-browser-lock-events')),tabB.evaluate(()=>localStorage.removeItem('nexfit-browser-lock-events'))]);
- const first=tabA.evaluate(async()=>{
-  await navigator.locks.request('nexfit-workout-sync:browser-two-tab-test',{mode:'exclusive'},async()=>{
+ const key='nexfit-workout-sync:browser-two-tab-test';
+ const first=tabA.evaluate(async(key)=>{
+  await window.NexfitWorkoutSyncCore.withCrossContextLock(navigator.locks,key,async()=>{
    const events=JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]');
    events.push('tab-a-enter');localStorage.setItem('nexfit-browser-lock-events',JSON.stringify(events));
    await new Promise(resolve=>setTimeout(resolve,300));
    const latest=JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]');
    latest.push('tab-a-exit');localStorage.setItem('nexfit-browser-lock-events',JSON.stringify(latest));
   });
- });
+ },key);
  await expect.poll(()=>tabB.evaluate(()=>JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]'))).toEqual(['tab-a-enter']);
- const second=tabB.evaluate(async()=>{
-  await navigator.locks.request('nexfit-workout-sync:browser-two-tab-test',{mode:'exclusive'},async()=>{
+ const second=tabB.evaluate(async(key)=>{
+  await window.NexfitWorkoutSyncCore.withCrossContextLock(navigator.locks,key,async()=>{
    const events=JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]');
    events.push('tab-b-enter');localStorage.setItem('nexfit-browser-lock-events',JSON.stringify(events));
    const latest=JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]');
    latest.push('tab-b-exit');localStorage.setItem('nexfit-browser-lock-events',JSON.stringify(latest));
   });
- });
+ },key);
  await Promise.all([first,second]);
  const events=await tabA.evaluate(()=>JSON.parse(localStorage.getItem('nexfit-browser-lock-events')||'[]'));
  expect(events).toEqual(['tab-a-enter','tab-a-exit','tab-b-enter','tab-b-exit']);
