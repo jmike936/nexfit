@@ -55,6 +55,9 @@
  const exerciseRepresentativeImage=window.NexfitExerciseRepresentativeImage;
  if(!exerciseRepresentativeImage){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as imagens representativas dos treinos.';return}
  const {selectRepresentativeImage}=exerciseRepresentativeImage;
+ const workoutFormFields=window.NexfitWorkoutFormFields;
+ if(!workoutFormFields){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os campos dos formulários de treino.';return}
+ const {renderBasicField,renderEditorField,renderEditorArea}=workoutFormFields;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -340,7 +343,7 @@
  const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
  function go(){if(typeof window.go==='function')window.go('strengthPage');else{document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===section))}home()}
  tab.onclick=go;
- const field=(id,label,placeholder='',type='text')=>`<label for="${id}">${label}</label><input id="${id}" type="${type}" placeholder="${placeholder}">`;
+ const field=(id,label,placeholder='',type='text')=>renderBasicField(id,label,placeholder,type);
  function shell(title,body){section.classList.remove('training-gallery');section.innerHTML=`<div class="sectionhead"><div><div class="eyebrow">TREINAMENTO DE FORÇA</div><h2>${title}</h2></div><button class="btn alt" id="refresh">Atualizar</button></div>${body}`;const b=$('refresh');if(b)b.onclick=home}
  async function renderProgramList(){
   const host=$('programList');if(!host)return;
@@ -1173,8 +1176,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   $('editorClose').onclick=$('editorCancel').onclick=()=>overlay.classList.remove('show');
   $('programEditorForm').onsubmit=async e=>{e.preventDefault();const button=$('editorSave');button.disabled=true;try{const ok=await onSave();if(ok!==false)overlay.classList.remove('show')}finally{button.disabled=false}};
  }
- const editorField=(id,label,value,type='text',placeholder='')=>{const cleanValue=/(Title|Name)$/.test(id)?normalizeHumanText(value):value;return '<div class="field"><label for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="'+type+'" value="'+esc(cleanValue)+'" placeholder="'+esc(placeholder)+'" required></div>'};
- const editorArea=(id,label,value)=>'<div class="field"><label for="'+id+'">'+esc(label)+'</label><textarea id="'+id+'" rows="3">'+esc(value)+'</textarea></div>';
+  const editorField=(id,label,value,type='text',placeholder='')=>renderEditorField(id,label,value,type,placeholder,{normalizeHumanText,escapeHtml:esc});
+  const editorArea=(id,label,value)=>renderEditorArea(id,label,value,esc);
  async function editProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
   const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
