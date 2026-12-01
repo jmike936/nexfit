@@ -201,3 +201,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-completion-view.js`, API global `NexfitWorkoutCompletionView` e export CommonJS. `formatWorkoutTime`, `normalizeHumanText` e o escape HTML `esc` são injetados explicitamente; o shell continua responsável por atribuir `innerHTML` e conectar os handlers de navegação.
 - Carregar antes de `musculacao.js` e incluir no pré-cache. Testar conclusão completa/parcial, estado sincronizado/pendente, ausência/presença de recordes, formatação, escape HTML, API global/CommonJS e ordem/cache.
 - Não alterar a persistência, detecção de recordes, fluxo de finalização, consultas ou gravação de sessões.
+## Décima terceira extração do shell — markup do diálogo de ações do treino — 01/12/2026
+
+- `showWorkoutDialog` combina duas responsabilidades: gerar o HTML do diálogo e controlar sua Promise, validação de campos, foco, clique externo, Escape e Enter. Apenas a primeira parte é extraída nesta etapa.
+- O novo `renderWorkoutDialogMarkup(options, escapeHtml)` mantém estrutura `role=dialog`, atributos ARIA, ícone de perigo/confirmação, textos, botões, input numérico/textual e atributos `min`, `step`, `inputmode`, `maxlength`, `autocomplete`, `placeholder` e `value`.
+- Destino: `src/workouts/workout-dialog-view.js`, API global `NexfitWorkoutDialogView` e export CommonJS. A função de escape HTML existente é injetada explicitamente.
+- O shell continua responsável por criar/remover o overlay, resolver a Promise, validar valores, gerenciar foco e listeners. Carregar o módulo antes de `musculacao.js` e incluir no pré-cache.
+- Testar estrutura acessível, defaults, estado de perigo, campos numéricos e textuais, escaping de conteúdo/atributos, API global/CommonJS e ordem/cache.
+- Não alterar validações, textos, fluxo de confirmação/cancelamento, persistência ou chamadas ao Supabase.

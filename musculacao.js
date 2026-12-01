@@ -40,6 +40,9 @@
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
+ const workoutDialogView=window.NexfitWorkoutDialogView;
+ if(!workoutDialogView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os diálogos do treino.';return}
+ const {renderWorkoutDialogMarkup}=workoutDialogView;
  const css=`
  #strengthPage .panel{background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:18px;padding:18px;margin:14px 0}
  #strengthPage input,#strengthPage textarea,#strengthPage select{background:#111922;border:1px solid #354454;color:#f4f7fa;border-radius:10px;padding:11px;width:100%;min-width:0}
@@ -2078,8 +2081,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   return new Promise(resolve=>{
    const old=$('workoutActionDialog');if(old)old.remove();
    const overlay=document.createElement('div');overlay.id='workoutActionDialog';overlay.className='workout-dialog-backdrop';
-   const inputType=input?.type==='text'?'text':'number',inputAttrs=input?(' type="'+inputType+'"'+(inputType==='number'?' min="'+esc(input.min??'')+'" step="'+esc(input.step??'any')+'" inputmode="decimal"':' maxlength="'+esc(input.maxLength??160)+'" autocomplete="off"')+' placeholder="'+esc(input.placeholder||'')+'" value="'+esc(input.value??'')+'"'):'';
-   overlay.innerHTML='<section class="workout-dialog" role="dialog" aria-modal="true" aria-labelledby="workoutDialogTitle" aria-describedby="workoutDialogMessage"><div class="workout-dialog-mark '+(danger?'danger':'')+'">'+(danger?'!':'✓')+'</div><h2 id="workoutDialogTitle">'+esc(title)+'</h2><p id="workoutDialogMessage">'+esc(message)+'</p>'+(input?'<label class="workout-dialog-input-label" for="workoutDialogInput">'+esc(input.label)+'</label><input id="workoutDialogInput" class="workout-dialog-input"'+inputAttrs+' required>' : '')+'<div class="workout-dialog-actions"><button type="button" class="workout-dialog-cancel">'+esc(cancelLabel)+'</button><button type="button" class="workout-dialog-confirm '+(danger?'danger':'')+'">'+esc(confirmLabel)+'</button></div></section>';
+   overlay.innerHTML=renderWorkoutDialogMarkup({title,message,confirmLabel,cancelLabel,danger,input},esc);
    document.body.append(overlay);
    const finish=value=>{overlay.remove();resolve(value)};
    overlay.querySelector('.workout-dialog-cancel').onclick=()=>finish(null);
