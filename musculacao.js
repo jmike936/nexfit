@@ -21,6 +21,9 @@
  const workoutPreviousLoadsBuilder=window.NexfitWorkoutPreviousLoadsBuilder;
  if(!workoutPreviousLoadsBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as cargas anteriores.';return}
  const {buildPreviousLoadsByExercise}=workoutPreviousLoadsBuilder;
+ const workoutExerciseGuidanceResolver=window.NexfitWorkoutExerciseGuidanceResolver;
+ if(!workoutExerciseGuidanceResolver){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as orientações dos exercícios.';return}
+ const {resolveWorkoutExerciseGuidance}=workoutExerciseGuidanceResolver;
  if(!workoutSessionPayloadBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a sessão de treino.';return}
  const {buildWorkoutSessionPayload}=workoutSessionPayloadBuilder;
  if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
@@ -1584,8 +1587,7 @@ function renderSessionStep(){
   try{
    const cacheUserId=userRef()?.id,raw=cacheUserId?localStorage.getItem('nexfit-exercise-library:v2:'+cacheUserId):null;
    const libraryItems=raw?JSON.parse(raw).items:[];
-   const canonical=Array.isArray(libraryItems)?(libraryItems.find(entry=>String(entry.id)===String(e.catalog_exercise_id))||libraryItems.find(entry=>exerciseSearchKey(entry.name)===exerciseSearchKey(e.name))):null;
-   if(canonical)guidanceExercise={...e,media_url:canonical.demonstration_image_url||e.media_url,media_end_url:canonical.demonstration_end_image_url||e.media_end_url,execution_instructions:canonical.execution_instructions||e.execution_instructions,primary_muscles:canonical.primary_muscles||e.primary_muscles,secondary_muscles:canonical.secondary_muscles||e.secondary_muscles};
+   guidanceExercise=resolveWorkoutExerciseGuidance(e,libraryItems,exerciseSearchKey);
   }catch{}
   const guidance=renderExerciseGuidanceMarkup(guidanceExercise,{renderExecutionMuscleMap,normalizeHumanText,escapeHtml:esc});
   host.innerHTML=renderWorkoutExecutionMarkup({

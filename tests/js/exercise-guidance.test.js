@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const workout = fs.readFileSync('musculacao.js', 'utf8');
 const muscleMapSource = fs.readFileSync('src/exercises/exercise-muscle-map.js', 'utf8');
 const guidanceViewSource = fs.readFileSync('src/exercises/exercise-guidance-view.js', 'utf8');
+const guidanceResolverSource = fs.readFileSync('src/workouts/workout-exercise-guidance-resolver.js', 'utf8');
 const guidanceView = require('../../src/exercises/exercise-guidance-view.js');
 
 test('workout execution keeps exercise images out of the default session markup', () => {
@@ -22,9 +23,11 @@ test('exercise guidance loads only after an explicit user action', () => {
 test('exercise guidance reuses cached images and provides an offline fallback', () => {
   assert.match(workout, /nexfit-exercise-library-images-v1/);
   assert.match(workout, /nexfit-exercise-library:v2:/);
-  assert.match(workout, /exerciseSearchKey\(entry\.name\)===exerciseSearchKey\(e\.name\)/);
-  assert.doesNotMatch(workout, /const normalizeLookupName=/);
-  assert.match(workout, /entry\.id\)===String\(e\.catalog_exercise_id\)/);
+  assert.match(workout, /NexfitWorkoutExerciseGuidanceResolver/);
+  assert.match(workout, /resolveWorkoutExerciseGuidance\(e,libraryItems,exerciseSearchKey\)/);
+  assert.match(guidanceResolverSource, /String\(entry\.id\)===catalogId/);
+  assert.match(guidanceResolverSource, /exerciseSearchKey\(entry\.name\)===exerciseSearchKey\(exercise\.name\)/);
+  assert.doesNotMatch(guidanceResolverSource, /const normalizeLookupName=/);
   assert.match(workout, /if\(!navigator\.onLine\)\{showGuidanceImageFallback\(img\);return\}/);
   assert.match(workout, /Demonstração visual indisponível offline/);
   assert.match(workout, /parsed\.protocol==='https:'/);
