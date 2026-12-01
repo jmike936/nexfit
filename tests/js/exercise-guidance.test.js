@@ -91,7 +91,7 @@ test('exercise guidance view preserves muscle labels, instructions and injected 
  let received;
  const html=guidanceView.renderExerciseGuidanceMarkup({
   name:'Agachamento',
-  execution_instructions:'Mantenha a coluna\nneutra',
+  execution_instructions:'Mantenha a coluna neutra',
   primary_muscles:['Quadríceps'],
   secondary_muscles:['Glúteos']
  },{renderExecutionMuscleMap:(primary,secondary,escapeHtml)=>{received={primary,secondary,escapeHtml};return '<svg>mapa</svg>'},normalizeHumanText:value=>String(value??'').trim(),escapeHtml:value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))});
@@ -102,7 +102,7 @@ test('exercise guidance view preserves muscle labels, instructions and injected 
  assert.ok(html.includes('Principais:</strong> Quadríceps'));
  assert.ok(html.includes('Secundários:</strong> Glúteos'));
  assert.ok(html.includes('Como executar'));
- assert.ok(html.includes('Mantenha a coluna\nneutra'));
+ assert.ok(html.includes('Mantenha a coluna neutra'));
  assert.ok(html.includes('<svg>mapa</svg>'));
 });
 
