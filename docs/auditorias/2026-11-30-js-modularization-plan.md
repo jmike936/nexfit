@@ -178,3 +178,11 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - Destino: `src/workouts/workout-timer-core.js`, API global `NexfitWorkoutTimerCore` e export CommonJS. O shell passa o objeto `activeExerciseTimer` explicitamente, sem alterar o controle de intervalos ou persistência.
 - Carregar após `workout-history-helpers.js` e antes de `musculacao.js`; incluir no pré-cache. Testar ausência de timer, estado pausado, execução, frações, relógio anterior ao início, valores inválidos, API global/CommonJS e ordem/cache.
 - Não alterar intervalos, start/pause/resume, persistência de sessão ou conclusão automática de séries.
+
+## Décima extração do shell — progresso das séries e exercícios — 01/12/2026
+
+- `hasSetLog` e `exerciseProgress` são helpers puros que consultam os registros de série e calculam o status do exercício (`done`, `partial`, `skipped` ou `pending`).
+- A extração preserva a comparação de `exercise_id` e `set_number`, a contagem de repetições concluídas, a regra de duração positiva para séries temporizadas, o tratamento de séries puladas e a precedência do status concluído.
+- Destino: `src/workouts/workout-progress.js`, API global `NexfitWorkoutProgress` e export CommonJS. O shell passa explicitamente as coleções mutáveis de logs e chaves puladas, evitando capturar referências obsoletas.
+- Carregar após `workout-timer-core.js` e antes de `musculacao.js`; incluir no pré-cache. Testar lookup, todos concluídos, parcial, todos pulados, log com zero repetições, séries temporizadas, índice ausente, API global/CommonJS e ordem/cache.
+- Não alterar a persistência de logs, o fluxo de conclusão, as transições da sessão ou a sincronização.
