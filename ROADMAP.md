@@ -183,6 +183,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [ ] Permitir alterações individuais do atleta/personal sem sobrescrever o programa compartilhado ou os demais treinos do atleta (fluxo de versão isolada em implementação).
   - [x] Auditoria estática do versionamento, identidades, histórico e metadados documentada em `docs/auditorias/2026-12-01-program-version-isolation-audit.md`.
   - [x] Testes de contrato para UUID default, cópia de identidades e escopo global de metadados integrados pela PR #512 (CI JS e PostgreSQL aprovado).
+  - [ ] Adicionar contrato automatizado para as falhas parciais na cópia de versões e na limpeza da cópia incompleta; a cobertura inicial é estrutural/estática e não substitui testes de integração com falhas injetadas.
   - [x] Confirmar no Supabase de produção, por consulta somente leitura, que `identity_id` existe como UUID obrigatório com `gen_random_uuid()` e que os dois índices únicos estão presentes. Ressalva: o histórico retornado por `list_migrations` contém somente `20261127173903` e `20261127174607`; a migration `20261122001200` não aparece, apesar dos objetos existirem. Não reexecutar; reconciliar rastreabilidade antes de automações futuras.
 - [ ] Preservar a continuidade do histórico, datas e contagens de execução dos treinos após alterações e confirmação de versões (incluindo compatibilidade com registros anteriores à identidade estável).
   - [ ] Aplicar reconciliação conservadora de identidades legadas por título e composição única do treino; validar as contagens após a execução do SQL.
