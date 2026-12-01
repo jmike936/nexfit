@@ -184,6 +184,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Impedir múltiplas versões pendentes simultâneas do mesmo programa.
 - [x] Evitar abrir uma versão enquanto sua cópia de treinos e exercícios ainda está em andamento.
 - [ ] Permitir alterações individuais do atleta/personal sem sobrescrever o programa compartilhado ou os demais treinos do atleta (fluxo de versão isolada em implementação).
+  - [x] Auditar estaticamente o fluxo de cópia/edição isolada, identidades estáveis, contagem de histórico e pontos de decisão sobre metadados/falhas parciais; relatório em `docs/auditorias/2026-12-01-program-version-isolation-audit.md`. A auditoria não comprova execução no banco nem conclui a implementação.
 - [ ] Preservar a continuidade do histórico, datas e contagens de execução dos treinos após alterações e confirmação de versões (incluindo compatibilidade com registros anteriores à identidade estável).
   - [ ] Aplicar reconciliação conservadora de identidades legadas por título e composição única do treino; validar as contagens após a execução do SQL.
   - [x] Preparar prévia somente leitura para contar candidatos, sessões e séries preservadas antes da migration (PR #291; consulta validada no PostgreSQL efêmero).
