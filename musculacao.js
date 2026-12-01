@@ -64,6 +64,9 @@
  const trainingManagementView=window.NexfitTrainingManagementView;
  if(!trainingManagementView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a lista de treinos do gerenciamento.';return}
  const {renderTrainingManagementMarkup}=trainingManagementView;
+ const programEditorView=window.NexfitProgramEditorView;
+ if(!programEditorView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o editor de programas.';return}
+ const {renderProgramEditorMarkup}=programEditorView;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -1178,7 +1181,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  function showProgramEditor(title,fields,onSave){
   let overlay=$('programEditorModal');
   if(!overlay){overlay=document.createElement('div');overlay.id='programEditorModal';overlay.className='modalback';document.body.append(overlay);overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('show')})}
-  overlay.innerHTML='<div class="modal"><div class="modalhead"><h2>'+esc(title)+'</h2><button type="button" class="close" id="editorClose">×</button></div><form id="programEditorForm">'+fields+'<div class="formactions"><button type="button" class="secondary" id="editorCancel">Cancelar</button><button type="submit" class="primary" id="editorSave">Salvar alterações</button></div></form></div>';
+  overlay.innerHTML=renderProgramEditorMarkup(title,fields,esc);
   overlay.classList.add('show');
   $('editorClose').onclick=$('editorCancel').onclick=()=>overlay.classList.remove('show');
   $('programEditorForm').onsubmit=async e=>{e.preventDefault();const button=$('editorSave');button.disabled=true;try{const ok=await onSave();if(ok!==false)overlay.classList.remove('show')}finally{button.disabled=false}};
