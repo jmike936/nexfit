@@ -368,3 +368,13 @@ Esta atualização é documental e não modifica runtime, banco de dados, polít
 - API global NexfitProgramSelectorView e export CommonJS; o shell continua responsável pelo filtro de ownership/status/versão e atualização do elemento DOM.
 - Testar placeholder, rótulos/categorias, escaping de IDs e títulos, lista vazia, API global/CommonJS, ordem e pré-cache.
 - Não alterar ownership, regras de versão, consultas, permissões, persistência ou dados.
+
+
+## Trigésima segunda extração do shell — markup inicial da página Meus Treinos — 01/12/2026
+
+- home monta a estrutura inicial da página Meus Treinos, incluindo tabs, busca, área de evolução, formulários para programas/treinos, gerenciamento, acesso profissional e notificações.
+- A extração move somente o markup para src/workouts/workout-home-view.js, preservando IDs, labels, textos, classes, controles, estado ativo das abas e quatro campos dinâmicos renderizados pelo helper field do shell.
+- API global NexfitWorkoutHomeView e export CommonJS; o shell injeta activeTrainingTab e field.
+- O shell continua responsável por sessão, navegação, estado, carregamento lazy, consultas, handlers, permissões e atualização do DOM.
+- Testar IDs/labels, estado ativo das abas, campos dinâmicos e seus argumentos, API global/CommonJS, ordem e pré-cache.
+- Não alterar chamadas, consultas, persistência, permissões, fluxo offline ou dados.
