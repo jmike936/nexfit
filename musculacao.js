@@ -10,6 +10,9 @@
  const workoutSetInputValidation=window.NexfitWorkoutSetInputValidation;
  if(!workoutSetInputValidation){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a validação das séries.';return}
  const {validateWorkoutSetInput}=workoutSetInputValidation;
+ const workoutSetLogBuilder=window.NexfitWorkoutSetLogBuilder;
+ if(!workoutSetLogBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o registro das séries.';return}
+ const {buildWorkoutSetLogRow}=workoutSetLogBuilder;
  const exerciseCatalogKeys=window.NexfitExerciseCatalogKeys;
  if(!exerciseCatalogKeys){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a pesquisa do catálogo de exercícios.';return}
  const {exerciseSearchKey,exerciseCatalogKey}=exerciseCatalogKeys;
@@ -1942,7 +1945,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return;
   }
   const effortNumber=validation.effortNumber;
-  const row={session_id:sessionId,exercise_id:item.exercise.id,set_number:item.setIndex+1,reps_completed:Number(reps),load_kg:isTimed?null:(load===''?(item.set.load_kg??null):Number(load)),duration_seconds:isTimed?timedSeconds:null,rpe:effortTypeValue==='rpe'?effortNumber:null,rir:effortTypeValue==='rir'?effortNumber:null,completed_at:new Date().toISOString()};
+  const row=buildWorkoutSetLogRow({sessionId,item,reps,load,isTimed,timedSeconds,effortType:effortTypeValue,effortNumber,completedAt:new Date().toISOString()});
   if(isTimed){activeExerciseTimer=null;if(timer)clearInterval(timer);timer=null}
   actionLocks.add('savingSet');savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
   try{
