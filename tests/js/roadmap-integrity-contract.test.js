@@ -70,7 +70,7 @@ test('workout duration correction is recorded as user-validated and deployed',()
 test('real application deployment confirms the Vercel ignore-build workflow still deploys executable changes',()=>{
  const item=roadmap.split('\n').find(line=>line.includes('Confirmar em uma alteração real do app'));
  assert.ok(item);
- assert.match(item,/^- \[x\]/);
+ assert.match(item,/^\s*- \[x\]/);
  assert.match(item,/deployment de produção/);
  assert.match(item,/READY/);
 });
