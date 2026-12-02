@@ -110,8 +110,13 @@
   if(typeof FileCtor==='function'&&navigatorRef?.share&&navigatorRef?.canShare){
    const file=new FileCtor([blob],fileName,{type:'image/png'});
    if(navigatorRef.canShare({files:[file]})){
-    await navigatorRef.share({files:[file],title:'Meu treino no NEXFIT',text:'Resumo do meu treino.'});
-    return 'shared';
+    try{
+     await navigatorRef.share({files:[file],title:'Meu treino no NEXFIT',text:'Resumo do meu treino.'});
+     return 'shared';
+    }catch(error){
+     if(error?.name==='AbortError')throw error;
+     if(error?.name!=='NotAllowedError')throw error;
+    }
    }
   }
   if(!documentRef?.createElement||!URLRef?.createObjectURL)throw new Error('Compartilhamento e download não estão disponíveis neste navegador.');
