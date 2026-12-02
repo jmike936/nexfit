@@ -24,6 +24,7 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 | 016 unify exercise aliases | Em transação, redireciona exercícios para itens canônicos e exclui aliases do catálogo. | **Sensível a dados.** Verificar todas as referências/FKs do catálogo e prévia dos aliases antes da primeira execução. |
 | 017 reconcile legacy workout identities | Em transação, atualiza identidades de treinos/exercícios com correspondência conservadora; não exclui sessões ou séries. | Operação de dados sensível. Requer backup, validação de candidatos e contagens antes/depois; não executar automaticamente em bancos existentes. |
 | 018 exercise image library seed | Adiciona colunas condicionalmente e atualiza URLs/grupos musculares, preservando valores personalizados conforme os filtros. | Reexecutável em geral; conferir correspondências e URLs no banco de teste antes de aplicar em produção. |
+| 20261202090000 personal program forks | Cria índice parcial único e substitui três RPCs `SECURITY DEFINER`; locks transacionais compartilhados serializam cópias por atleta/origem, retries retornam a cópia ativa e identidades/metadados são preservados. A confirmação de versão ignora somente a origem direta do fork. | DDL aditivo, mas a criação do índice exige prévia sem duplicidades ativas. Validar ACLs, ownership, categorias, idempotência e histórico em PostgreSQL efêmero e Supabase/PostgREST descartável antes de produção. Não copiar/mover sessões ou séries. |
 
 ## Dependências relevantes
 
@@ -51,4 +52,21 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 - Não reexecutar automaticamente 008, 010, 016 ou 017 em produção. Para 010/016/017, exigir backup e prévia específica.
 - Preferir rollback por reversão do código consumidor e manutenção de colunas/tabelas aditivas. Não remover dados, aliases, identidades, colunas ou relações como rollback genérico.
 - Antes de um executor automático, criar testes de reprodução do zero em PostgreSQL/Supabase descartável, testar reexecução, conferir FKs, validar políticas com usuários distintos e comparar contagens de sessões/séries.
+- A migration 20261202090000 usa advisory locks e índice parcial para serializar cópias. Os contratos SQL cobrem retries, autorização, identidades e histórico; o workflow também valida a RPC via PostgREST descartável com JWT simulado e duas conexões PostgreSQL simultâneas concorrendo entre as RPCs pública e atribuída para a mesma origem e entre duas origens públicas na mesma categoria. Integração com Supabase Auth gerenciado ainda precisa de validação adicional.
 - Esta auditoria não declara a sequência pronta para execução automática nem valida a segurança completa do RLS.
+
+
+## Atualização de reconciliação — 02/12/2026
+
+A sequência agora contém 27 migrations SQL com prefixos únicos de 14 dígitos. A colisão anterior entre `20261124000100_harden_public_schema_privileges.sql` e RPE/RIR foi corrigida; RPE/RIR passou a `20261124170544_optional_set_rpe_rir.sql`. O CI valida unicidade dos prefixos, instalação do zero e reaplicação.
+
+A auditoria read-only do projeto real e a prévia de dados estão em [production-migration-history-reconciliation.md](../operations/production-migration-history-reconciliation.md). O tracker remoto registra somente as versões `20261127173903` e `20261127174607`. Marcadores de várias etapas anteriores existem, mas isso não prova execução integral do SQL nem proveniência dos backfills.
+
+Divergências verificadas no banco:
+- 18 tabelas públicas ainda concedem SELECT a `anon`; RLS está habilitado, mas o estado diverge do hardening versionado.
+- O default ACL de funções de `supabase_admin` ainda contém EXECUTE para `anon` e `authenticated`.
+- `nexfit_cleanup_deleted_workout_activity()` continua sem search_path fixo.
+- A prévia da migration 017 encontrou 4 subworkouts e 33 exercícios elegíveis com identity_id diferente da identidade canônica proposta.
+- A migration de fork pessoal ainda não está aplicada.
+
+Não marcar migrations como aplicadas apenas com base nesses marcadores. Não executar `db push`, `migration repair` ou backfills em produção sem snapshot completo, backup restaurável, ensaio de restore e revisão migration-by-migration. Nenhuma escrita foi feita no banco durante esta auditoria.

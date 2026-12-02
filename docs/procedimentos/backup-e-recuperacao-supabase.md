@@ -4,9 +4,11 @@
 **Projeto:** NEXFIT Project (gzjikviceevnjjobhtrh).  
 **Regra de segurança:** não aplicar migrations, DDL ou mudanças de política no projeto de produção enquanto não existir backup externo recuperável e teste de restauração aprovado.
 
+**Plano da organização verificado:** Free. Portanto, não presumir disponibilidade de backups físicos/PITR do Supabase; o plano operacional é exportação lógica externa via CLI e restauração local isolada. Não criar projeto/branch pago para ensaio sem orçamento e aprovação explícitos.
+
 ## Por que o backup pelo Dashboard não é a única opção
 
-O Supabase documenta exportação lógica com Supabase CLI (db dump) para projetos que precisam manter cópias fora da plataforma. O procedimento requer Supabase CLI, Docker e uma connection string de banco obtida no painel Connect. Em runners GitHub hospedados, a documentação recomenda o Session Pooler quando necessário, pois os runners suportam IPv4 e a conexão direta pode depender de IPv6.
+O Supabase documenta exportação lógica com Supabase CLI (`db dump`) para projetos que precisam manter cópias fora da plataforma. O procedimento requer Supabase CLI, Docker e uma connection string obtida no painel Connect. Use a opção `--db-url` explicitamente: não use `--remote` neste procedimento. Prefira Session Pooler em redes sem IPv6. A CLI v3 passou a operar localmente por padrão e mudou confirmações de operações hospedadas; mantenha a CLI atualizada, confira `supabase --version` e leia `supabase db dump --help` antes de executar. O uso explícito de `--db-url` aponta o dump à conexão informada e não aplica migrations.
 
 ## Preparação local
 
@@ -27,13 +29,13 @@ O Supabase documenta exportação lógica com Supabase CLI (db dump) para projet
 
 Executar os três dumps separadamente:
 
-    supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
-    supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
-    supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+    supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
+    supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
+    supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
     sha256sum "$BACKUP_DIR/roles.sql" "$BACKUP_DIR/schema.sql" "$BACKUP_DIR/data.sql" > "$BACKUP_DIR/SHA256SUMS"
     unset SUPABASE_DB_URL
 
-Não considerar sucesso apenas porque os comandos terminaram: conferir que os três arquivos existem, têm tamanho maior que zero e que os hashes podem ser verificados.
+Não considerar sucesso apenas porque os comandos terminaram: conferir que os três arquivos existem, têm tamanho maior que zero e que os hashes podem ser verificados. Registrar também `supabase --version`; os comandos acima seguem a sintaxe da documentação oficial atual.
 
 ## Proteção e armazenamento
 
@@ -66,4 +68,5 @@ Não considerar sucesso apenas porque os comandos terminaram: conferir que os tr
 
 - Supabase — Database Backups: https://supabase.com/docs/guides/platform/backups
 - Supabase — Backup and Restore using the CLI: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- Supabase — CLI v3: https://supabase.com/changelog/supabase-cli-v3
 - Supabase — Automated backups using GitHub Actions: https://supabase.com/docs/guides/deployment/ci/backups

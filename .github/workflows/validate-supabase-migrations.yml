@@ -8,10 +8,15 @@ on:
       - '.github/workflows/validate-supabase-migrations.yml'
 jobs:
   postgres-smoke:
+    name: PostgreSQL ${{ matrix.postgres-version }} smoke
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: ['16', '17']
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres-version }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: nexfit_test
@@ -30,6 +35,24 @@ jobs:
       PGDATABASE: nexfit_test
     steps:
       - uses: actions/checkout@v4
+      - name: Verify unique 14-digit migration versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A seen=()
+          while IFS= read -r migration; do
+            filename="$(basename "$migration")"
+            version="${filename%%_*}"
+            if [[ ! "$version" =~ ^[0-9]{14}$ ]]; then
+              echo "Invalid Supabase migration filename: $filename" >&2
+              exit 1
+            fi
+            if [[ -n "${seen[$version]:-}" ]]; then
+              echo "Duplicate migration version $version: ${seen[$version]} and $filename" >&2
+              exit 1
+            fi
+            seen[$version]="$filename"
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
       - name: Prepare minimal Supabase compatibility layer
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/supabase-bootstrap.sql
       - name: Apply all migrations to an empty database
@@ -54,6 +77,8 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "${migration}"
             echo "::endgroup::"
           done
+      - name: Verify read-only migration history reconciliation inventory
+        run: psql -v ON_ERROR_STOP=1 -f supabase/operations/audit_migration_history_readonly.sql
       - name: Verify read-only legacy identity preflight query
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/preview_legacy_workout_identity_reconciliation.sql
       - name: Verify read-only personal program fork preflight query
@@ -64,6 +89,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-identity-contract.sql
       - name: Verify injected failures during partial version copy cleanup
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-copy-cleanup-failure-integration.sql
+      - name: Verify personal program fork idempotency, identity and history isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-contract.sql
       - name: Verify exercise catalog taxonomy security and seed
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/exercise-catalog-taxonomy.sql
       - name: Execute read-only legacy catalog category audits
@@ -107,3 +134,34 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/security-definer-acl-regression.sql
       - name: Verify private avatar Storage isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/storage-rls-isolation.sql
+      - name: Seed disposable PostgREST RPC fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-postgrest-fixture.sql
+      - name: Start disposable PostgREST
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name nexfit-postgrest -p 3000:3000 \
+            --add-host=host.docker.internal:host-gateway \
+            -e PGRST_DB_URI=postgres://postgres:postgres@host.docker.internal:5432/nexfit_test \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET=nexfit-postgrest-ci-secret-32-characters-minimum \
+            -e PGRST_JWT_AUD=authenticated \
+            postgrest/postgrest:v12.2.3
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs nexfit-postgrest
+          exit 1
+      - name: Verify personal fork RPC through PostgREST
+        env:
+          POSTGREST_URL: http://localhost:3000
+          PGRST_JWT_SECRET: nexfit-postgrest-ci-secret-32-characters-minimum
+        run: |
+          source_program_id="$(psql -v ON_ERROR_STOP=1 -Atc "select id from public.training_programs where title='Programa PostgREST' and athlete_id='30000000-0000-4000-8000-000000000001'")"
+          POSTGREST_SOURCE_PROGRAM_ID="$source_program_id" node tests/js/personal-program-fork-postgrest.test.js
+      - name: Verify concurrent public and assigned copy RPCs
+        run: bash tests/shell/personal-program-fork-concurrency.test.sh
