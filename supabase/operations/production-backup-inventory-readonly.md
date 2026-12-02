@@ -54,7 +54,7 @@ O dump SQL não contém os bytes dos arquivos. Exportar o objeto separadamente p
 
 ## Auth e configurações da plataforma
 
-- O Advisor ainda reporta Leaked Password Protection desabilitado.
+- O Advisor reporta Leaked Password Protection desabilitado. A documentação oficial limita esse recurso ao plano Pro ou superior; a organização está no Free. Tratar como limitação do plano, sem upgrade automático ou mudança de configuração.
 - A configuração efetiva de provedores, SMTP, URLs de redirect, MFA, rate limits, templates de e-mail, chaves/JWT e demais parâmetros de Auth não foi exportada por esta auditoria.
 - Não alterar Auth settings neste passo. Antes de ativar Leaked Password Protection, validar o fluxo de cadastro, redefinição de senha e suporte aos usuários.
 - Não foram encontrados Edge Functions pelo inventário do projeto; confirmar novamente no momento do backup.
