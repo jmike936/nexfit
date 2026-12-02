@@ -1,0 +1,44 @@
+-- Disposable PostgREST integration fixture. Run only in the CI PostgreSQL service.
+insert into auth.users(id,email) values
+  ('30000000-0000-4000-8000-000000000001','postgrest-athlete@example.test'),
+  ('30000000-0000-4000-8000-000000000002','postgrest-professional@example.test'),
+  ('30000000-0000-4000-8000-000000000003','postgrest-unrelated@example.test');
+
+insert into public.training_programs(athlete_id,created_by,title,description,status)
+values (
+  '30000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000002',
+  'Programa PostgREST',
+  '[MODALIDADE: Força] Fixture de integração',
+  'active'
+);
+
+insert into public.training_program_versions(program_id,version_number,created_by,change_note,status)
+select id,1,'30000000-0000-4000-8000-000000000002','Fixture PostgREST','active'
+from public.training_programs
+where athlete_id='30000000-0000-4000-8000-000000000001'
+  and title='Programa PostgREST';
+
+update public.training_programs p
+set current_version_id=v.id
+from public.training_program_versions v
+where v.program_id=p.id
+  and p.athlete_id='30000000-0000-4000-8000-000000000001'
+  and p.title='Programa PostgREST'
+  and v.version_number=1;
+
+insert into public.training_subworkouts(version_id,title,position)
+select current_version_id,'Treino de integração',1
+from public.training_programs
+where athlete_id='30000000-0000-4000-8000-000000000001'
+  and title='Programa PostgREST';
+
+insert into public.training_exercises(subworkout_id,name,position)
+select s.id,'Agachamento',1
+from public.training_subworkouts s
+join public.training_program_versions v on v.id=s.version_id
+join public.training_programs p on p.current_version_id=v.id
+where p.athlete_id='30000000-0000-4000-8000-000000000001'
+  and p.title='Programa PostgREST';
+
+notify pgrst, 'reload schema';
