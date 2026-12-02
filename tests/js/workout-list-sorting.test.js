@@ -28,6 +28,15 @@ test('workout list sorting orders execution dates ascending and titles on ties',
  assert.deepEqual(sorted.map(item=>item.workout.title),['Árvore','Bike','Zebra']);
 });
 
+test('workout list sorting uses source program history when a personal fork has no execution yet',()=>{
+ items=[{program:{id:'fork-1',source_program_id:'source-1'},workout:{id:'same-workout',title:'Treino A'}},{program:{id:'other'},workout:{id:'other',title:'Treino B'}}];
+ const sourceHistory={program:{id:'source-1'},workout:{id:'same-workout'},executionDate:'2026-11-30'};
+ items.push(sourceHistory);
+ const sorted=view.sortWorkoutsByLastExecution(items,new Map(),lastExecutionForWorkout);
+ assert.equal(sorted[0].workout.id,'other');
+ assert.equal(sorted[1].workout.id,'same-workout');
+});
+
 test('workout list sorting keeps the existing array reference and title fallback',()=>{
  items=[{program:{id:'p'},workout:{id:'a',title:''}},{program:{id:'p'},workout:{id:'b',title:'ABC'}}];
  const original=items;
