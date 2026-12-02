@@ -153,11 +153,6 @@ $test$;
 
 reset role;
 
-select count(*) into temporary table _nexfit_email_rpc_notification_count
-from public.app_notifications
-where user_id = '41000000-0000-4000-8000-000000000002'
-  and type = 'professional_access_request';
-
 do $assertions$
 declare
   v_notifications integer;
