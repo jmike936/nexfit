@@ -62,45 +62,45 @@ begin
 
   v_actor_hash := extensions.digest(convert_to(v_actor::text, 'UTF8'), 'sha256');
 
-  insert into public.nexfit_email_action_limits
+  insert into public.nexfit_email_action_limits as bucket
     (bucket_name, bucket_key, window_started_at, attempt_count)
   values ('actor_global', v_actor_hash, v_now, 1)
   on conflict (bucket_name, bucket_key) do update
     set attempt_count = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then 1
-          else public.nexfit_email_action_limits.attempt_count + 1
+          when bucket.window_started_at <= v_now - interval '1 hour' then 1
+          else bucket.attempt_count + 1
         end,
         window_started_at = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then v_now
-          else public.nexfit_email_action_limits.window_started_at
+          when bucket.window_started_at <= v_now - interval '1 hour' then v_now
+          else bucket.window_started_at
         end
   returning attempt_count into v_actor_count;
 
-  insert into public.nexfit_email_action_limits
+  insert into public.nexfit_email_action_limits as bucket
     (bucket_name, bucket_key, window_started_at, attempt_count)
   values ('target_global', p_target_hash, v_now, 1)
   on conflict (bucket_name, bucket_key) do update
     set attempt_count = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then 1
-          else public.nexfit_email_action_limits.attempt_count + 1
+          when bucket.window_started_at <= v_now - interval '1 hour' then 1
+          else bucket.attempt_count + 1
         end,
         window_started_at = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then v_now
-          else public.nexfit_email_action_limits.window_started_at
+          when bucket.window_started_at <= v_now - interval '1 hour' then v_now
+          else bucket.window_started_at
         end
   returning attempt_count into v_target_count;
 
-  insert into public.nexfit_email_action_limits
+  insert into public.nexfit_email_action_limits as bucket
     (bucket_name, bucket_key, window_started_at, attempt_count)
   values ('target_action:' || p_action, p_target_hash, v_now, 1)
   on conflict (bucket_name, bucket_key) do update
     set attempt_count = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then 1
-          else public.nexfit_email_action_limits.attempt_count + 1
+          when bucket.window_started_at <= v_now - interval '1 hour' then 1
+          else bucket.attempt_count + 1
         end,
         window_started_at = case
-          when public.nexfit_email_action_limits.window_started_at <= v_now - interval '1 hour' then v_now
-          else public.nexfit_email_action_limits.window_started_at
+          when bucket.window_started_at <= v_now - interval '1 hour' then v_now
+          else bucket.window_started_at
         end
   returning attempt_count into v_action_count;
 
