@@ -297,6 +297,30 @@ begin
     raise exception 'Anonymous users must not execute email-based RPCs';
   end if;
 
+  if not has_function_privilege('authenticated', 'public.nexfit_request_access_by_email(text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.nexfit_create_program_for_athlete(text,text,text)', 'EXECUTE')
+     or not has_function_privilege('authenticated', 'public.share_workout_by_email(uuid,text,text)', 'EXECUTE') then
+    raise exception 'Authenticated users must retain execute access to the email RPCs';
+  end if;
+
+  if exists (
+    select 1
+    from pg_proc helper
+    where helper.oid = 'public.nexfit_consume_email_action_limit(text)'::regprocedure
+      and exists (
+        select 1
+        from pg_proc rpc
+        where rpc.oid in (
+          'public.nexfit_request_access_by_email(text)'::regprocedure,
+          'public.nexfit_create_program_for_athlete(text,text,text)'::regprocedure,
+          'public.share_workout_by_email(uuid,text,text)'::regprocedure
+        )
+          and rpc.proowner <> helper.proowner
+      )
+  ) then
+    raise exception 'Email RPCs and their private limiter helper must share an owner for SECURITY DEFINER invocation';
+  end if;
+
   if not exists (
     select 1
     from pg_proc p
