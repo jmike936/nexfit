@@ -5,12 +5,14 @@ on:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
       - 'supabase/operations/**'
+      - 'ROADMAP.md'
       - '.github/workflows/validate-supabase-migrations.yml'
   push:
     paths:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
       - 'supabase/operations/**'
+      - 'ROADMAP.md'
       - '.github/workflows/validate-supabase-migrations.yml'
   workflow_dispatch:
 jobs:
