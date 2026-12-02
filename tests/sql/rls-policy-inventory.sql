@@ -9,18 +9,18 @@ DECLARE
 BEGIN
   v_expression := regexp_replace(
     v_expression,
-    '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+    '\(\s*select\s+auth\.uid\s*\(\s*\)\s*\)',
     '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
     'gi'
   );
   v_expression := regexp_replace(
     v_expression,
-    '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+    '\(\s*select\s+auth\.jwt\s*\(\s*\)\s*\)',
     '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
     'gi'
   );
-  v_expression := regexp_replace(v_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
-  v_expression := regexp_replace(v_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+  v_expression := regexp_replace(v_expression, 'auth\.uid\s*\(\s*\)', '(select auth.uid())', 'gi');
+  v_expression := regexp_replace(v_expression, 'auth\.jwt\s*\(\s*\)', '(select auth.jwt())', 'gi');
   v_expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
   v_expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
 
