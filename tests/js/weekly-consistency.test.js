@@ -1,0 +1,120 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const core=require('../../src/goals/weekly-consistency.js');
+
+function activity(id,sport,date){return {id,sport,date}}
+
+test('starts the consistency history after the goal creation week',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-18',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-12-02',
+  activities:[
+   activity('partial-1','Musculação','2026-11-16'),
+   activity('partial-2','Musculação','2026-11-17'),
+   activity('eligible-1','Musculação','2026-11-23'),
+   activity('eligible-2','Musculação','2026-11-28')
+  ]
+ });
+ assert.equal(result.eligible,true);
+ assert.equal(result.eligibleWeeks,1);
+ assert.equal(result.completedWeeks,1);
+ assert.equal(result.streakWeeks,1);
+ assert.equal(result.bestStreakWeeks,1);
+ assert.equal(result.weeks[0].start,'2026-11-23');
+});
+
+test('counts the current week separately and does not close it early',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-10',modality:'Musculação',targetValue:3},
+  asOfDate:'2026-12-02',
+  activities:[
+   activity('w1-a','Musculação','2026-11-16'),
+   activity('w1-b','Musculação','2026-11-18'),
+   activity('w2-a','Musculação','2026-11-23'),
+   activity('w2-b','Musculação','2026-11-27'),
+   activity('now-a','Musculação','2026-11-30'),
+   activity('now-b','Musculação','2026-12-02')
+  ]
+ });
+ assert.equal(result.streakWeeks,0);
+ assert.equal(result.completedWeeks,0);
+ assert.equal(result.currentWeekCount,2);
+ assert.equal(result.currentWeekPercent,67);
+ assert.equal(result.eligibleWeeks,2);
+});
+
+test('calculates consecutive completed weeks and breaks a streak after a missed week',()=>{
+ const goal={createdAt:'2026-11-02',modality:'Corrida',targetValue:2};
+ const achieved=core.buildWeeklyConsistency({
+  goal,asOfDate:'2026-12-02',
+  activities:[
+   activity('a','Corrida','2026-11-09'),activity('b','Corrida','2026-11-12'),
+   activity('c','Corrida','2026-11-16'),activity('d','Corrida','2026-11-21'),
+   activity('e','Corrida','2026-11-23'),activity('f','Corrida','2026-11-28')
+  ]
+ });
+ assert.equal(achieved.streakWeeks,2);
+ assert.equal(achieved.bestStreakWeeks,2);
+ assert.equal(achieved.completedWeeks,3);
+ const broken=core.buildWeeklyConsistency({
+  goal,asOfDate:'2026-12-02',
+  activities:[
+   activity('a','Corrida','2026-11-09'),activity('b','Corrida','2026-11-12'),
+   activity('c','Corrida','2026-11-16'),activity('d','Corrida','2026-11-21'),
+   activity('e','Corrida','2026-11-23')
+  ]
+ });
+ assert.equal(broken.streakWeeks,0);
+ assert.equal(broken.bestStreakWeeks,2);
+ assert.equal(broken.completedWeeks,2);
+});
+
+test('deduplicates persisted activity IDs and keeps modalities independent',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-02',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-11-25',
+  activities:[
+   activity('same','Musculação','2026-11-16'),
+   activity('same','Musculação','2026-11-16'),
+   activity('run','Corrida','2026-11-17'),
+   activity('second','Musculação','2026-11-18'),
+   activity('today','Musculação','2026-11-24')
+  ]
+ });
+ assert.equal(result.completedWeeks,1);
+ assert.equal(result.streakWeeks,1);
+ assert.equal(result.currentWeekCount,1);
+});
+
+test('handles calendar week boundaries and year transitions without UTC offset drift',()=>{
+ assert.equal(core.formatDate(core.mondayOf(core.parseDateOnly('2026-03-08'))),'2026-03-02');
+ assert.equal(core.formatDate(core.mondayOf(core.parseDateOnly('2026-03-09'))),'2026-03-09');
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2025-12-22',modality:'Musculação',targetValue:1},
+  asOfDate:'2026-01-07',
+  activities:[activity('year-end','Musculação','2025-12-29')]
+ });
+ assert.equal(result.weeks[0].start,'2025-12-29');
+ assert.equal(result.streakWeeks,1);
+});
+
+test('ignores malformed dates and does not count future activities',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-02',modality:'Musculação',targetValue:1},
+  asOfDate:'2026-11-25',
+  activities:[
+   activity('invalid','Musculação','2026-02-30'),
+   activity('future','Musculação','2026-11-26'),
+   activity('valid','Musculação','2026-11-24')
+  ]
+ });
+ assert.equal(result.currentWeekCount,1);
+ assert.equal(result.completedWeeks,0);
+});
+
+test('rejects goals without a valid weekly target, modality, or creation date',()=>{
+ const invalid=core.buildWeeklyConsistency({goal:{targetValue:2,modality:'Musculação'},asOfDate:'2026-12-02'});
+ assert.equal(invalid.eligible,false);
+ assert.equal(invalid.streakWeeks,0);
+});
