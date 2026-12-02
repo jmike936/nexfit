@@ -131,7 +131,7 @@ begin
   end if;
 
   if not public.nexfit_consume_email_action_limit('request_access') then
-    raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
+    raise exception 'Limite de ações atingido. Aguarde antes de tentar novamente.';
   end if;
 
   select u.id into v_athlete
@@ -198,7 +198,7 @@ begin
   end if;
 
   if not public.nexfit_consume_email_action_limit('create_program') then
-    raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
+    raise exception 'Limite de ações atingido. Aguarde antes de tentar novamente.';
   end if;
 
   select u.id into v_athlete
@@ -285,7 +285,7 @@ begin
   end if;
 
   if not public.nexfit_consume_email_action_limit('share_workout') then
-    raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
+    raise exception 'Limite de ações atingido. Aguarde antes de tentar novamente.';
   end if;
 
   select u.id into v_target
