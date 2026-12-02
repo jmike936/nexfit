@@ -111,3 +111,12 @@ from public.training_program_versions v
 where v.program_id=p.id
   and p.title in ('Modelo público A','Modelo público B')
   and v.version_number=1;
+
+-- Match the production table-level grants so PostgREST tests exercise RLS
+-- rather than failing early at the SQL privilege layer.
+grant select, insert, update, delete on public.training_programs to authenticated;
+grant select, insert, update, delete on public.training_program_versions to authenticated;
+grant select, insert, update, delete on public.training_subworkouts to authenticated;
+grant select, insert, update, delete on public.training_exercises to authenticated;
+
+notify pgrst, 'reload schema';
