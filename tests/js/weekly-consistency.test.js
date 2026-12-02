@@ -129,5 +129,7 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.ok(index.includes('src="'+asset+'"'));
  assert.ok(serviceWorker.includes(asset));
  assert.match(index,/profile-goal-consistency/);
+ assert.match(index,/profile-goal-week-history/);
+ assert.match(index,/consistency\.weeks\.slice\(-4\)/);
  assert.match(index,/buildWeeklyConsistency/);
 });
