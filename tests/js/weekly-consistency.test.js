@@ -28,6 +28,22 @@ test('starts the consistency history after the goal creation week',()=>{
  assert.equal(result.weeks[0].start,'2026-11-23');
 });
 
+test('starts eligibility on the Monday after a Sunday goal creation',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-22',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-12-02',
+  activities:[
+   activity('creation-sunday','Musculação','2026-11-22'),
+   activity('first-monday','Musculação','2026-11-23'),
+   activity('first-saturday','Musculação','2026-11-28')
+  ]
+ });
+ assert.equal(result.eligibleWeeks,1);
+ assert.equal(result.completedWeeks,1);
+ assert.equal(result.streakWeeks,1);
+ assert.equal(result.weeks[0].start,'2026-11-23');
+});
+
 test('counts the current week separately and does not close it early',()=>{
  const result=core.buildWeeklyConsistency({
   goal:{createdAt:'2026-11-10',modality:'Musculação',targetValue:3},
