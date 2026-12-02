@@ -22,7 +22,7 @@ Atualizado em 02/12/2026.
 Backlog de produto para evoluir gradualmente, sem ordem ou compromisso de execução. As ideias devem respeitar os princípios de registro em poucos toques, social opcional e leve, e celebração do progresso individual — não apenas do desempenho absoluto.
 
 - [ ] **Feed de treinos entre amigos + reações:** após a conclusão e sincronização de um treino, permitir que ele apareça no feed de pessoas que o atleta segue, com reações de um toque e comentários curtos. Participação social opcional, com controles de visibilidade e sem pressionar quem prefere treinar em privado.
-- [ ] **Resumo de treino compartilhável:** gerar um card visual ao fim da sessão com duração, volume total, exercícios e recordes, pronto para compartilhar em redes sociais e WhatsApp. Não expor dados privados sem ação explícita do atleta.
+- [ ] **Resumo de treino compartilhável:** em desenvolvimento na issue #552 / branch `feat/shareable-workout-summary`. Primeira entrega gera PNG localmente ao concluir musculação, com duração, volume de carga, exercícios e recordes; compartilhamento/download exige ação explícita. Sem dados pessoais, feed ou alterações de banco. Aguardar CI e validação real em dispositivos antes de publicar.
 - [x] **Recordes pessoais automáticos:** detectar e celebrar recordes de carga, repetições, 1RM estimado e duração, com histórico e destaque na conclusão/evolução. Implementação existente registrada na Prioridade 7; avaliar futuramente expansão para recordes de volume por exercício, sem duplicar a funcionalidade já entregue.
 - [ ] **Metas e sequências semanais:** permitir metas como quantidade de treinos por semana e acompanhar semanas cumpridas com anel ou barra de progresso. Priorizar sequência semanal, sem penalizar dias de descanso. Complementa as metas/conquistas leves já listadas na Prioridade 10.
 - [ ] **Gráfico de evolução por exercício:** apresentar linha do tempo de carga, volume e/ou 1RM estimado com leitura simples para responder “estou evoluindo?”. Evoluir a experiência já existente de gráficos por sessão e comparação de períodos, conforme Prioridade 7.
@@ -42,6 +42,14 @@ Princípios para orientar a implementação gradual:
 - **Social opcional e leve:** feed, grupos e rankings somente para quem escolher participar, com controles claros de privacidade.
 - **Celebrar o progresso:** valorizar consistência e evolução individual, não apenas cargas absolutas ou comparação entre pessoas.
 - **Integrações por último:** wearables e plataformas externas ficam no horizonte distante e não bloqueiam a evolução das funcionalidades internas.
+
+## Sequenciamento das próximas entregas de produto
+
+1. **Resumo de treino compartilhável (#552):** primeira entrega em andamento. Baixo acoplamento, usa somente dados já disponíveis na conclusão, funciona offline e não exige migration.
+2. **Metas e consistência semanal:** segunda frente. Já existe cadastro/gestão genérica de metas no perfil; antes de implementar, mapear o comportamento atual e completar acompanhamento semanal/sequências sem duplicar metas nem penalizar descanso.
+3. **Acompanhamento corporal (peso e medidas):** após desbloquear a estratégia de backup/restauração e a reconciliação do Supabase. Exige modelo aditivo, RLS por atleta, consentimento, exportação e exclusão; fotos ficam bloqueadas até a política de armazenamento privado estar pronta.
+4. **Recursos sociais (feed, desafios, grupos e ranking):** somente depois de privacidade granular, controles de audiência, bloqueio/denúncia e regras mínimas de moderação.
+5. **Integrações externas e plano premium:** horizonte posterior; não iniciar cobrança, sincronização de saúde ou novos custos sem escopo e aprovação explícitos.
 
 ## Acompanhamento físico e composição corporal — backlog gradual
 
