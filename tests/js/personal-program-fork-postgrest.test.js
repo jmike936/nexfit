@@ -88,6 +88,16 @@ async function expectNoRows(response, label) {
   const versionUpdate = await request('training_program_versions?id=eq.' + source.current_version_id, athleteId, 'PATCH', { change_note: 'MUTATED BY ATHLETE' });
   await expectNoRows(versionUpdate, 'assigned version update');
 
+  const versionInsert = await request('training_program_versions', athleteId, 'POST', {
+    program_id: sourceProgramId,
+    version_number: 99,
+    created_by: athleteId,
+    change_note: 'Unauthorized version',
+    status: 'pending'
+  });
+  assert.ok(versionInsert.status >= 400, 'athlete must not insert a version into the assigned source');
+
+
   const workoutUpdate = await request('training_subworkouts?id=eq.' + workout.id, athleteId, 'PATCH', { title: 'MUTATED BY ATHLETE' });
   await expectNoRows(workoutUpdate, 'assigned workout update');
 
@@ -126,6 +136,25 @@ async function expectNoRows(response, label) {
   const forkAfterConfirmResponse = await request('training_programs?id=eq.' + firstId + '&select=status', athleteId);
   const [forkAfterConfirm] = await forkAfterConfirmResponse.json();
   assert.equal(forkAfterConfirm.status, 'active', 'confirming source version must not alter the personal fork');
+
+  // RLS must also prevent moving personally owned rows into the assigned source.
+  const forkVersionResponse = await request('training_programs?id=eq.' + firstId + '&select=current_version_id', athleteId);
+  const [forkProgram] = await forkVersionResponse.json();
+  const forkWorkoutsResponse = await request('training_subworkouts?version_id=eq.' + forkProgram.current_version_id + '&select=id', athleteId);
+  const [forkWorkout] = await forkWorkoutsResponse.json();
+  const forkExercisesResponse = await request('training_exercises?subworkout_id=eq.' + forkWorkout.id + '&select=id', athleteId);
+  const [forkExercise] = await forkExercisesResponse.json();
+  assert.ok(forkWorkout && forkExercise, 'personal fork should contain editable workout and exercise rows');
+
+  const moveWorkoutIntoSource = await request('training_subworkouts?id=eq.' + forkWorkout.id, athleteId, 'PATCH', {
+    version_id: source.current_version_id
+  });
+  await expectNoRows(moveWorkoutIntoSource, 'moving personal workout into assigned source');
+
+  const moveExerciseIntoSource = await request('training_exercises?id=eq.' + forkExercise.id, athleteId, 'PATCH', {
+    subworkout_id: workout.id
+  });
+  await expectNoRows(moveExerciseIntoSource, 'moving personal exercise into assigned source');
 
   // A personal copy remains editable by its athlete.
   const personalManage = await rpc('nexfit_can_manage_program', athleteId, { p_program: firstId });
