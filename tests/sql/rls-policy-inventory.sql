@@ -7,6 +7,15 @@ DECLARE
   uid_wrappers integer;
   jwt_wrappers integer;
 BEGIN
+  IF regexp_replace(
+       v_expression,
+       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+       '',
+       'gi'
+     ) !~* 'auth\.(uid|jwt)\s*\(' THEN
+    RAISE EXCEPTION 'Mixed expression detector missed an unwrapped auth call';
+  END IF;
+
   v_expression := regexp_replace(
     v_expression,
     '\(\s*select\s+auth\.uid\s*\(\s*\)\s*\)',
