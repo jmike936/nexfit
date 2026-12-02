@@ -69,7 +69,7 @@
   ctx.fillStyle='#f4f7fa';ctx.font='800 58px Inter,Arial,sans-serif';
   const title=String(data.workoutTitle||'Treino').slice(0,42);ctx.fillText(title,76,260,920);
   const stats=[['DURAÇÃO',formatDuration(data.durationSeconds)],['SÉRIES',String(data.completedSets)],['VOLUME DE CARGA',data.volumeKg.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg'],['EXERCÍCIOS',String(data.completedExercises)]];
-  const cardW=448,cardH=176,gap=24,startY=330;
+  const cardW=448,cardH=176,startY=330;
   stats.forEach((item,index)=>{
    const x=76+(index%2)*(cardW+24),y=startY+Math.floor(index/2)*(cardH+24);
    roundedRect(ctx,x,y,cardW,cardH,22);ctx.fillStyle='#202d26';ctx.fill();
