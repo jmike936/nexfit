@@ -16,7 +16,7 @@ test('builds the completion summary preserving workout totals and duration',()=>
   progress:[{status:'done'},{status:'done'},{status:'partial'}],personalRecords,synced:true
  });
  assert.deepEqual(summary,{
-  workoutTitle:'Treino A',durationSeconds:2730,completedSets:3,totalSets:8,
+  workoutTitle:'Treino A',finishedAt:'2026-12-01T10:45:30.000Z',durationSeconds:2730,completedSets:3,totalSets:8,
   completedExercises:2,totalExercises:3,skippedExercises:1,allExercisesDone:false,
   personalRecords,synced:true
  });
@@ -29,7 +29,7 @@ test('preserves fallback title, zero duration, empty progress and offline state'
   totalSets:0,sessionSetLogs:[],progress:[],personalRecords:[],synced:false
  });
  assert.deepEqual(summary,{
-  workoutTitle:'Treino',durationSeconds:0,completedSets:0,totalSets:0,
+  workoutTitle:'Treino',finishedAt:'2026-12-01T10:00:00.000Z',durationSeconds:0,completedSets:0,totalSets:0,
   completedExercises:0,totalExercises:0,skippedExercises:0,allExercisesDone:false,
   personalRecords:[],synced:false
  });
