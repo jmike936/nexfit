@@ -195,3 +195,50 @@ test('two Chromium tabs preserve distinct offline cancellations in the real queu
  expect(normalized).toHaveLength(2);
  await context.close();
 });
+
+test('browser retries safely after partial server commits and an ambiguous activity response',async({page})=>{
+ const result=await page.evaluate(async()=>{
+  const run=async stage=>{
+   localStorage.removeItem('nexfit-test-server-state');
+   localStorage.removeItem('nexfit-test-backend-offline');
+   localStorage.setItem('nexfit-pending-workout-snapshot',JSON.stringify(window.makeCompletedSnapshot()));
+   localStorage.setItem('nexfit-test-fail-stage',stage);
+   const userId='browser-test-athlete';
+   const saved=window.NexfitWorkoutSyncCore.parseOwnedSessionSnapshot(localStorage.getItem('nexfit-pending-workout-snapshot'),userId);
+   const sync=()=>window.NexfitWorkoutSyncCore.syncWorkoutSnapshot({
+    saved,userId,db:window.createOfflineSyncTestAdapter(),isCurrent:()=>true,now:()=> '2026-12-01T10:45:00.000Z'
+   });
+   const first=await sync();
+   const afterFirst=JSON.parse(localStorage.getItem('nexfit-test-server-state'));
+   const retry=await sync();
+   const repeated=await sync();
+   const finalState=JSON.parse(localStorage.getItem('nexfit-test-server-state'));
+   return {
+    first,retry,repeated,
+    afterFirst:{sessionCount:Object.keys(afterFirst.sessions).length,logCount:Object.keys(afterFirst.logs).length,activityCount:Object.keys(afterFirst.activities).length,sessionStatus:afterFirst.sessions['browser-test-session']?.status},
+    final:{sessionCount:Object.keys(finalState.sessions).length,logCount:Object.keys(finalState.logs).length,activityCount:Object.keys(finalState.activities).length,sessionStatus:finalState.sessions['browser-test-session']?.status}
+   };
+  };
+  return {
+   setLogs:await run('set_logs_after_commit'),
+   complete:await run('session_complete_after_commit'),
+   activity:await run('activity_after_commit')
+  };
+ });
+ expect(result.setLogs.first).toMatchObject({ok:false,reason:'set_log_upsert'});
+ expect(result.setLogs.afterFirst).toMatchObject({sessionCount:1,logCount:1,activityCount:0});
+ expect(result.setLogs.retry).toMatchObject({ok:true,completed:true});
+ expect(result.setLogs.repeated).toMatchObject({ok:true,completed:true});
+ expect(result.setLogs.final).toMatchObject({sessionCount:1,logCount:1,activityCount:1,sessionStatus:'completed'});
+
+ expect(result.complete.first).toMatchObject({ok:false,reason:'session_complete'});
+ expect(result.complete.afterFirst).toMatchObject({sessionCount:1,logCount:1,activityCount:0,sessionStatus:'completed'});
+ expect(result.complete.retry).toMatchObject({ok:true,completed:true});
+ expect(result.complete.repeated).toMatchObject({ok:true,completed:true});
+ expect(result.complete.final).toMatchObject({sessionCount:1,logCount:1,activityCount:1,sessionStatus:'completed'});
+
+ expect(result.activity.first).toMatchObject({ok:true,completed:true});
+ expect(result.activity.retry).toMatchObject({ok:true,completed:true});
+ expect(result.activity.repeated).toMatchObject({ok:true,completed:true});
+ expect(result.activity.final).toMatchObject({sessionCount:1,logCount:1,activityCount:1,sessionStatus:'completed'});
+});
