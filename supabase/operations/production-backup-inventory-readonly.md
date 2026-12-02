@@ -8,6 +8,7 @@
 ## Estado do projeto
 
 - Projeto reportado como `ACTIVE_HEALTHY`.
+- Organização no plano `Free`; não presumir backup físico/PITR disponível. O caminho documentado é dump lógico externo via CLI e restore local isolado. Não criar branch/projeto pago sem orçamento e aprovação explícitos.
 - O tracker `supabase_migrations.schema_migrations` reporta somente:
   - `20261127173903_exercise_catalog_purposes`
   - `20261127174607_exercise_catalog_demonstration_video`
