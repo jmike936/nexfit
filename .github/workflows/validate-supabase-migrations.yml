@@ -109,3 +109,33 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/security-definer-acl-regression.sql
       - name: Verify private avatar Storage isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/storage-rls-isolation.sql
+      - name: Seed disposable PostgREST RPC fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-postgrest-fixture.sql
+      - name: Start disposable PostgREST
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name nexfit-postgrest -p 3000:3000 \\
+            --add-host=host.docker.internal:host-gateway \\
+            -e PGRST_DB_URI=postgres://postgres:postgres@host.docker.internal:5432/nexfit_test \\
+            -e PGRST_DB_SCHEMAS=public \\
+            -e PGRST_DB_ANON_ROLE=anon \\
+            -e PGRST_JWT_SECRET=nexfit-postgrest-ci-secret-32-characters-minimum \\
+            -e PGRST_DB_USE_LEGACY_GUCS=true \\
+            postgrest/postgrest:v12.2.3
+          for attempt in {1..30}; do
+            if curl --fail --silent http://localhost:3000/ >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs nexfit-postgrest
+          exit 1
+      - name: Verify personal fork RPC through PostgREST
+        env:
+          POSTGREST_URL: http://localhost:3000
+          POSTGREST_SOURCE_PROGRAM_ID: ${{ env.POSTGREST_SOURCE_PROGRAM_ID }}
+          PGRST_JWT_SECRET: nexfit-postgrest-ci-secret-32-characters-minimum
+        run: |
+          source_program_id="$(psql -v ON_ERROR_STOP=1 -Atc "select id from public.training_programs where title='Programa PostgREST' and athlete_id='30000000-0000-4000-8000-000000000001'")"
+          POSTGREST_SOURCE_PROGRAM_ID="$source_program_id" node tests/js/personal-program-fork-postgrest.test.js
