@@ -12,6 +12,7 @@ declare
   assigned_exercise uuid;
   fork_program uuid;
   fork_version uuid;
+  fork_archived_version uuid;
   fork_workout uuid;
   fork_exercise uuid;
   public_program uuid;
@@ -147,6 +148,23 @@ begin
     end if;
     if sqlerrm <> 'Somente uma versão pendente pode ser confirmada.' then
       raise exception 'Unexpected repeat-confirmation error: %', sqlerrm;
+    end if;
+  end;
+
+  -- The previous version was archived by confirmation and must not be reactivated.
+  select id into fork_archived_version
+  from public.training_program_versions
+  where program_id=fork_program and version_number=1;
+
+  begin
+    perform public.nexfit_confirm_program_version(fork_archived_version);
+    raise exception 'An archived version was confirmed';
+  exception when others then
+    if sqlerrm = 'An archived version was confirmed' then
+      raise;
+    end if;
+    if sqlerrm <> 'Somente uma versão pendente pode ser confirmada.' then
+      raise exception 'Unexpected archived-version error: %', sqlerrm;
     end if;
   end;
 
