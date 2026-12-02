@@ -35,7 +35,7 @@
  function buildWeeklyConsistency({goal,activities=[],asOfDate=localToday()}={}){
   const target=Number(goal?.targetValue??goal?.targetPerWeek);
   const modality=normalized(goal?.modality);
-  const createdSerial=parseDateOnly(String(goal?.createdAt||'').slice(0,10));
+  const createdSerial=parseDateOnly(String(goal?.createdAt||asOfDate).slice(0,10));
   const todaySerial=parseDateOnly(asOfDate);
   if(!(target>0)||!Number.isFinite(target)||!modality||createdSerial===null||todaySerial===null){
    return {eligible:false,reason:'invalid-goal',target:Number.isFinite(target)&&target>0?target:0,currentWeekCount:0,currentWeekPercent:0,streakWeeks:0,bestStreakWeeks:0,completedWeeks:0,eligibleWeeks:0,weeks:[]};
