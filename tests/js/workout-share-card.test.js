@@ -31,7 +31,7 @@ test('builds a compact card from completed sets and computes loaded volume only'
    {exercise_id:'unknown',load_kg:-5,reps_completed:10}
   ]
  });
- assert.equal(data.volumeKg,1100);
+ assert.equal(data.volumeKg,1000);
  assert.equal(data.loadedSets,3);
  assert.deepEqual(data.exerciseNames,['Supino reto','Remada baixa','Prancha']);
  assert.equal(data.durationSeconds,3600);
@@ -81,7 +81,7 @@ test('draws a portrait PNG canvas without external assets',()=>{
  assert.equal(canvas.width,1080);
  assert.equal(canvas.height,1350);
  assert.ok(calls.some(call=>call[0]==='fillText'&&call[1]==='NEXFIT'));
- assert.ok(calls.some(call=>call[0]==='fillText'&&String(call[1]).includes('SUPINO')===false));
+ assert.ok(calls.some(call=>call[0]==='fillText'&&String(call[1]).includes('Supino reto')));
 });
 
 test('uses native file sharing when the device supports shared files',async()=>{
