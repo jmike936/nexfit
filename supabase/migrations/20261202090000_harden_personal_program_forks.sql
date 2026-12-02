@@ -11,7 +11,7 @@ create or replace function public.nexfit_copy_public_program(p_program uuid)
 returns uuid
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path to ''
 as $function$
 declare
   v_user uuid := auth.uid();
@@ -134,7 +134,7 @@ create or replace function public.nexfit_fork_assigned_program(p_program uuid)
 returns uuid
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path to ''
 as $function$
 declare
   v_user uuid := auth.uid();
@@ -261,7 +261,7 @@ create or replace function public.nexfit_confirm_program_version(p_version uuid)
 returns void
 language plpgsql
 security definer
-set search_path to 'public'
+set search_path to ''
 as $function$
 declare
   v_program uuid;
