@@ -888,9 +888,9 @@
  async function newVersion(){
   return withProgramActionLock('newVersion',async()=>{
    const db=dbRef(),program=current,previous=version,userId=userRef()?.id;
-   if(!db||!program||!previous||!userId)return false;
+   if(!db||!program||!previous||!userId||!canEditProgramLocally(program,userId))return false;
    const isSameAccount=()=>userRef()?.id===userId;
-   const isCurrentEditor=()=>isSameAccount()&&current?.id===program.id&&version?.id===previous.id&&editorSubworkoutId===null;
+   const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&isSameAccount()&&current?.id===program.id&&version?.id===previous.id&&editorSubworkoutId===null;
    if(previous.status==='pending'){await showWorkoutDialog({title:'Versão já aguardando confirmação',message:'Continue editando a versão pendente ou aguarde o atleta confirmar antes de criar outra.',confirmLabel:'Entendi'});return false}
    if(previous.status!=='active'){await showWorkoutDialog({title:'Programa não está vigente',message:'Só é possível criar uma nova versão a partir de um programa vigente.',confirmLabel:'Entendi'});return false}
    const pendingCheck=await db.from('training_program_versions').select('id,version_number').eq('program_id',program.id).eq('status','pending').order('version_number',{ascending:false}).limit(1);
@@ -960,14 +960,14 @@
  async function addSubworkout(){
   return withProgramActionLock('newSub',async()=>{
    const db=dbRef(),program=current,userId=userRef()?.id;
-   if(!db||!program||!userId)return false;
+   if(!db||!program||!userId||!canEditProgramLocally(program,userId))return false;
    if(version?.status==='active'){
     const ready=await ensurePendingProgramVersion(program.id,userId,db);
     if(!ready)return false;
    }
    const programVersion=version;
    if(!programVersion||programVersion.status!=='pending'){await showWorkoutDialog({title:'Prepare uma nova versão',message:'É necessário preparar uma nova versão antes de adicionar treinos.',confirmLabel:'Entendi'});return false}
-   const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
+   const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
    const titleValue=await showWorkoutDialog({title:'Adicionar treino',message:'Informe o nome do novo treino nesta versão do programa.',confirmLabel:'Adicionar treino',cancelLabel:'Cancelar',input:{type:'text',label:'Nome do treino',placeholder:'Ex.: A — Peito e tríceps',maxLength:100}});if(titleValue===null)return;const title=normalizeHumanText(titleValue);if(!title)return;
    if(!isCurrentEditor())return false;
    const {data,error}=await db.from('training_subworkouts').insert({version_id:programVersion.id,title,position:subworkouts.length+1}).select().single();
@@ -978,9 +978,9 @@
  }
  async function openWorkoutEditor(subId,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=current,programVersion=version;
-  if(!db||!userId||userRef()?.id!==userId||!program||!programVersion)return false;
+  if(!db||!userId||userRef()?.id!==userId||!program||!programVersion||!canEditProgramLocally(program,userId))return false;
   editorSubworkoutId=subId;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===subId;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===subId;
   const subQuery=await db.from('training_subworkouts').select('*').eq('id',subId).maybeSingle();
   if(!isCurrentEditor())return false;
   if(subQuery.error||!subQuery.data){if(isCurrentEditor())editorSubworkoutId=null;await showWorkoutDialog({title:'Não foi possível abrir o treino',message:subQuery.error?.message||'Treino não encontrado.',confirmLabel:'Entendi',danger:true});return false}
@@ -1112,8 +1112,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function addExercise(subId){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   let catalog;try{catalog=await loadExerciseCatalog(db)}catch(err){if(isCurrentEditor())await showWorkoutDialog({title:'Não foi possível carregar o catálogo',message:err.message,confirmLabel:'Entendi',danger:true});return false}
   if(!isCurrentEditor())return false;
@@ -1237,7 +1237,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function editSubworkout(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,program=current,programVersion=version,userId=expectedUserId,focusedSubworkoutId=editorSubworkoutId,item=subworkouts.find(x=>String(x.id)===String(id));
-  const isCurrentEditor=()=>!!db&&!!userId&&!!program&&!!programVersion&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId&&!!item;
+  const isCurrentEditor=()=>!!db&&!!userId&&!!program&&!!programVersion&&canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId&&!!item;
   if(!isCurrentEditor())return false;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   showProgramEditor('Editar treino',editorField('editorSubTitle','Nome do treino',item.title)+editorArea('editorSubDescription','Descrição',item.description||''),async()=>{
@@ -1251,8 +1251,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function deleteSubworkout(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,item=subworkouts.find(x=>String(x.id)===String(id));
-  if(!db||!program||!programVersion||!userId||!item)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
+  if(!db||!program||!programVersion||!userId||!item||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
   if(await showWorkoutDialog({title:'Excluir treino?',message:'O treino “'+item.title+'” será removido desta versão. O histórico de versões anteriores continuará preservado.',confirmLabel:'Excluir treino',cancelLabel:'Manter treino',danger:true})!==true)return;
   if(!isCurrentEditor())return false;
   const used=await db.from('training_sessions').select('id',{count:'exact',head:true}).eq('subworkout_id',item.id);
@@ -1269,8 +1269,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function editExercise(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   const q=await db.from('training_exercises').select('*').eq('id',id).maybeSingle();
   if(!isCurrentEditor())return false;
@@ -1366,8 +1366,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function deleteExercise(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   const q=await db.from('training_exercises').select('*').eq('id',id).maybeSingle();
   if(!isCurrentEditor())return false;
