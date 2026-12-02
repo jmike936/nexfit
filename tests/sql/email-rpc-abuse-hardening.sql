@@ -154,7 +154,7 @@ begin
         raise exception 'Expected caller/action-specific rate limit was not enforced';
       end if;
     exception when others then
-      if i = 11 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+      if i = 11 and sqlerrm = 'Limite de ações atingido. Aguarde antes de tentar novamente.' then
         v_limited := true;
       else
         raise;
@@ -195,7 +195,7 @@ begin
     );
     raise exception 'Expected caller-wide rate limit was not enforced';
   exception when others then
-    if sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+    if sqlerrm = 'Limite de ações atingido. Aguarde antes de tentar novamente.' then
       v_limited := true;
     else
       raise;
