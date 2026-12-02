@@ -58,12 +58,12 @@ async function showTimeEditor(id){
  const startInput=m.querySelector('#whStartedAt'),endInput=m.querySelector('#whFinishedAt'),preview=m.querySelector('#whTimePreview'),save=m.querySelector('#whSave');
  const updatePreview=()=>{const start=new Date(startInput.value),end=new Date(endInput.value),seconds=Math.round((end-start)/1000);preview.textContent=Number.isFinite(seconds)&&seconds>0?'Nova duração: '+Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'min':'Informe um intervalo válido, com término após o início.'};
  startInput.addEventListener('input',updatePreview);endInput.addEventListener('input',updatePreview);updatePreview();
- const oldSave=save,button=oldSave.cloneNode(true);oldSave.replaceWith(button);
+ const oldSave=save,button=oldSave.cloneNode(true);oldSave.replaceWith(button);let saving=false;
  button.addEventListener('click',async()=>{
-  if(!isCurrent()||button.disabled)return;
+  if(!isCurrent()||saving)return;
+  saving=true;
   const start=new Date(startInput.value),end=new Date(endInput.value),seconds=Math.round((end-start)/1000);
   if(!Number.isFinite(seconds)||seconds<60||seconds>86400){await notify('Informe horários válidos. A duração deve ser de pelo menos 1 minuto e no máximo 24 horas.','Horários inválidos',false);return}
-  button.disabled=true;
   const original={started_at:session.started_at,finished_at:session.finished_at};
   const startedAt=start.toISOString(),finishedAt=end.toISOString(),date=localDateKey(finishedAt),duration=Math.max(1,Math.round(seconds/60));
   try{
@@ -78,11 +78,10 @@ async function showTimeEditor(id){
     await notify((activityResult.error?.message||'A atividade não foi localizada.')+(rollback.error?' A restauração dos horários originais também falhou; confira o histórico antes de editar novamente.':' Os horários originais da sessão foram restaurados.'));
     return;
    }
-   session.started_at=startedAt;session.finished_at=finishedAt;
    const index=(typeof activities!=='undefined'?activities:[]).findIndex(item=>String(item.id)===String(activity.id));
    if(index>=0)activities[index]={...activities[index],date,duration};
    if(isCurrent())await show(id,false);
-  }finally{if(isCurrent())button.disabled=false}
+  }finally{saving=false}
  });
 }
 async function show(id,editing=false){
