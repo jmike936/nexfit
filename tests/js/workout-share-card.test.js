@@ -36,6 +36,7 @@ test('builds a compact card from completed sets and computes loaded volume only'
  assert.equal(share.formatDuration(65),'1min 05s');
  assert.equal(data.loadedSets,3);
  assert.deepEqual(data.exerciseNames,['Supino reto','Remada baixa','Prancha']);
+ assert.equal(data.completedExercises,3);
  assert.equal(data.durationSeconds,3600);
  assert.equal(data.synced,false);
  assert.equal(data.personalRecords[0].exerciseName,'Supino reto');
