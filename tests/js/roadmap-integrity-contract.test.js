@@ -63,7 +63,7 @@ test('workout duration correction is recorded as user-validated and deployed',()
  assert.ok(item);
  assert.match(item,/^- \[x\]/);
  assert.match(item,/PR #523 integrada/);
- assert.match(item,/app 1\.5\.83 \/ build \`20261202\.082\` \/ Service Worker v210/);
+ assert.match(item,/app 1\.5\.83 \/ build `20261202\.082` \/ Service Worker v210/);
  assert.match(item,/usuário confirmou a validação das correções no uso real/);
 });
 
@@ -80,5 +80,5 @@ test('weekly evolution analytics test coverage is documented without overstating
  assert.ok(item);
  assert.match(item,/^- \[ \]/);
  assert.match(roadmap,/tests\/js\/exercise-evolution-core\.test\.js/);
- assert.match(roadmap,/PR #525, CI run \`46861869569\` aprovado/);
+ assert.match(roadmap,/PR #525, CI run `46861869569` aprovado/);
 });
