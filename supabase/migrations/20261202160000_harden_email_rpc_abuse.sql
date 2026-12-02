@@ -186,7 +186,6 @@ declare
   v_program uuid;
   v_version uuid;
   v_email text := lower(btrim(coalesce(p_email, '')));
-  v_email_hash bytea;
 begin
   if v_actor is null then
     raise exception 'Autenticação necessária.';
