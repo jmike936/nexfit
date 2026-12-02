@@ -1,5 +1,46 @@
 -- RLS inventory and SECURITY DEFINER helper-grant assertions.
 -- Runs only in the disposable PostgreSQL database used by GitHub Actions.
+-- Regression: mixed expressions must retain existing wrappers and wrap every raw call.
+DO $mixed_auth_regression$
+DECLARE
+  expression text := '(select auth.uid()) = auth.uid() AND auth.jwt() = (select auth.jwt())';
+  uid_wrappers integer;
+  jwt_wrappers integer;
+BEGIN
+  expression := regexp_replace(
+    expression,
+    '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+    '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
+    'gi'
+  );
+  expression := regexp_replace(
+    expression,
+    '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+    '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
+    'gi'
+  );
+  expression := regexp_replace(expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
+  expression := regexp_replace(expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+  expression := replace(expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
+  expression := replace(expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
+
+  IF regexp_replace(
+       expression,
+       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+       '',
+       'gi'
+     ) ~* 'auth\.(uid|jwt)\s*\(' THEN
+    RAISE EXCEPTION 'Mixed auth expression still contains an unwrapped auth call: %', expression;
+  END IF;
+
+  uid_wrappers := (length(expression) - length(replace(expression, '(select auth.uid())', ''))) / length('(select auth.uid())');
+  jwt_wrappers := (length(expression) - length(replace(expression, '(select auth.jwt())', ''))) / length('(select auth.jwt())');
+  IF uid_wrappers <> 2 OR jwt_wrappers <> 2 THEN
+    RAISE EXCEPTION 'Expected two wrapped calls for each auth function; expression: %', expression;
+  END IF;
+END
+$mixed_auth_regression$;
+
 DO $$
 DECLARE
   unprotected_tables text;
