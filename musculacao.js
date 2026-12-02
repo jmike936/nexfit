@@ -818,7 +818,7 @@
    const email=$('professionalEmail').value.trim().toLowerCase();if(!email){await showWorkoutDialog({title:'E-mail obrigatório',message:'Informe o e-mail do atleta.',confirmLabel:'Corrigir'});return false}
    const {error}=await db.rpc('nexfit_request_access_by_email',{p_email:email});
    if(!isSameAccount())return false;
-   if(error){await showWorkoutDialog({title:'Não foi possível solicitar acesso',message:error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Solicitação processada',message:'Se o e-mail corresponder a outra conta NEXFIT, a solicitação ficará disponível para aprovação. Por segurança, o aplicativo não confirma se uma conta existe.',confirmLabel:'Continuar'});await home();
+   if(error){await showWorkoutDialog({title:'Não foi possível solicitar acesso',message:error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Solicitação processada',message:'Se for necessário, a solicitação ficará disponível para aprovação. Pedidos pendentes e vínculos já ativos são preservados. Por segurança, o aplicativo não confirma se uma conta existe.',confirmLabel:'Continuar'});await home();
   });
  }
  async function decideAccess(id,approve){
