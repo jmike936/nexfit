@@ -9,10 +9,9 @@ create table if not exists public.nexfit_email_action_limits (
   bucket_name text not null check (
     bucket_name in (
       'actor_global',
-      'target_global',
-      'target_action:request_access',
-      'target_action:create_program',
-      'target_action:share_workout'
+      'actor_action:request_access',
+      'actor_action:create_program',
+      'actor_action:share_workout'
     )
   ),
   bucket_key bytea not null,
@@ -39,8 +38,7 @@ create policy nexfit_email_action_limits_deny_api
 revoke all on table public.nexfit_email_action_limits from public, anon, authenticated, service_role;
 
 create or replace function public.nexfit_consume_email_action_limit(
-  p_action text,
-  p_target_hash bytea
+  p_action text
 )
 returns boolean
 language plpgsql
@@ -52,18 +50,17 @@ declare
   v_actor_hash bytea;
   v_now timestamptz := clock_timestamp();
   v_actor_count integer;
-  v_target_count integer;
   v_action_count integer;
   v_action_limit integer;
 begin
-  if v_actor is null or p_target_hash is null then
+  if v_actor is null then
     return false;
   end if;
 
   v_action_limit := case p_action
-    when 'request_access' then 5
-    when 'create_program' then 3
-    when 'share_workout' then 5
+    when 'request_access' then 10
+    when 'create_program' then 5
+    when 'share_workout' then 10
     else null
   end;
 
@@ -89,21 +86,7 @@ begin
 
   insert into public.nexfit_email_action_limits as bucket
     (bucket_name, bucket_key, window_started_at, attempt_count)
-  values ('target_global', p_target_hash, v_now, 1)
-  on conflict (bucket_name, bucket_key) do update
-    set attempt_count = case
-          when bucket.window_started_at <= v_now - interval '1 hour' then 1
-          else bucket.attempt_count + 1
-        end,
-        window_started_at = case
-          when bucket.window_started_at <= v_now - interval '1 hour' then v_now
-          else bucket.window_started_at
-        end
-  returning attempt_count into v_target_count;
-
-  insert into public.nexfit_email_action_limits as bucket
-    (bucket_name, bucket_key, window_started_at, attempt_count)
-  values ('target_action:' || p_action, p_target_hash, v_now, 1)
+  values ('actor_action:' || p_action, v_actor_hash, v_now, 1)
   on conflict (bucket_name, bucket_key) do update
     set attempt_count = case
           when bucket.window_started_at <= v_now - interval '1 hour' then 1
@@ -120,12 +103,11 @@ begin
   where window_started_at < v_now - interval '30 days';
 
   return v_actor_count <= 20
-     and v_target_count <= 10
      and v_action_count <= v_action_limit;
 end;
 $function$;
 
-revoke all on function public.nexfit_consume_email_action_limit(text, bytea)
+revoke all on function public.nexfit_consume_email_action_limit(text)
   from public, anon, authenticated, service_role;
 
 create or replace function public.nexfit_request_access_by_email(p_email text)
@@ -139,7 +121,6 @@ declare
   v_athlete uuid;
   v_access uuid;
   v_email text := lower(btrim(coalesce(p_email, '')));
-  v_email_hash bytea;
 begin
   if v_actor is null then
     raise exception 'Autenticação necessária.';
@@ -149,8 +130,7 @@ begin
     return null;
   end if;
 
-  v_email_hash := extensions.digest(convert_to(v_email, 'UTF8'), 'sha256');
-  if not public.nexfit_consume_email_action_limit('request_access', v_email_hash) then
+  if not public.nexfit_consume_email_action_limit('request_access') then
     raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
   end if;
 
@@ -218,8 +198,7 @@ begin
     return null;
   end if;
 
-  v_email_hash := extensions.digest(convert_to(v_email, 'UTF8'), 'sha256');
-  if not public.nexfit_consume_email_action_limit('create_program', v_email_hash) then
+  if not public.nexfit_consume_email_action_limit('create_program') then
     raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
   end if;
 
@@ -307,8 +286,7 @@ begin
     return null;
   end if;
 
-  v_email_hash := extensions.digest(convert_to(v_email, 'UTF8'), 'sha256');
-  if not public.nexfit_consume_email_action_limit('share_workout', v_email_hash) then
+  if not public.nexfit_consume_email_action_limit('share_workout') then
     raise exception 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.';
   end if;
 
