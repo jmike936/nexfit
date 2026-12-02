@@ -26,8 +26,37 @@ set status = excluded.status,
     can_view_history = excluded.can_view_history,
     can_manage_programs = excluded.can_manage_programs;
 
-insert into public.workout_plans(owner_id, athlete_name, name)
-values ('41000000-0000-4000-8000-000000000001', 'Atleta teste', 'Ficha teste');
+-- The legacy workout-sharing tables are not part of the minimal training migration set.
+-- Create transaction-scoped compatibility fixtures only when they are absent.
+create table if not exists public.workout_plans (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users(id),
+  athlete_name text not null,
+  name text not null,
+  description text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  is_active boolean not null default false,
+  start_date date
+);
+create table if not exists public.workout_shares (
+  id uuid primary key default gen_random_uuid(),
+  plan_id uuid not null references public.workout_plans(id),
+  owner_id uuid not null references auth.users(id),
+  shared_with_user_id uuid not null references auth.users(id),
+  permission text not null,
+  created_at timestamptz not null default now(),
+  revoked_at timestamptz,
+  unique (plan_id, shared_with_user_id)
+);
+
+insert into public.workout_plans(id, owner_id, athlete_name, name)
+values (
+  '41000000-0000-4000-8000-000000000099',
+  '41000000-0000-4000-8000-000000000001',
+  'Atleta teste',
+  'Ficha teste'
+);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '41000000-0000-4000-8000-000000000001';
@@ -84,10 +113,7 @@ begin
     raise exception 'Successful program delivery exposed a program/target identifier';
   end if;
 
-  select p.id into v_share_plan
-  from public.workout_plans p
-  where p.owner_id = auth.uid() and p.name = 'Ficha teste'
-  limit 1;
+  v_share_plan := '41000000-0000-4000-8000-000000000099';
 
   -- Missing, self and existing targets all return null from the email share RPC.
   v_result := public.share_workout_by_email(v_share_plan, 'missing-share@example.test', 'view');
