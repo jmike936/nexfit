@@ -20,7 +20,9 @@ A alteração pretendida é limitada a `identity_id` em `training_subworkouts` e
 - [ ] Confirmar janela de baixa atividade e plano de comunicação/interrupção, se necessário.
 - [ ] Obter aprovação explícita para execução em produção, identificando o backup e o plano de rollback aprovados.
 
-## 2. Ensaio em ambiente restaurado
+## 2. Prévia read-only e ensaio em ambiente restaurado
+
+Antes do ensaio, executar os dois SELECTs de `supabase/operations/20261122001700_reconcile_legacy_workout_identities_preview.sql` no ambiente avaliado. O arquivo espelha os critérios da migration e apresenta identidade atual, identidade proposta e indicação de atualização necessária, sem executar DML/DDL. Revisar cada candidato, especialmente nomes normalizados e chaves de catálogo; a prévia não substitui a revisão independente nem o ensaio restaurado.
 
 1. Restaurar o backup em projeto isolado; nunca usar a produção como ambiente de ensaio.
 2. Registrar contagens totais e as contagens candidatas de subtreinos e exercícios antes da migration.
