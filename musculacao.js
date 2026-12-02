@@ -2113,15 +2113,17 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const shareButton=$('completionShareSummary');
   if(shareButton){
    shareButton.hidden=!shareCardData||!workoutShareCard;
-   shareButton.onclick=async()=>{
+   shareButton.onclick=()=>{
     if(shareButton.disabled||!shareCardData||!workoutShareCard)return;
     shareButton.disabled=true;shareButton.textContent='Preparando imagem…';
-    try{
-     const result=await workoutShareCard.shareOrDownloadWorkoutCard(shareCardData);
-     await showWorkoutDialog({title:result==='shared'?'Resumo compartilhado':'Imagem pronta',message:result==='shared'?'O resumo foi enviado pelo compartilhamento do aparelho.':'A imagem do resumo foi baixada para este dispositivo.',confirmLabel:'Continuar'});
-    }catch(error){
-     if(error?.name!=='AbortError')await showWorkoutDialog({title:'Não foi possível compartilhar',message:error?.message||'Tente novamente em instantes.',confirmLabel:'Entendi',danger:true});
-    }finally{shareButton.disabled=false;shareButton.textContent='Compartilhar resumo'}
+    Promise.resolve()
+     .then(()=>workoutShareCard.shareOrDownloadWorkoutCard(shareCardData))
+     .then(result=>showWorkoutDialog({title:result==='shared'?'Resumo compartilhado':'Imagem pronta',message:result==='shared'?'O resumo foi enviado pelo compartilhamento do aparelho.':'A imagem do resumo foi baixada para este dispositivo.',confirmLabel:'Continuar'}))
+     .catch(error=>{
+      if(error?.name==='AbortError')return;
+      return showWorkoutDialog({title:'Não foi possível compartilhar',message:error?.message||'Tente novamente em instantes.',confirmLabel:'Entendi',danger:true});
+     })
+     .finally(()=>{shareButton.disabled=false;shareButton.textContent='Compartilhar resumo'});
    };
   }
  }
