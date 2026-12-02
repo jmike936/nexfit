@@ -169,8 +169,10 @@
   if(!isOwnedSessionSnapshot(saved,userId)||!saved.session||!db)return {ok:false,reason:'invalid_snapshot'};
   const current=()=>typeof isCurrent!=='function'||isCurrent();
   if(!current())return {ok:false,reason:'account_changed'};
-  const pendingSession=saved.session,logs=saved.sessionSetLogs||[];
-  const created=await db.upsertSession(buildSessionPayload(pendingSession,saved,userId));
+  const logs=saved.sessionSetLogs||[],period=resolveWorkoutActivityPeriod(saved.session,logs);
+  const pendingSession=period?{...saved.session,started_at:period.startedAt,finished_at:period.finishedAt}:saved.session;
+  const normalizedSaved=period?{...saved,session:pendingSession}:saved;
+  const created=await db.upsertSession(buildSessionPayload(pendingSession,normalizedSaved,userId));
   if(created?.error)return {ok:false,reason:'session_upsert',error:created.error};
   if(!current())return {ok:false,reason:'account_changed'};
   const rows=buildSetLogPayloads(pendingSession.id,logs,now());
@@ -184,7 +186,7 @@
   const updated=await db.completeSession({id:pendingSession.id,athlete_id:userId,status:'completed',finished_at:finishedAt});
   if(updated?.error)return {ok:false,reason:'session_complete',error:updated.error};
   if(!current())return {ok:false,reason:'account_changed'};
-  const activityPayload=buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt});
+  const activityPayload=buildCompletedActivityPayload({pendingSession,saved:normalizedSaved,userId,finishedAt});
   const existing=await db.findActivityByMarker(userId,activityPayload.notes);
   if(existing?.error)return {ok:false,reason:'activity_lookup',error:existing.error};
   if(!current())return {ok:false,reason:'account_changed'};
