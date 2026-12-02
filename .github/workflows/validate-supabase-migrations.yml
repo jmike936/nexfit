@@ -30,6 +30,24 @@ jobs:
       PGDATABASE: nexfit_test
     steps:
       - uses: actions/checkout@v4
+      - name: Verify unique 14-digit migration versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          declare -A seen=()
+          while IFS= read -r migration; do
+            filename="$(basename "$migration")"
+            version="${filename%%_*}"
+            if [[ ! "$version" =~ ^[0-9]{14}$ ]]; then
+              echo "Invalid Supabase migration filename: $filename" >&2
+              exit 1
+            fi
+            if [[ -n "${seen[$version]:-}" ]]; then
+              echo "Duplicate migration version $version: ${seen[$version]} and $filename" >&2
+              exit 1
+            fi
+            seen[$version]="$filename"
+          done < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort)
       - name: Prepare minimal Supabase compatibility layer
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/supabase-bootstrap.sql
       - name: Apply all migrations to an empty database
