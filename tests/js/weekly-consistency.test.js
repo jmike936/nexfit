@@ -162,3 +162,14 @@ test('supports legacy targetPerWeek goals without a creation date conservatively
  assert.equal(result.streakWeeks,0);
  assert.equal(result.currentWeekCount,2);
 });
+
+test('does not start a consistency history for a future-created goal',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-12-03',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-12-02',
+  activities:[activity('future','Musculação','2026-11-30')]
+ });
+ assert.equal(result.eligible,false);
+ assert.equal(result.reason,'invalid-goal');
+ assert.equal(result.eligibleWeeks,0);
+});
