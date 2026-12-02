@@ -8,6 +8,7 @@ declare
   public_author uuid := '20000000-0000-4000-8000-000000000003';
   assigned_program uuid;
   assigned_version uuid;
+  assigned_pending_version uuid;
   assigned_workout uuid;
   assigned_exercise uuid;
   fork_program uuid;
@@ -121,6 +122,31 @@ begin
 
   if exists (select 1 from public.training_sessions where program_id=fork_program) then
     raise exception 'Assigned fork copied historical sessions';
+  end if;
+
+  -- The professional may publish a new version of the assigned source even after
+  -- the athlete has created a personal fork; the two programs remain independent.
+  insert into public.training_program_versions(program_id,version_number,created_by,change_note,status)
+  values (assigned_program,2,professional,'Nova versão profissional','pending')
+  returning id into assigned_pending_version;
+
+  perform public.nexfit_confirm_program_version(assigned_pending_version);
+
+  if (select current_version_id from public.training_programs where id=assigned_program)
+       is distinct from assigned_pending_version then
+    raise exception 'Athlete could not confirm a new version of the assigned source after creating a personal fork';
+  end if;
+
+  if (select status from public.training_programs where id=fork_program) <> 'active' then
+    raise exception 'Confirming the assigned source changed the personal fork status';
+  end if;
+
+  if (select status from public.training_program_versions where id=assigned_version) <> 'archived' then
+    raise exception 'Confirming the assigned source did not archive its previous version';
+  end if;
+
+  if (select count(*) from public.training_set_logs where session_id=v_session_id) <> 1 then
+    raise exception 'Confirming the assigned source changed historical set logs';
   end if;
 
   -- A pending version on the fork may be confirmed while the assigned source remains active.
