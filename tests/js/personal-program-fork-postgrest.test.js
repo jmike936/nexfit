@@ -50,8 +50,8 @@ async function rpc(name, subject, body) {
   const denied = await rpc('nexfit_fork_assigned_program', unrelatedId, { p_program: sourceProgramId });
   assert.ok(denied.status >= 400, 'an unrelated authenticated account must not fork this program');
 
-  process.stdout.write('PostgREST RPC integration passed: authenticated call, idempotent retry, and ownership denial.\\n');
+  process.stdout.write('PostgREST RPC integration passed: authenticated call, idempotent retry, and ownership denial.\n');
 })().catch(error => {
-  process.stderr.write(String(error && error.stack || error) + '\\n');
+  process.stderr.write(String(error && error.stack || error) + '\n');
   process.exitCode = 1;
 });
