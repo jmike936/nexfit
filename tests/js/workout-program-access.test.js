@@ -54,6 +54,8 @@ test('browser loads local program access before musculacao and caches the versio
  assert.match(shell,/window\.NexfitWorkoutProgramAccess/);
  assert.match(shell,/if\(isAssignedProgramSource\(program,userId\)\)/);
  assert.match(shell,/canEditProgramLocally\(p,expectedUserId\)/);
+ assert.match(shell,/canEditProgramLocally\(program,userId\)/);
+ assert.match(shell,/!isAssignedProgramSource\(p,userRef\(\)\?\.id\)/);
  assert.match(shell,/copyAssignedProgram\(b\.dataset\.forkProgram/);
  assert.match(shell,/function canManageProgramLocally\(p\)\{return canManageProgram\(p,userRef\(\)\)\}/);
 });
