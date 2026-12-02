@@ -40,7 +40,7 @@
    dateLabel,
    durationSeconds,
    completedSets:Math.max(0,Number(summary.completedSets)||0),
-   completedExercises:Math.max(0,Number(summary.completedExercises)||0),
+   completedExercises:exerciseNames.length,
    volumeKg:Math.round(volumeKg*10)/10,
    loadedSets,
    exerciseNames:exerciseNames.slice(0,8),
