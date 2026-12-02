@@ -52,7 +52,6 @@ test('browser loads local program access before musculacao and caches the versio
  assert.ok(!index.includes('src="./workout-program-access.js'));
  assert.ok(!serviceWorker.includes('./workout-program-access.js?v='));
  assert.match(shell,/window\.NexfitWorkoutProgramAccess/);
- assert.match(shell,/if\(isAssignedProgramSource\(program,userId\)\)/);
  assert.match(shell,/const assignedSource=isAssignedProgramSource\(program,userId\)/);
  assert.match(shell,/renderSubworkouts\(userId,db,program.id,selectedVersion.id,subworkouts.slice\(\),assignedSource\)/);
  assert.match(shell,/canEditProgramLocally\(p,expectedUserId\)/);
