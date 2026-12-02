@@ -56,6 +56,17 @@ begin
   insert into public.training_set_logs(session_id,exercise_id,set_number,reps_completed,load_kg)
   values (v_session_id,assigned_exercise,1,8,60);
 
+  -- Another authenticated account must not fork this assigned source.
+  perform set_config('request.jwt.claim.sub',public_author::text,true);
+  begin
+    perform public.nexfit_fork_assigned_program(assigned_program);
+    raise exception 'An unrelated account was able to fork an assigned program';
+  exception when others then
+    if sqlerrm = 'An unrelated account was able to fork an assigned program' then
+      raise;
+    end if;
+  end;
+
   perform set_config('request.jwt.claim.sub',athlete::text,true);
 
   fork_program := public.nexfit_fork_assigned_program(assigned_program);
@@ -105,6 +116,10 @@ begin
   if (select count(*) from public.training_sessions ts where ts.id=v_session_id) <> 1
      or (select count(*) from public.training_set_logs l where l.session_id=v_session_id) <> 1 then
     raise exception 'Assigned fork modified source workout history';
+  end if;
+
+  if exists (select 1 from public.training_sessions where program_id=fork_program) then
+    raise exception 'Assigned fork copied historical sessions';
   end if;
 
   -- A pending version on the fork may be confirmed while the assigned source remains active.
