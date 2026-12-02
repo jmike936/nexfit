@@ -6,6 +6,13 @@ on:
       - 'tests/sql/**'
       - 'supabase/operations/**'
       - '.github/workflows/validate-supabase-migrations.yml'
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/sql/**'
+      - 'supabase/operations/**'
+      - '.github/workflows/validate-supabase-migrations.yml'
+  workflow_dispatch:
 jobs:
   postgres-smoke:
     name: PostgreSQL ${{ matrix.postgres-version }} smoke
