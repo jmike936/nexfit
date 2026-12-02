@@ -62,4 +62,5 @@ test('browser loads and caches workout list sorting before the strength shell',(
  assert.ok(!serviceWorker.includes('./workout-list-sorting.js?v='));
  assert.match(shell,/window\.NexfitWorkoutListSorting/);
  assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
+ assert.match(shell,/lastExecutionForWorkout\(p\.id,workout,lastExecution,p\.source_program_id\)/);
 });
