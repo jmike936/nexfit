@@ -1209,7 +1209,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const editorArea=(id,label,value)=>renderEditorArea(id,label,value,esc);
  async function editProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   const prefix=(p.description||'').match(/^\[MODALIDADE:\s*[^\]]+\]\s*/i)?.[0]||'';
   const description=(p.description||'').replace(/^\[MODALIDADE:\s*[^\]]+\]\s*/i,'');
@@ -1224,7 +1224,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function archiveProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   if(await showWorkoutDialog({title:'Arquivar programa?',message:'O programa sairá da lista de treinos ativos, mas será arquivado para preservar o histórico das sessões.',confirmLabel:'Arquivar programa',cancelLabel:'Manter programa',danger:true})!==true)return;
   if(!isSameAccount())return false;
