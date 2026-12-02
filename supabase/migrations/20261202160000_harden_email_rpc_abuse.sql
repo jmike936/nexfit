@@ -282,7 +282,7 @@ begin
   if v_actor is null then
     raise exception 'É necessário estar autenticado.';
   end if;
-  if p_permission not in ('view', 'edit') then
+  if p_permission is null or p_permission not in ('view', 'edit') then
     raise exception 'Permissão inválida.';
   end if;
   if not exists (
