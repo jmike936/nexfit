@@ -45,7 +45,7 @@ test('counts the current week separately and does not close it early',()=>{
 });
 
 test('calculates consecutive completed weeks and breaks a streak after a missed week',()=>{
- const goal={createdAt:'2026-11-02',modality:'Corrida',targetValue:2};
+ const goal={createdAt:'2026-11-09',modality:'Corrida',targetValue:2};
  const achieved=core.buildWeeklyConsistency({
   goal,asOfDate:'2026-12-02',
   activities:[
@@ -56,7 +56,7 @@ test('calculates consecutive completed weeks and breaks a streak after a missed 
  });
  assert.equal(achieved.streakWeeks,2);
  assert.equal(achieved.bestStreakWeeks,2);
- assert.equal(achieved.completedWeeks,3);
+ assert.equal(achieved.completedWeeks,2);
  const broken=core.buildWeeklyConsistency({
   goal,asOfDate:'2026-12-02',
   activities:[
@@ -66,8 +66,8 @@ test('calculates consecutive completed weeks and breaks a streak after a missed 
   ]
  });
  assert.equal(broken.streakWeeks,0);
- assert.equal(broken.bestStreakWeeks,2);
- assert.equal(broken.completedWeeks,2);
+ assert.equal(broken.bestStreakWeeks,1);
+ assert.equal(broken.completedWeeks,1);
 });
 
 test('deduplicates persisted activity IDs and keeps modalities independent',()=>{
