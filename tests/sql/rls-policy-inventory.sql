@@ -38,6 +38,37 @@ BEGIN
     RAISE EXCEPTION 'storage.objects must have RLS enabled';
   END IF;
 
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='training_set_logs'
+      AND policyname='logs_delete'
+  ) THEN
+    RAISE EXCEPTION 'Duplicate legacy training_set_logs DELETE policy remains';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='training_set_logs'
+      AND policyname='NEXFIT athlete can delete own set logs'
+      AND cmd='DELETE' AND roles @> ARRAY['authenticated']::name[]
+  ) THEN
+    RAISE EXCEPTION 'Canonical athlete set-log DELETE policy is missing';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public'
+      AND (
+        (coalesce(qual,'') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(qual,'') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
+        OR
+        (coalesce(with_check,'') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(with_check,'') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
+      )
+  ) THEN
+    RAISE EXCEPTION 'An unwrapped auth.uid/auth.jwt call remains in an RLS policy';
+  END IF;
+
   IF has_function_privilege('anon','public.nexfit_can_manage_program(uuid)','EXECUTE')
      OR has_function_privilege('anon','public.nexfit_can_read_program(uuid)','EXECUTE')
      OR has_function_privilege('anon','public.nexfit_request_access_by_email(text)','EXECUTE') THEN
