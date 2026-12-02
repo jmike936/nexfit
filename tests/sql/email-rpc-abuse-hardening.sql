@@ -87,6 +87,12 @@ begin
     raise exception 'Existing email returned a target-identifying value';
   end if;
 
+  -- An already-active relationship must not be downgraded by a repeated request.
+  v_result := public.nexfit_request_access_by_email('athlete@example.test');
+  if v_result is not null then
+    raise exception 'Active relationship leaked a non-null request result';
+  end if;
+
   -- Repeating an already-pending request must not create another notification.
   perform public.nexfit_request_access_by_email('unrelated@example.test');
 
