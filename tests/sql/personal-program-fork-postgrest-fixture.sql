@@ -37,6 +37,12 @@ where v.program_id=p.id
   and p.title='Programa PostgREST'
   and v.version_number=1;
 
+insert into public.training_program_versions(program_id,version_number,created_by,change_note,status)
+select id,2,'30000000-0000-4000-8000-000000000002','Nova versão profissional','pending'
+from public.training_programs
+where athlete_id='30000000-0000-4000-8000-000000000001'
+  and title='Programa PostgREST';
+
 insert into public.training_subworkouts(version_id,title,position)
 select current_version_id,'Treino de integração',1
 from public.training_programs
