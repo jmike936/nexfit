@@ -5,7 +5,6 @@ insert into auth.users(id, email) values
   ('41000000-0000-4000-8000-000000000001', 'professional@example.test'),
   ('41000000-0000-4000-8000-000000000002', 'athlete@example.test'),
   ('41000000-0000-4000-8000-000000000003', 'unrelated@example.test'),
-  ('41000000-0000-4000-8000-000000000004', 'rate-target@example.test'),
   ('41000000-0000-4000-8000-000000000010', 'rate-actor-10@example.test'),
   ('41000000-0000-4000-8000-000000000011', 'rate-actor-11@example.test'),
   ('41000000-0000-4000-8000-000000000012', 'rate-actor-12@example.test'),
@@ -56,6 +55,14 @@ values (
   '41000000-0000-4000-8000-000000000001',
   'Atleta teste',
   'Ficha teste'
+);
+
+insert into public.workout_plans(id, owner_id, athlete_name, name)
+values (
+  '41000000-0000-4000-8000-000000000098',
+  '41000000-0000-4000-8000-000000000020',
+  'Atleta limite',
+  'Ficha limite'
 );
 
 set local role authenticated;
@@ -135,18 +142,19 @@ begin
     raise exception 'Successful share exposed a target-identifying value';
   end if;
 
-  -- The same recipient is throttled across distinct callers after five
-  -- request-access attempts in the rolling one-hour window.
-  for i in 10..15 loop
-    perform set_config('request.jwt.claim.sub',
-      '41000000-0000-4000-8000-' || lpad(i::text, 12, '0'), true);
+  -- A caller is limited per action, but cannot exhaust another caller's quota
+  -- by repeatedly naming the same recipient.
+  perform set_config('request.jwt.claim.sub',
+    '41000000-0000-4000-8000-000000000015', true);
+  v_limited := false;
+  for i in 1..11 loop
     begin
-      perform public.nexfit_request_access_by_email('rate-target@example.test');
-      if i = 15 then
-        raise exception 'Expected recipient-specific rate limit was not enforced';
+      perform public.nexfit_request_access_by_email('same-target@example.test');
+      if i = 11 then
+        raise exception 'Expected caller/action-specific rate limit was not enforced';
       end if;
     exception when others then
-      if i = 15 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+      if i = 11 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
         v_limited := true;
       else
         raise;
@@ -154,29 +162,45 @@ begin
     end;
   end loop;
   if not v_limited then
-    raise exception 'Recipient-specific rate limit was not observed';
+    raise exception 'Caller/action-specific rate limit was not observed';
   end if;
 
+  -- A different caller can still act on that exact same target.
+  perform set_config('request.jwt.claim.sub',
+    '41000000-0000-4000-8000-000000000014', true);
+  perform public.nexfit_request_access_by_email('same-target@example.test');
+
   -- A single caller is capped at twenty email actions per hour across RPCs.
+  -- Use two action types at their individual limits, then a third action.
   perform set_config('request.jwt.claim.sub',
     '41000000-0000-4000-8000-000000000020', true);
   v_limited := false;
-  for i in 1..21 loop
-    begin
-      perform public.nexfit_request_access_by_email(
-        'global-limit-' || i::text || '@example.test'
-      );
-      if i = 21 then
-        raise exception 'Expected caller-wide rate limit was not enforced';
-      end if;
-    exception when others then
-      if i = 21 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
-        v_limited := true;
-      else
-        raise;
-      end if;
-    end;
+  for i in 1..10 loop
+    perform public.nexfit_request_access_by_email(
+      'global-access-' || i::text || '@example.test'
+    );
   end loop;
+  for i in 1..10 loop
+    perform public.nexfit_create_program_for_athlete(
+      'global-program-' || i::text || '@example.test',
+      'Programa limite',
+      null
+    );
+  end loop;
+  begin
+    perform public.share_workout_by_email(
+      '41000000-0000-4000-8000-000000000098',
+      'global-share@example.test',
+      'view'
+    );
+    raise exception 'Expected caller-wide rate limit was not enforced';
+  exception when others then
+    if sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+      v_limited := true;
+    else
+      raise;
+    end if;
+  end;
   if not v_limited then
     raise exception 'Caller-wide rate limit was not observed';
   end if;
@@ -261,9 +285,9 @@ begin
     raise exception 'Service role must not have direct access to the private email rate-limit table';
   end if;
 
-  if has_function_privilege('anon', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE')
-     or has_function_privilege('authenticated', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE')
-     or has_function_privilege('service_role', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE') then
+  if has_function_privilege('anon', 'public.nexfit_consume_email_action_limit(text)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.nexfit_consume_email_action_limit(text)', 'EXECUTE')
+     or has_function_privilege('service_role', 'public.nexfit_consume_email_action_limit(text)', 'EXECUTE') then
     raise exception 'The private email limiter helper must not be directly executable by API roles';
   end if;
 
@@ -276,7 +300,7 @@ begin
   if not exists (
     select 1
     from pg_proc p
-    where p.oid = 'public.nexfit_consume_email_action_limit(text,bytea)'::regprocedure
+    where p.oid = 'public.nexfit_consume_email_action_limit(text)'::regprocedure
       and p.prosecdef
       and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
   ) then
