@@ -270,14 +270,15 @@ declare
   v_old uuid;
   v_description text;
   v_source_program uuid;
+  v_target_status text;
   v_category text;
 begin
   if auth.uid() is null then
     raise exception 'Autenticação necessária.';
   end if;
 
-  select v.program_id, p.athlete_id, p.current_version_id, p.description, p.source_program_id
-  into v_program, v_athlete, v_old, v_description, v_source_program
+  select v.program_id, p.athlete_id, p.current_version_id, p.description, p.source_program_id, v.status
+  into v_program, v_athlete, v_old, v_description, v_source_program, v_target_status
   from public.training_program_versions v
   join public.training_programs p on p.id = v.program_id
   where v.id = p_version
@@ -285,6 +286,10 @@ begin
 
   if v_program is null or v_athlete is distinct from auth.uid() then
     raise exception 'Apenas o atleta pode confirmar esta versão.';
+  end if;
+
+  if v_target_status is distinct from 'pending' then
+    raise exception 'Somente uma versão pendente pode ser confirmada.';
   end if;
 
   v_category := lower(trim(coalesce(
