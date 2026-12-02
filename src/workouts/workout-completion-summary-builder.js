@@ -10,6 +10,7 @@
   const completedExercises=progress.filter(item=>item.status==='done').length;
   return {
    workoutTitle,
+   finishedAt,
    durationSeconds:Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime())/1000)),
    completedSets,totalSets,completedExercises,totalExercises:progress.length,
    skippedExercises:progress.filter(item=>item.status!=='done').length,
