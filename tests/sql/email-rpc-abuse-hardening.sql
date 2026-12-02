@@ -228,8 +228,22 @@ begin
     raise exception 'Expected one workout share for the existing target; found %', v_shares;
   end if;
 
-  if has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'SELECT') then
-    raise exception 'Authenticated users must not read the private email rate-limit table';
+  if not (select relrowsecurity from pg_class where oid = 'public.nexfit_email_action_limits'::regclass) then
+    raise exception 'Private email rate-limit table must have RLS enabled';
+  end if;
+
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'nexfit_email_action_limits'
+      and policyname = 'nexfit_email_action_limits_deny_api'
+  ) then
+    raise exception 'Private email rate-limit table must retain its explicit deny-all API policy';
+  end if;
+
+  if has_table_privilege('anon', 'public.nexfit_email_action_limits', 'SELECT')
+     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'SELECT') then
+    raise exception 'API users must not read the private email rate-limit table';
   end if;
 
   if has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'SELECT')
