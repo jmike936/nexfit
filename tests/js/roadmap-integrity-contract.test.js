@@ -57,3 +57,28 @@ test('program version copy RLS coverage and disposable PostgREST gap are documen
  assert.match(audit,/somente o projeto NEXFIT de produção/);
  assert.match(audit,/não usar esse projeto para testes de escrita/);
 });
+
+test('workout duration correction is recorded as user-validated and deployed',()=>{
+ const item=roadmap.split('\n').find(line=>line.includes('Corrigir a duração real dos treinos'));
+ assert.ok(item);
+ assert.match(item,/^- \[x\]/);
+ assert.match(item,/PR #523 integrada/);
+ assert.match(item,/app 1\.5\.83 \/ build `20261202\.082` \/ Service Worker v210/);
+ assert.match(item,/usuário confirmou a validação das correções no uso real/);
+});
+
+test('real application deployment confirms the Vercel ignore-build workflow still deploys executable changes',()=>{
+ const item=roadmap.split('\n').find(line=>line.includes('Confirmar em uma alteração real do app'));
+ assert.ok(item);
+ assert.match(item,/^\s*- \[x\]/);
+ assert.match(item,/deployment de produção/);
+ assert.match(item,/READY/);
+});
+
+test('weekly evolution analytics test coverage is documented without overstating all critical tests as complete',()=>{
+ const item=roadmap.split('\n').find(line=>line.includes('Criar testes automatizados para as regras críticas'));
+ assert.ok(item);
+ assert.match(item,/^- \[ \]/);
+ assert.match(roadmap,/tests\/js\/exercise-evolution-core\.test\.js/);
+ assert.match(roadmap,/PR #525, CI run `46861869569` aprovado/);
+});
