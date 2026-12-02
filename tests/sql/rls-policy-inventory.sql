@@ -3,13 +3,13 @@
 -- Regression: mixed expressions must retain existing wrappers and wrap every raw call.
 DO $mixed_auth_regression$
 DECLARE
-  v_expression text := '( SELECT AUTH.UID ( ) ) = auth.uid() AND auth.jwt() = (select auth.jwt())';
+  v_expression text := '( SELECT AUTH.UID ( ) AS uid ) = auth.uid() AND auth.jwt() = (select auth.jwt() AS jwt)';
   uid_wrappers integer;
   jwt_wrappers integer;
 BEGIN
   IF regexp_replace(
        v_expression,
-       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
        '',
        'gi'
      ) !~* 'auth\.(uid|jwt)\s*\(' THEN
@@ -18,13 +18,13 @@ BEGIN
 
   v_expression := regexp_replace(
     v_expression,
-    '\(\s*select\s+auth\.uid\s*\(\s*\)\s*\)',
+    '\(\s*select\s+auth\.uid\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
     '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
     'gi'
   );
   v_expression := regexp_replace(
     v_expression,
-    '\(\s*select\s+auth\.jwt\s*\(\s*\)\s*\)',
+    '\(\s*select\s+auth\.jwt\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
     '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
     'gi'
   );
@@ -35,7 +35,7 @@ BEGIN
 
   IF regexp_replace(
        v_expression,
-       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+       '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
        '',
        'gi'
      ) ~* 'auth\.(uid|jwt)\s*\(' THEN
@@ -111,14 +111,14 @@ BEGIN
       AND (
         regexp_replace(
           coalesce(qual,''),
-          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
           '',
           'gi'
         ) ~* 'auth\.(uid|jwt)\s*\('
         OR
         regexp_replace(
           coalesce(with_check,''),
-          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*(?:as\s+[a-z_][a-z0-9_]*)?\s*\)',
           '',
           'gi'
         ) ~* 'auth\.(uid|jwt)\s*\('
