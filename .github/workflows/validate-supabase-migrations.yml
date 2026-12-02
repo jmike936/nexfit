@@ -72,6 +72,8 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "${migration}"
             echo "::endgroup::"
           done
+      - name: Verify read-only migration history reconciliation inventory
+        run: psql -v ON_ERROR_STOP=1 -f supabase/operations/audit_migration_history_readonly.sql
       - name: Verify read-only legacy identity preflight query
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/preview_legacy_workout_identity_reconciliation.sql
       - name: Verify read-only personal program fork preflight query
