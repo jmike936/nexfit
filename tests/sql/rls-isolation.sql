@@ -187,4 +187,27 @@ BEGIN
 END $$;
 RESET ROLE;
 
+-- Removing the duplicate DELETE policy must preserve athlete ownership isolation.
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+DO $rls$
+DECLARE changed_rows integer;
+BEGIN
+  DELETE FROM public.training_set_logs
+  WHERE id='b1000000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN
+    RAISE EXCEPTION 'Athlete A deleted another athlete set log after policy consolidation';
+  END IF;
+
+  DELETE FROM public.training_set_logs
+  WHERE id='b1000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN
+    RAISE EXCEPTION 'Athlete A could not delete their own set log after policy consolidation';
+  END IF;
+END
+$rls$;
+RESET ROLE;
+
 ROLLBACK;
