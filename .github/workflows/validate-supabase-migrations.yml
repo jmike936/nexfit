@@ -64,6 +64,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-identity-contract.sql
       - name: Verify injected failures during partial version copy cleanup
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-copy-cleanup-failure-integration.sql
+      - name: Verify personal program fork idempotency, identity and history isolation
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-contract.sql
       - name: Verify exercise catalog taxonomy security and seed
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/exercise-catalog-taxonomy.sql
       - name: Execute read-only legacy catalog category audits
