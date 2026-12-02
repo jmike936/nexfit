@@ -305,6 +305,7 @@ begin
     where p.athlete_id = v_athlete
       and p.id <> v_program
       and p.id is distinct from v_source_program
+      and p.source_program_id is distinct from v_program
       and p.status = 'active'
       and lower(trim(coalesce(
         substring(p.description from '\[MODALIDADE:\s*([^\]]+)\]'),
