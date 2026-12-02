@@ -30,7 +30,7 @@
    '<div class="completion-sync '+(summary.synced?'':'pending')+'" role="status" aria-live="polite">'+
     (summary.synced?'✓ Treino sincronizado com seu histórico.':'↻ Treino salvo neste aparelho. A sincronização será concluída automaticamente quando a conexão voltar. Não apague os dados do navegador antes disso.')+
    '</div>'+
-   '<div class="completion-actions"><button type="button" class="completion-primary" id="completionBackToWorkouts">Voltar aos treinos</button><button type="button" class="completion-secondary" id="completionGoHome">Ir para o início</button></div>'+
+   '<div class="completion-actions"><button type="button" class="completion-primary" id="completionBackToWorkouts">Voltar aos treinos</button><button type="button" class="completion-secondary" id="completionShareSummary">Compartilhar resumo</button><button type="button" class="completion-secondary" id="completionGoHome">Ir para o início</button></div>'+
   '</div>';
  }
  return Object.freeze({renderPersonalRecordCelebration,renderWorkoutCompletionMarkup});
