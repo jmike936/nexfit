@@ -193,6 +193,8 @@ begin
     'Musculação'
   )));
 
+  perform pg_advisory_xact_lock(hashtextextended(v_user::text || ':category:' || v_category, 0));
+
   select p.title into v_existing_title
   from public.training_programs p
   where p.athlete_id = v_user
