@@ -866,7 +866,8 @@
  async function openProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=plans.find(p=>p.id===id);
   if(!db||!userId||userRef()?.id!==userId||!program)return false;
-  if(isAssignedProgramSource(program,userId)){await showWorkoutDialog({title:'Programa compartilhado',message:'Para fazer alterações individuais, crie uma cópia pessoal. O programa original do profissional será preservado.',confirmLabel:'Entendi'});return false}
+  const assignedSource=isAssignedProgramSource(program,userId);
+  if(assignedSource&&!filterProgramsForPersonalForks(plans,userId).some(item=>String(item.id)===String(program.id))){await showWorkoutDialog({title:'Programa original substituído',message:'Você já possui uma cópia pessoal ativa deste programa. Abra a sua cópia para continuar treinando e fazendo alterações.',confirmLabel:'Entendi'});return false}
   const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null;
   editorSubworkoutId=null;current=program;version=null;subworkouts=[];
   const {data:vers,error}=await db.from('training_program_versions').select('*').eq('program_id',id).order('version_number',{ascending:false});
@@ -880,10 +881,19 @@
   if(sq.error){await showWorkoutDialog({title:'Não foi possível carregar os treinos',message:sq.error.message,confirmLabel:'Entendi',danger:true});return false}
   subworkouts=sq.data||[];
   const isAthlete=program.athlete_id===userId;
-  shell(program.title,`<div class="panel"><p class="muted">${esc(program.description||'')} · Versão ${selectedVersion.version_number} · ${selectedVersion.status==='pending'?'Aguardando confirmação do atleta':selectedVersion.status==='active'?'Vigente':'Arquivada'}</p>${pending&&isAthlete?'<button class="btn" id="confirmVersion">Confirmar recebimento desta versão</button>':''}<button class="btn alt" id="newVersion">Criar nova versão</button><button class="icon-action" id="editCurrentProgram" title="Editar programa" aria-label="Editar programa">${editIcon}</button><button class="icon-action danger" id="archiveCurrentProgram" title="Excluir programa" aria-label="Excluir programa">${trashIcon}</button><button class="btn alt" id="newSub">＋ Adicionar treino</button></div><div id="subList"></div><div class="panel"><h3>Solicitar exclusão</h3><p class="muted">A exclusão depende da aprovação do atleta. O histórico de treinos nunca é apagado.</p><button class="btn alt" id="deleteRequest">Solicitar arquivamento</button></div>`);
-  $('newVersion').onclick=()=>{if(isCurrentProgram())newVersion()};$('newSub').onclick=()=>{if(isCurrentProgram())addSubworkout()};$('deleteRequest').onclick=()=>{if(isCurrentProgram())requestDeletion(userId,db,program)};$('editCurrentProgram').onclick=()=>{if(isCurrentProgram())editProgram(program.id,userId,db)};$('archiveCurrentProgram').onclick=()=>{if(isCurrentProgram())archiveProgram(program.id,userId,db)};
+  const confirmControl=pending&&isAthlete?'<button class="btn" id="confirmVersion">Confirmar recebimento desta versão</button>':'';
+  const managementControls=assignedSource
+   ? '<p class="muted">Programa recebido do profissional em modo somente leitura. Para personalizar, crie uma cópia pessoal; o original e o histórico serão preservados.</p><button class="btn" id="forkCurrentProgram">Criar cópia pessoal</button>'
+   : '<button class="btn alt" id="newVersion">Criar nova versão</button><button class="icon-action" id="editCurrentProgram" title="Editar programa" aria-label="Editar programa">'+editIcon+'</button><button class="icon-action danger" id="archiveCurrentProgram" title="Excluir programa" aria-label="Excluir programa">'+trashIcon+'</button><button class="btn alt" id="newSub">＋ Adicionar treino</button>';
+  shell(program.title,`<div class="panel"><p class="muted">${esc(program.description||'')} · Versão ${selectedVersion.version_number} · ${selectedVersion.status==='pending'?'Aguardando confirmação do atleta':selectedVersion.status==='active'?'Vigente':'Arquivada'}</p>${confirmControl}${managementControls}</div><div id="subList"></div><div class="panel"><h3>Solicitar exclusão</h3><p class="muted">A exclusão depende da aprovação do atleta. O histórico de treinos nunca é apagado.</p><button class="btn alt" id="deleteRequest">Solicitar arquivamento</button></div>`);
+  if($('newVersion'))$('newVersion').onclick=()=>{if(isCurrentProgram())newVersion()};
+  if($('newSub'))$('newSub').onclick=()=>{if(isCurrentProgram())addSubworkout()};
+  if($('deleteRequest'))$('deleteRequest').onclick=()=>{if(isCurrentProgram())requestDeletion(userId,db,program)};
+  if($('editCurrentProgram'))$('editCurrentProgram').onclick=()=>{if(isCurrentProgram())editProgram(program.id,userId,db)};
+  if($('archiveCurrentProgram'))$('archiveCurrentProgram').onclick=()=>{if(isCurrentProgram())archiveProgram(program.id,userId,db)};
+  if($('forkCurrentProgram'))$('forkCurrentProgram').onclick=()=>copyAssignedProgram(program.id,userId,db);
   if($('confirmVersion'))$('confirmVersion').onclick=()=>withProgramActionLock('confirmVersion',async()=>{const result=await db.rpc('nexfit_confirm_program_version',{p_version:selectedVersion.id});if(!isCurrentProgram())return false;if(result.error){await showWorkoutDialog({title:'Não foi possível confirmar a versão',message:result.error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Versão confirmada',message:'A nova versão do programa agora está vigente.',confirmLabel:'Continuar'});await openProgram(id,userId,db)});
-  renderSubworkouts(userId,db,program.id,selectedVersion.id,subworkouts.slice());
+  renderSubworkouts(userId,db,program.id,selectedVersion.id,subworkouts.slice(),assignedSource);
  }
  async function newVersion(){
   return withProgramActionLock('newVersion',async()=>{
@@ -1003,7 +1013,7 @@
   section.querySelectorAll('[data-edit-focused-ex]').forEach(b=>b.onclick=()=>{if(isCurrentEditor())editExercise(b.dataset.editFocusedEx)});
   section.querySelectorAll('[data-delete-focused-ex]').forEach(b=>b.onclick=()=>{if(isCurrentEditor())deleteExercise(b.dataset.deleteFocusedEx)});
  }
- async function renderSubworkouts(expectedUserId=userRef()?.id,expectedDb=dbRef(),programId=current?.id,versionId=version?.id,workoutRows=subworkouts.slice()){
+ async function renderSubworkouts(expectedUserId=userRef()?.id,expectedDb=dbRef(),programId=current?.id,versionId=version?.id,workoutRows=subworkouts.slice(),readOnly=false){
    const db=expectedDb,isCurrent=()=>userRef()?.id===expectedUserId&&current?.id===programId&&version?.id===versionId&&editorSubworkoutId===null;
    if(!db||!expectedUserId||!isCurrent())return;
    const workoutIds=workoutRows.map(item=>item.id),exercisesByWorkout=new Map(),sessionCountsByWorkout=new Map(),sessionsByIdentity=new Map(),sessionsByTitle=new Map();
@@ -1049,11 +1059,11 @@
     // Um treino novo, com identity_id próprio, nunca herda a contagem de outro treino homônimo.
     if(!s.identity_id){const legacyTitle=String(s.title||'').trim().toLocaleLowerCase('pt-BR');total=legacyTitle?sessionsByTitle.get(legacyTitle)||0:0}
     const exercises=exercisesByWorkout.get(String(s.id))||[];
-    html+=renderWorkoutSubworkoutMarkup(s,total,exercises,{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon});
+    html+=renderWorkoutSubworkoutMarkup(s,total,exercises,{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon,readOnly});
    }
    if(!isCurrent())return;
    const host=$('subList');if(!host)return;
-   host.innerHTML=html||'<div class="panel muted">Nenhum treino nesta versão. Adicione o primeiro treino.</div>';
+   host.innerHTML=html||'<div class="panel muted">'+(readOnly?'Nenhum treino nesta versão.':'Nenhum treino nesta versão. Adicione o primeiro treino.')+'</div>';
    host.querySelectorAll('[data-add-ex]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedExerciseEdit(programId,b.dataset.workoutIdentity,null,expectedUserId,db,'add')});
    host.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedWorkoutEdit(programId,b.dataset.workoutIdentity,'',expectedUserId,db,'edit')});
    host.querySelectorAll('[data-delete-sub]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedWorkoutEdit(programId,b.dataset.workoutIdentity,'',expectedUserId,db,'delete')});
