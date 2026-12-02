@@ -64,7 +64,7 @@ test('browser loads and caches offline snapshot builder before the strength shel
  assert.match(shell,/buildWorkoutOfflineSnapshots\(programs,workoutsByVersion,versionById,offlineSnapshots\)/);
  assert.match(shell,/filterOfflineSnapshotsForPersonalForks\(cached,plans,renderUserId\)/);
  assert.match(shell,/filterOfflineSnapshotsForPersonalForks\(offlineSnapshots,plans,renderUserId\)/);
- assert.match(shell,/filterProgramsForPersonalForks\(plans\.filter/);
+ assert.match(shell,/filterProgramsForPersonalForks\(plans,renderUserId\)\.filter/);
 });
 
 test('active personal forks hide only the assigned source program from the athlete list',()=>{
