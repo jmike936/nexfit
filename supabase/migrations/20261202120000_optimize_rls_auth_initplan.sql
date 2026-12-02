@@ -16,25 +16,24 @@ BEGIN
     FROM pg_policies
     WHERE schemaname = 'public'
       AND (
-        coalesce(qual, '') ~* 'auth\.(uid|jwt)\s*\('
-        OR coalesce(with_check, '') ~* 'auth\.(uid|jwt)\s*\('
+        (coalesce(qual, '') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(qual, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
+        OR
+        (coalesce(with_check, '') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(with_check, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
       )
-      -- Do not rewrite a policy that already has a scalar auth wrapper. This
-      -- keeps the migration narrowly scoped and avoids nested wrappers.
-      AND coalesce(qual, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\('
-      AND coalesce(with_check, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\('
   LOOP
     using_expression := policy_row.qual;
     check_expression := policy_row.with_check;
 
     IF using_expression IS NOT NULL
-       AND using_expression !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(' THEN
+       AND using_expression !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(' THEN
       using_expression := replace(using_expression, 'auth.uid()', '(select auth.uid())');
       using_expression := replace(using_expression, 'auth.jwt()', '(select auth.jwt())');
     END IF;
 
     IF check_expression IS NOT NULL
-       AND check_expression !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(' THEN
+       AND check_expression !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(' THEN
       check_expression := replace(check_expression, 'auth.uid()', '(select auth.uid())');
       check_expression := replace(check_expression, 'auth.jwt()', '(select auth.jwt())');
     END IF;
