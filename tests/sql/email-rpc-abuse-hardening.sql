@@ -237,13 +237,21 @@ begin
     where schemaname = 'public'
       and tablename = 'nexfit_email_action_limits'
       and policyname = 'nexfit_email_action_limits_deny_api'
+      and coalesce(qual, '') = 'false'
+      and coalesce(with_check, '') = 'false'
   ) then
     raise exception 'Private email rate-limit table must retain its explicit deny-all API policy';
   end if;
 
   if has_table_privilege('anon', 'public.nexfit_email_action_limits', 'SELECT')
-     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'SELECT') then
-    raise exception 'API users must not read the private email rate-limit table';
+     or has_table_privilege('anon', 'public.nexfit_email_action_limits', 'INSERT')
+     or has_table_privilege('anon', 'public.nexfit_email_action_limits', 'UPDATE')
+     or has_table_privilege('anon', 'public.nexfit_email_action_limits', 'DELETE')
+     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'SELECT')
+     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'INSERT')
+     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'UPDATE')
+     or has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'DELETE') then
+    raise exception 'API roles must not have direct access to the private email rate-limit table';
   end if;
 
   if has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'SELECT')
