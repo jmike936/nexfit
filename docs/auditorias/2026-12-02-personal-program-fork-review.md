@@ -73,7 +73,7 @@ A PR #534 foi integrada em `main` no commit `f1f80687a5a2859dbb5a863583199589a1f
 - A lista online remove a origem atribuída quando há uma cópia pessoal ativa.
 - A renderização offline filtra snapshots antigos antes de exibi-los; a atualização online também remove snapshots antigos da origem antes de reconstruir o cache.
 - Cópias públicas, programas de outros atletas e origens de cópias pessoais arquivadas permanecem visíveis conforme esperado.
-- Testes cobrem ownership, status ativo/arquivado, snapshots obsoletos e isolamento entre atletas.
+- Testes cobrem ownership, status ativo/arquivado, snapshots obsoletos e isolamento entre atletas. A PR #536 complementou a proteção calculando as origens ocultadas a partir da lista completa de programas antes de restringir a lista visível aos programas ativos com versão vigente, evitando que um registro de cópia incompleto reexiba a origem.
 - Nenhuma RPC, migration, tabela, policy, grant ou dado Supabase foi alterado.
 
 ### Nova verificação da compatibilidade com cópias públicas
