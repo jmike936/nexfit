@@ -63,3 +63,35 @@ test('browser loads and caches offline snapshot builder before the strength shel
  assert.match(shell,/window\.NexfitWorkoutOfflineSnapshotBuilder/);
  assert.match(shell,/buildWorkoutOfflineSnapshots\(programs,workoutsByVersion,versionById,offlineSnapshots\)/);
 });
+
+test('active personal forks hide only the assigned source program from the athlete list',()=>{
+ const source={id:'assigned-1',athlete_id:'athlete-1',created_by:'coach-1',status:'active'};
+ const fork={id:'fork-1',athlete_id:'athlete-1',created_by:'athlete-1',source_program_id:'assigned-1',status:'active'};
+ const otherAthleteSource={id:'assigned-2',athlete_id:'athlete-2',created_by:'coach-2',status:'active'};
+ const publicSource={id:'public-1',athlete_id:'coach-3',created_by:'coach-3',status:'active',is_public:true};
+ const rows=[source,fork,otherAthleteSource,publicSource];
+ assert.deepEqual(view.filterProgramsForPersonalForks(rows,'athlete-1'),[fork,otherAthleteSource,publicSource]);
+ assert.deepEqual([...view.activePersonalForkSourceIds(rows,'athlete-1')],['assigned-1']);
+});
+
+test('archived personal forks no longer hide their assigned source program',()=>{
+ const source={id:'assigned-1',athlete_id:'athlete-1',created_by:'coach-1',status:'active'};
+ const archivedFork={id:'fork-1',athlete_id:'athlete-1',created_by:'athlete-1',source_program_id:'assigned-1',status:'archived'};
+ assert.deepEqual(view.filterProgramsForPersonalForks([source,archivedFork],'athlete-1'),[source,archivedFork]);
+});
+
+test('offline snapshots remove cached source workouts when a personal fork is active',()=>{
+ const source={id:'assigned-1',athlete_id:'athlete-1',created_by:'coach-1',status:'active'};
+ const fork={id:'fork-1',athlete_id:'athlete-1',created_by:'athlete-1',source_program_id:'assigned-1',status:'active'};
+ const sourceSnapshot={program:source,subworkout:{id:'source-workout'}};
+ const forkSnapshot={program:fork,subworkout:{id:'fork-workout'}};
+ const unrelatedSnapshot={program:{id:'other',athlete_id:'athlete-1',created_by:'athlete-1'},subworkout:{id:'other-workout'}};
+ assert.deepEqual(view.filterOfflineSnapshotsForPersonalForks([sourceSnapshot,forkSnapshot,unrelatedSnapshot],[source,fork],'athlete-1'),[forkSnapshot,unrelatedSnapshot]);
+});
+
+test('personal fork cache filtering fails open for unrelated and unowned source programs',()=>{
+ const foreignSource={id:'assigned-1',athlete_id:'athlete-2',created_by:'coach-1',status:'active'};
+ const fork={id:'fork-1',athlete_id:'athlete-1',created_by:'athlete-1',source_program_id:'assigned-1',status:'active'};
+ assert.deepEqual(view.filterProgramsForPersonalForks([foreignSource,fork],'athlete-1'),[foreignSource,fork]);
+ assert.deepEqual(view.filterProgramsForPersonalForks([foreignSource,fork],null),[foreignSource,fork]);
+});
