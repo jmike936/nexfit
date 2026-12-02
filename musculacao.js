@@ -807,7 +807,7 @@
    const {error}=await db.rpc('nexfit_create_program_for_athlete',{p_email:email,p_title:title,p_description:description});
    if(!isSameAccount())return false;
    if(error){const message=error.message||String(error);if(/row.level security|42501/i.test(message)){await showWorkoutDialog({title:'Permissão de gestão necessária',message:'O Supabase bloqueou a criação do programa para outro atleta. Execute supabase-program-management-policies.sql no SQL Editor do Supabase e confirme que sua autorização de gestão está ativa.',confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Não foi possível enviar o programa',message,confirmLabel:'Entendi',danger:true});return false}
-   await showWorkoutDialog({title:'Programa enviado',message:'O atleta receberá o programa e precisará confirmar o recebimento.',confirmLabel:'Continuar'});
+   await showWorkoutDialog({title:'Solicitação processada',message:'Se o atleta estiver cadastrado e tiver autorizado a gestão de programas, o programa ficará disponível para confirmação. Por segurança, o aplicativo não confirma a existência da conta nem revela permissões.',confirmLabel:'Continuar'});
    await home();
   });
  }
@@ -818,7 +818,7 @@
    const email=$('professionalEmail').value.trim().toLowerCase();if(!email){await showWorkoutDialog({title:'E-mail obrigatório',message:'Informe o e-mail do atleta.',confirmLabel:'Corrigir'});return false}
    const {error}=await db.rpc('nexfit_request_access_by_email',{p_email:email});
    if(!isSameAccount())return false;
-   if(error){await showWorkoutDialog({title:'Não foi possível solicitar acesso',message:error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Solicitação enviada',message:'O atleta precisa aprovar o pedido e escolher as permissões.',confirmLabel:'Continuar'});await home();
+   if(error){await showWorkoutDialog({title:'Não foi possível solicitar acesso',message:error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Solicitação processada',message:'Se o e-mail corresponder a outra conta NEXFIT, a solicitação ficará disponível para aprovação. Por segurança, o aplicativo não confirma se uma conta existe.',confirmLabel:'Continuar'});await home();
   });
  }
  async function decideAccess(id,approve){
