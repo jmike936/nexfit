@@ -56,6 +56,8 @@ jobs:
           done
       - name: Verify read-only legacy identity preflight query
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/preview_legacy_workout_identity_reconciliation.sql
+      - name: Verify detailed legacy identity candidate preview
+        run: psql -v ON_ERROR_STOP=1 -f supabase/operations/20261122001700_reconcile_legacy_workout_identities_preview.sql
       - name: Verify stable workout and exercise identities across versions
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-version-identity-contract.sql
       - name: Verify injected failures during partial version copy cleanup
