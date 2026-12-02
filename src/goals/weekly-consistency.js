@@ -45,6 +45,7 @@
   const lastClosedWeek=currentWeekStart-7;
   const counts=new Map();
   const seenIds=new Set();
+  let currentWeekCount=0;
   for(const activity of Array.isArray(activities)?activities:[]){
    if(!activity||normalized(activity.sport)!==modality)continue;
    const activityDate=parseDateOnly(String(activity.date??activity.activity_date??'').slice(0,10));
@@ -56,19 +57,7 @@
    }
    const start=mondayOf(activityDate);
    counts.set(start,(counts.get(start)||0)+1);
-  }
-  let currentWeekCount=0;
-  for(const activity of Array.isArray(activities)?activities:[]){
-   if(!activity||normalized(activity.sport)!==modality)continue;
-   const activityDate=parseDateOnly(String(activity.date??activity.activity_date??'').slice(0,10));
-   if(activityDate===null||activityDate<currentWeekStart||activityDate>todaySerial)continue;
-   if(activity.id!==undefined&&activity.id!==null){
-    const id=String(activity.id);
-    if(!seenIds.has(id))continue;
-    // Count each persisted activity id once in the current week.
-    seenIds.delete(id);
-   }
-   currentWeekCount++;
+   if(activityDate>=currentWeekStart&&activityDate<=todaySerial)currentWeekCount++;
   }
   const weeks=[];
   for(let start=firstEligibleWeek;start<=lastClosedWeek&&weeks.length<2600;start+=7){
