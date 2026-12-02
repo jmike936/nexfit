@@ -20,7 +20,7 @@ declare
   public_exercise uuid;
   public_copy uuid;
   public_copy_retry uuid;
-  session_id uuid;
+  v_session_id uuid;
   set_log_count integer;
 begin
   insert into auth.users(id,email) values
@@ -51,10 +51,10 @@ begin
   -- Keep real session data attached to the assigned source.
   insert into public.training_sessions(athlete_id,program_id,version_id,subworkout_id,status)
   values (athlete,assigned_program,assigned_version,assigned_workout,'completed')
-  returning id into session_id;
+  returning id into v_session_id;
 
-  insert into public.training_set_logs(session_id,exercise_id,set_number,reps_completed,load_kg)
-  values (session_id,assigned_exercise,1,8,60);
+  insert into public.training_set_logs(v_session_id,exercise_id,set_number,reps_completed,load_kg)
+  values (v_session_id,assigned_exercise,1,8,60);
 
   perform set_config('request.jwt.claim.sub',athlete::text,true);
 
@@ -102,8 +102,8 @@ begin
     raise exception 'Assigned fork lost exercise metadata';
   end if;
 
-  if (select count(*) from public.training_sessions where id=session_id) <> 1
-     or (select count(*) from public.training_set_logs where session_id=session_id) <> 1 then
+  if (select count(*) from public.training_sessions ts where ts.id=v_session_id) <> 1
+     or (select count(*) from public.training_set_logs l where l.session_id=v_session_id) <> 1 then
     raise exception 'Assigned fork modified source workout history';
   end if;
 
