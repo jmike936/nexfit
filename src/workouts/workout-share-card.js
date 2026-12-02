@@ -103,14 +103,18 @@
    canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar o resumo em imagem.')),'image/png');
   });
  }
- async function shareOrDownloadWorkoutCard(data,{navigatorRef=globalThis.navigator,documentRef=globalThis.document,URLRef=globalThis.URL,FileCtor=globalThis.File,setTimeoutRef=globalThis.setTimeout,createBlob=createWorkoutShareCardBlob}={}){
-  const blob=await createBlob(data,{documentRef});
+ async function shareOrDownloadWorkoutCardBlob(blob,{navigatorRef=globalThis.navigator,documentRef=globalThis.document,URLRef=globalThis.URL,FileCtor=globalThis.File,setTimeoutRef=globalThis.setTimeout}={}){
+  if(!blob)throw new Error('A imagem do resumo ainda não está pronta.');
   const fileName='nexfit-resumo-treino.png';
   if(typeof FileCtor==='function'&&navigatorRef?.share&&navigatorRef?.canShare){
    const file=new FileCtor([blob],fileName,{type:'image/png'});
-   if(navigatorRef.canShare({files:[file]})){
+   let canShare=false;
+   try{canShare=!!navigatorRef.canShare({files:[file]})}catch(_error){}
+   if(canShare){
     try{
-     await navigatorRef.share({files:[file],title:'Meu treino no NEXFIT',text:'Resumo do meu treino.'});
+     // Call share synchronously before the first await to preserve transient user activation.
+     const pendingShare=navigatorRef.share({files:[file],title:'Meu treino no NEXFIT',text:'Resumo do meu treino.'});
+     await pendingShare;
      return 'shared';
     }catch(error){
      if(error?.name==='AbortError')throw error;
@@ -124,5 +128,10 @@
   if(typeof URLRef.revokeObjectURL==='function'){const revoke=()=>URLRef.revokeObjectURL(url);if(typeof setTimeoutRef==='function')setTimeoutRef(revoke,1000);else revoke()}
   return 'downloaded';
  }
- return Object.freeze({buildWorkoutShareCardData,drawWorkoutShareCard,createWorkoutShareCardBlob,shareOrDownloadWorkoutCard,formatDuration});
+ async function shareOrDownloadWorkoutCard(data,options={}){
+  const createBlob=options.createBlob||createWorkoutShareCardBlob;
+  const blob=await createBlob(data,{documentRef:options.documentRef||globalThis.document});
+  return shareOrDownloadWorkoutCardBlob(blob,options);
+ }
+ return Object.freeze({buildWorkoutShareCardData,drawWorkoutShareCard,createWorkoutShareCardBlob,shareOrDownloadWorkoutCard,shareOrDownloadWorkoutCardBlob,formatDuration});
 });
