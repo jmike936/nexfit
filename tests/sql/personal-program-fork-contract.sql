@@ -170,7 +170,7 @@ begin
     raise exception 'Public copy did not preserve workout identity';
   end if;
 
-  if (select identity_id from public.training_exercises e
+  if (select e.identity_id from public.training_exercises e
       join public.training_subworkouts s on s.id=e.subworkout_id
       where s.version_id=(select current_version_id from public.training_programs where id=public_copy))
      is distinct from (select identity_id from public.training_exercises where id=public_exercise) then
