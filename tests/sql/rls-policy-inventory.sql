@@ -7,22 +7,22 @@ DECLARE
   uid_wrappers integer;
   jwt_wrappers integer;
 BEGIN
-  expression := regexp_replace(
-    expression,
+  v_expression := regexp_replace(
+    v_expression,
     '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
     '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
     'gi'
   );
-  expression := regexp_replace(
-    expression,
+  v_expression := regexp_replace(
+    v_expression,
     '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
     '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
     'gi'
   );
-  expression := regexp_replace(v_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
-  expression := regexp_replace(v_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
-  expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
-  expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
+  v_expression := regexp_replace(v_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
+  v_expression := regexp_replace(v_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+  v_expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
+  v_expression := replace(v_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
 
   IF regexp_replace(
        v_expression,
@@ -30,7 +30,7 @@ BEGIN
        '',
        'gi'
      ) ~* 'auth\.(uid|jwt)\s*\(' THEN
-    RAISE EXCEPTION 'Mixed auth expression still contains an unwrapped auth call: %', expression;
+    RAISE EXCEPTION 'Mixed auth expression still contains an unwrapped auth call: %', v_expression;
   END IF;
 
   uid_wrappers := (length(v_expression) - length(replace(v_expression, '(select auth.uid())', ''))) / length('(select auth.uid())');
