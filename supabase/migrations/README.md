@@ -36,6 +36,7 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 18. `20261122001800_exercise_image_library_seed.sql` — imagens e grupos musculares da biblioteca visual.
 19. `20261123001900_harden_rls_helper_function_grants.sql` — primeira restrição de execução de helpers `SECURITY DEFINER` (não remove grants diretos a `anon`).
 20. `20261124000100_harden_public_schema_privileges.sql` — corrige a confirmação de versão sem autenticação, restringe até 11 RPCs privilegiadas auditadas que existirem no banco (incluindo RPCs legadas fora da cadeia de instalação), remove privilégios de tabela de `anon`, remove privilégios administrativos desnecessários de `authenticated` e endurece os privilégios padrão de funções.
+21. `20261202090000_harden_personal_program_forks.sql` — torna cópias públicas e atribuídas idempotentes, serializa tentativas por atleta/origem, preserva identidades e metadados, e permite confirmar versões de uma cópia pessoal sem arquivar a origem atribuída.
 
 ### Observações importantes
 
@@ -68,3 +69,9 @@ Esse teste verifica sintaxe, dependências de criação, reexecução estrutural
 A migration `20261124000100_harden_public_schema_privileges.sql` foi criada a partir dos retornos read-only do projeto real. Ela revoga os grants diretos de `anon` nas RPCs `SECURITY DEFINER`, também remove grants `PUBLIC` quando existentes, preserva execução para `authenticated` e `service_role`, elimina privilégios de tabela de `anon`, remove `TRUNCATE`/`REFERENCES`/`TRIGGER` (e `MAINTAIN` no PostgreSQL 17+) de `authenticated`, corrige a validação de identidade de `nexfit_confirm_program_version` e remove o `EXECUTE` implícito de `PUBLIC` globalmente e os grants automáticos de `anon`/`authenticated` no schema `public` para funções futuras. Se o executor não puder alterar os privilégios padrão de `supabase_admin`, a migration emite um aviso e essa etapa precisa ser executada por um membro desse papel.
 
 A migration não altera registros de atletas nem dados de treino. O teste `tests/sql/security-definer-acl-regression.sql` valida grants, privilégios de tabelas, ACLs padrão e rejeição de chamada sem JWT. O rollback correspondente está em `supabase/operations/rollback_harden_public_schema_privileges.sql`; ele restaura deliberadamente grants inseguros anteriores e só deve ser usado em emergência após avaliação de risco.
+
+### Cópias pessoais de programas
+
+A migration `20261202090000_harden_personal_program_forks.sql` cria um índice único parcial para impedir duas cópias pessoais ativas da mesma origem por atleta. As RPCs de cópia pública e de programa atribuído usam a mesma chave de advisory lock, retornam a cópia ativa existente em retries e preservam `identity_id` e os metadados disponíveis de exercícios. A RPC de cópia atribuída só aceita programa ativo atribuído ao próprio atleta por outra conta. Sessões e séries não são copiadas, movidas ou apagadas. A confirmação de uma versão pessoal desconsidera apenas o programa de origem associado; outros programas ativos na mesma categoria continuam bloqueando a confirmação.
+
+O teste `tests/sql/personal-program-fork-contract.sql` cobre retries, identidade, metadados, preservação do histórico, confirmação e bloqueio por programa não relacionado. O workflow PostgreSQL efêmero executa esse contrato; ele não substitui validação em Supabase/PostgREST real nem teste de concorrência com duas conexões simultâneas.
