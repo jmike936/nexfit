@@ -82,13 +82,13 @@ begin
     raise exception 'Self-addressed request leaked a non-null result';
   end if;
 
-  v_result := public.nexfit_request_access_by_email('athlete@example.test');
+  v_result := public.nexfit_request_access_by_email('unrelated@example.test');
   if v_result is not null then
     raise exception 'Existing email returned a target-identifying value';
   end if;
 
   -- Repeating an already-pending request must not create another notification.
-  perform public.nexfit_request_access_by_email('athlete@example.test');
+  perform public.nexfit_request_access_by_email('unrelated@example.test');
 
   -- Unknown and known-but-ineligible emails both return null for program delivery.
   v_result := public.nexfit_create_program_for_athlete(
@@ -187,7 +187,7 @@ declare
 begin
   select count(*) into v_notifications
   from public.app_notifications
-  where user_id = '41000000-0000-4000-8000-000000000002'
+  where user_id = '41000000-0000-4000-8000-000000000003'
     and type = 'professional_access_request';
   if v_notifications <> 1 then
     raise exception 'Expected exactly one notification for repeated pending access requests; found %', v_notifications;
