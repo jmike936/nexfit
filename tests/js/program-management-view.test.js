@@ -36,7 +36,9 @@ test('assigned program source exposes only the personal-copy action',()=>{
  assert.ok(html.includes('Programa recebido do profissional · Original preservado'));
  assert.ok(html.includes('data-fork-program="assigned-1"'));
  assert.ok(html.includes('Criar cópia pessoal'));
- for(const attribute of ['data-manage-program','data-toggle-public','data-edit-program','data-archive-program'])assert.ok(!html.includes(attribute+'="assigned-1"'));
+ assert.ok(html.includes('data-manage-program="assigned-1"'));
+ assert.ok(html.includes('Ver programa'));
+ for(const attribute of ['data-toggle-public','data-edit-program','data-archive-program'])assert.ok(!html.includes(attribute+'="assigned-1"'));
 });
 
 test('program management markup escapes IDs and shows the empty state',()=>{
