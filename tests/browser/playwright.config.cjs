@@ -1,7 +1,7 @@
 'use strict';
 module.exports={
  testDir:'.',
- testMatch:'offline-sync.spec.cjs',
+ testMatch:['offline-sync.spec.cjs','workout-share-card.spec.cjs'],
  fullyParallel:false,
  reporter:'line',
  use:{baseURL:'http://127.0.0.1:4173',browserName:'chromium'},
