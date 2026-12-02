@@ -11,8 +11,8 @@ const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 function createWorkout(id,title,executionDate=null){
  return {program:{id:'program-'+id},workout:{id,title},executionDate};
 }
-function lastExecutionForWorkout(programId,workout){
- return items.find(item=>item.program.id===programId&&item.workout.id===workout.id)?.executionDate||null;
+function lastExecutionForWorkout(programId,workout,lastExecution,sourceProgramId){
+ return items.find(item=>item.program.id===programId&&item.workout.id===workout.id)?.executionDate||items.find(item=>item.program.id===sourceProgramId&&item.workout.id===workout.id)?.executionDate||null;
 }
 let items=[];
 
