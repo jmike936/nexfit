@@ -157,6 +157,7 @@ async function runVersionCopy(failAt = null) {
     version: { id: 'active-version', status: 'active' },
     editorSubworkoutId: null,
     userRef: () => ({ id: 'athlete-1' }),
+    canEditProgramLocally: () => true,
     withProgramActionLock: (_name, action) => action(),
     showWorkoutDialog: async options => {
       dialogs.push(options);
