@@ -4,6 +4,8 @@
 **Projeto:** NEXFIT Project (gzjikviceevnjjobhtrh).  
 **Regra de segurança:** não aplicar migrations, DDL ou mudanças de política no projeto de produção enquanto não existir backup externo recuperável e teste de restauração aprovado.
 
+**Plano da organização verificado:** Free. Portanto, não presumir disponibilidade de backups físicos/PITR do Supabase; o plano operacional é exportação lógica externa via CLI e restauração local isolada. Não criar projeto/branch pago para ensaio sem orçamento e aprovação explícitos.
+
 ## Por que o backup pelo Dashboard não é a única opção
 
 O Supabase documenta exportação lógica com Supabase CLI (`db dump`) para projetos que precisam manter cópias fora da plataforma. O procedimento requer Supabase CLI, Docker e uma connection string obtida no painel Connect. Use a opção `--db-url` explicitamente: não use `--remote` neste procedimento. Prefira Session Pooler em redes sem IPv6. A CLI v3 passou a operar localmente por padrão e mudou confirmações de operações hospedadas; mantenha a CLI atualizada, confira `supabase --version` e leia `supabase db dump --help` antes de executar. O uso explícito de `--db-url` aponta o dump à conexão informada e não aplica migrations.
