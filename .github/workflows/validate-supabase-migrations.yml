@@ -5,7 +5,16 @@ on:
       - 'supabase/migrations/**'
       - 'tests/sql/**'
       - 'supabase/operations/**'
+      - 'ROADMAP.md'
       - '.github/workflows/validate-supabase-migrations.yml'
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/sql/**'
+      - 'supabase/operations/**'
+      - 'ROADMAP.md'
+      - '.github/workflows/validate-supabase-migrations.yml'
+  workflow_dispatch:
 jobs:
   postgres-smoke:
     name: PostgreSQL ${{ matrix.postgres-version }} smoke
@@ -134,6 +143,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/security-definer-acl-regression.sql
       - name: Verify private avatar Storage isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/storage-rls-isolation.sql
+      - name: Verify email RPC enumeration, idempotency and rate limits
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/email-rpc-abuse-hardening.sql
       - name: Seed disposable PostgREST RPC fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-postgrest-fixture.sql
       - name: Start disposable PostgREST
