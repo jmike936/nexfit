@@ -106,6 +106,7 @@
  const workoutOfflineSnapshotBuilder=window.NexfitWorkoutOfflineSnapshotBuilder;
  if(!workoutOfflineSnapshotBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os dados offline dos treinos.';return}
  const {buildWorkoutOfflineSnapshots,filterProgramsForPersonalForks,filterOfflineSnapshotsForPersonalForks}=workoutOfflineSnapshotBuilder;
+ const workoutShareCard=window.NexfitWorkoutShareCard;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -2104,11 +2105,25 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return api.detectNewRecords({currentLogs,currentExercises:exercises,historicalLogs,historicalExercises:exercisesQ.data||[]});
   }catch(error){console.warn('Não foi possível comparar recordes pessoais',error);return []}
  }
- function renderWorkoutCompletion(summary){
+ function renderWorkoutCompletion(summary,shareCardData){
   section.classList.remove('training-gallery');
   section.innerHTML=renderWorkoutCompletionMarkup(summary,{formatWorkoutTime,escapeHtml:esc,normalizeHumanText});
   $('completionBackToWorkouts').onclick=()=>home();
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
+  const shareButton=$('completionShareSummary');
+  if(shareButton){
+   shareButton.hidden=!shareCardData||!workoutShareCard;
+   shareButton.onclick=async()=>{
+    if(shareButton.disabled||!shareCardData||!workoutShareCard)return;
+    shareButton.disabled=true;shareButton.textContent='Preparando imagem…';
+    try{
+     const result=await workoutShareCard.shareOrDownloadWorkoutCard(shareCardData);
+     await showWorkoutDialog({title:result==='shared'?'Resumo compartilhado':'Imagem pronta',message:result==='shared'?'O resumo foi enviado pelo compartilhamento do aparelho.':'A imagem do resumo foi baixada para este dispositivo.',confirmLabel:'Continuar'});
+    }catch(error){
+     if(error?.name!=='AbortError')await showWorkoutDialog({title:'Não foi possível compartilhar',message:error?.message||'Tente novamente em instantes.',confirmLabel:'Entendi',danger:true});
+    }finally{shareButton.disabled=false;shareButton.textContent='Compartilhar resumo'}
+   };
+  }
  }
  async function finishSession(){
   if(actionLocks.has('savingSet')){await showWorkoutDialog({title:'Aguarde o registro',message:'Ainda estamos salvando uma série. Assim que terminar, você poderá finalizar o treino.',confirmLabel:'Entendi'});return}
@@ -2136,10 +2151,11 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    finishedAt,startedAt:session.started_at,totalSets:sessionPlan.length,
    sessionSetLogs,progress,personalRecords,synced:!!synced
   });
+  const shareCardData=workoutShareCard?.buildWorkoutShareCardData({summary,exercises:sessionExerciseRows,setLogs:sessionSetLogs})||null;
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
   if(finishingSessionOwner===sessionId){actionLocks.delete('finishingSession');finishingSessionOwner=null}
-  renderWorkoutCompletion(summary);
+  renderWorkoutCompletion(summary,shareCardData);
  }
  window.beginStrengthActivity=async function(){
   const db=dbRef(),u=userRef(),userId=u?.id;if(!db||!userId){await showWorkoutDialog({title:'Faça login',message:'Entre na sua conta para iniciar um treino.',confirmLabel:'Entendi'});return false}
