@@ -199,6 +199,17 @@ begin
     raise exception 'Expected exactly one notification for repeated pending access requests; found %', v_notifications;
   end if;
 
+  if not exists (
+    select 1
+    from public.athlete_professional_access
+    where athlete_id = '41000000-0000-4000-8000-000000000002'
+      and professional_id = '41000000-0000-4000-8000-000000000001'
+      and status = 'active'
+      and can_manage_programs = true
+  ) then
+    raise exception 'An existing active professional relationship was downgraded or its permissions changed';
+  end if;
+
   select count(*) into v_programs
   from public.training_programs
   where athlete_id = '41000000-0000-4000-8000-000000000002'
@@ -221,8 +232,46 @@ begin
     raise exception 'Authenticated users must not read the private email rate-limit table';
   end if;
 
-  if has_function_privilege('anon', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE') then
-    raise exception 'Anonymous users must not execute the private email limiter helper';
+  if has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'SELECT')
+     or has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'INSERT')
+     or has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'UPDATE')
+     or has_table_privilege('service_role', 'public.nexfit_email_action_limits', 'DELETE') then
+    raise exception 'Service role must not have direct access to the private email rate-limit table';
+  end if;
+
+  if has_function_privilege('anon', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE')
+     or has_function_privilege('authenticated', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE')
+     or has_function_privilege('service_role', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE') then
+    raise exception 'The private email limiter helper must not be directly executable by API roles';
+  end if;
+
+  if has_function_privilege('anon', 'public.nexfit_request_access_by_email(text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.nexfit_create_program_for_athlete(text,text,text)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.share_workout_by_email(uuid,text,text)', 'EXECUTE') then
+    raise exception 'Anonymous users must not execute email-based RPCs';
+  end if;
+
+  if not exists (
+    select 1
+    from pg_proc p
+    where p.oid = 'public.nexfit_consume_email_action_limit(text,bytea)'::regprocedure
+      and p.prosecdef
+      and coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']
+  ) then
+    raise exception 'Private email limiter helper must be SECURITY DEFINER with an empty search_path';
+  end if;
+
+  if exists (
+    select 1
+    from pg_proc p
+    where p.oid in (
+      'public.nexfit_request_access_by_email(text)'::regprocedure,
+      'public.nexfit_create_program_for_athlete(text,text,text)'::regprocedure,
+      'public.share_workout_by_email(uuid,text,text)'::regprocedure
+    )
+      and (not p.prosecdef or not (coalesce(p.proconfig, array[]::text[]) @> array['search_path=""']))
+  ) then
+    raise exception 'Email RPCs must be SECURITY DEFINER with an empty search_path';
   end if;
 end
 $assertions$;
