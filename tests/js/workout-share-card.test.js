@@ -102,6 +102,17 @@ test('uses native file sharing when the device supports shared files',async()=>{
  assert.equal(downloaded,false);
 });
 
+test('invokes native sharing synchronously when a prebuilt blob is supplied',async()=>{
+ let called=false;
+ class FakeFile{constructor(parts,name,options){this.parts=parts;this.name=name;this.type=options.type}}
+ const pending=share.shareOrDownloadWorkoutCardBlob({type:'image/png'},{
+  navigatorRef:{canShare:()=>true,share:()=>{called=true;return Promise.resolve()}},
+  FileCtor:FakeFile
+ });
+ assert.equal(called,true,'navigator.share must be called before the helper yields');
+ assert.equal(await pending,'shared');
+});
+
 test('downloads the PNG when file sharing is unavailable',async()=>{
  let clicked=false,appended=false,revoked=false;
  const link={style:{},click(){clicked=true},remove(){}};
