@@ -7,7 +7,7 @@
  'use strict';
  function sortWorkoutsByLastExecution(workouts,lastExecution,lastExecutionForWorkout){
   return workouts.sort((a,b)=>{
-   const da=lastExecutionForWorkout(a.program.id,a.workout,lastExecution),db=lastExecutionForWorkout(b.program.id,b.workout,lastExecution);
+   const da=lastExecutionForWorkout(a.program.id,a.workout,lastExecution,a.program.source_program_id),db=lastExecutionForWorkout(b.program.id,b.workout,lastExecution,b.program.source_program_id);
    if(!da&&db)return -1;
    if(da&&!db)return 1;
    if(da&&db){const diff=da.localeCompare(db);if(diff)return diff}
