@@ -140,4 +140,7 @@ test('PWA loads the share module before musculacao and caches the same versioned
  assert.ok(serviceWorker.includes(modulePath));
  assert.match(shell,/NexfitWorkoutShareCard/);
  assert.match(shell,/completionShareSummary/);
+ const capture=shell.indexOf('const shareCardData=workoutShareCard?.buildWorkoutShareCardData');
+ const reset=shell.indexOf('session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];',capture);
+ assert.ok(capture>=0&&reset>capture,'share data must be captured before session arrays are cleared');
 });
