@@ -74,6 +74,7 @@ begin
   select p.title into v_existing_title
   from public.training_programs p
   where p.athlete_id = v_user
+    and p.id <> v_origin.id
     and p.status = 'active'
     and lower(trim(coalesce(
       substring(p.description from '\[MODALIDADE:\s*([^\]]+)\]'),
