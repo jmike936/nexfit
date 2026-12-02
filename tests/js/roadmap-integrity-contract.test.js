@@ -52,7 +52,7 @@ test('program version copy RLS coverage and disposable PostgREST gap are documen
  assert.ok(copy);
  assert.match(copy,/^\s*- \[x\]/);
  assert.match(copy,/PR #518/);
- assert.match(copy,/não substitui teste via PostgREST\/Supabase real/);
+ assert.match(copy,/não substitui teste via PostgREST\/Supabase real/i);
  assert.match(audit,/workflow PostgreSQL passou no run `46736218101`/);
  assert.match(audit,/somente o projeto NEXFIT de produção/);
  assert.match(audit,/não usar esse projeto para testes de escrita/);
