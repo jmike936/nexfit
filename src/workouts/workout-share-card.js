@@ -67,14 +67,14 @@
   ctx.fillStyle='#b7f34a';ctx.font='900 42px Inter,Arial,sans-serif';ctx.fillText('NEXFIT',76,100);
   ctx.fillStyle='#9cae99';ctx.font='500 24px Inter,Arial,sans-serif';ctx.fillText(data.dateLabel,78,154);
   ctx.fillStyle='#f4f7fa';ctx.font='800 58px Inter,Arial,sans-serif';
-  const title=String(data.workoutTitle||'Treino').slice(0,42);ctx.fillText(title,76,260,{maxWidth:920});
+  const title=String(data.workoutTitle||'Treino').slice(0,42);ctx.fillText(title,76,260,920);
   const stats=[['DURAÇÃO',formatDuration(data.durationSeconds)],['SÉRIES',String(data.completedSets)],['VOLUME DE CARGA',data.volumeKg.toLocaleString('pt-BR',{maximumFractionDigits:1})+' kg'],['EXERCÍCIOS',String(data.completedExercises)]];
   const cardW=448,cardH=176,gap=24,startY=330;
   stats.forEach((item,index)=>{
    const x=76+(index%2)*(cardW+24),y=startY+Math.floor(index/2)*(cardH+24);
    roundedRect(ctx,x,y,cardW,cardH,22);ctx.fillStyle='#202d26';ctx.fill();
    ctx.fillStyle='#a6b49f';ctx.font='700 22px Inter,Arial,sans-serif';ctx.fillText(item[0],x+28,y+48);
-   ctx.fillStyle='#d5ff7b';ctx.font='800 48px Inter,Arial,sans-serif';ctx.fillText(item[1],x+28,y+116,{maxWidth:cardW-56});
+   ctx.fillStyle='#d5ff7b';ctx.font='800 48px Inter,Arial,sans-serif';ctx.fillText(item[1],x+28,y+116,cardW-56);
   });
   let y=770;
   if(data.exerciseNames.length){
@@ -86,7 +86,7 @@
    y=Math.max(y+18,1070);ctx.fillStyle='#d5ff7b';ctx.font='800 26px Inter,Arial,sans-serif';ctx.fillText('🏆 NOVOS RECORDES',76,y);y+=42;
    ctx.fillStyle='#f4f7fa';ctx.font='600 21px Inter,Arial,sans-serif';
    for(const item of data.personalRecords.slice(0,3)){
-    const values=item.records.map(record=>record.label+(record.value==null?'':' · '+record.value+(record.type==='reps'?' reps':' kg'))).join(' / ');
+    const values=item.records.map(record=>record.label+(record.value==null?'':' · '+(record.type==='duration'?formatDuration(record.value):record.value+(record.type==='reps'?' reps':' kg')))).join(' / ');
     ctx.fillText((item.exerciseName+': '+values).slice(0,78),80,y);y+=34;
    }
   }
@@ -103,7 +103,7 @@
    canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('Não foi possível gerar o resumo em imagem.')),'image/png');
   });
  }
- async function shareOrDownloadWorkoutCard(data,{navigatorRef=globalThis.navigator,documentRef=globalThis.document,URLRef=globalThis.URL,FileCtor=globalThis.File,createBlob=createWorkoutShareCardBlob}={}){
+ async function shareOrDownloadWorkoutCard(data,{navigatorRef=globalThis.navigator,documentRef=globalThis.document,URLRef=globalThis.URL,FileCtor=globalThis.File,setTimeoutRef=globalThis.setTimeout,createBlob=createWorkoutShareCardBlob}={}){
   const blob=await createBlob(data,{documentRef});
   const fileName='nexfit-resumo-treino.png';
   if(typeof FileCtor==='function'&&navigatorRef?.share&&navigatorRef?.canShare){
@@ -121,7 +121,7 @@
   if(!documentRef?.createElement||!URLRef?.createObjectURL)throw new Error('Compartilhamento e download não estão disponíveis neste navegador.');
   const url=URLRef.createObjectURL(blob),link=documentRef.createElement('a');
   link.href=url;link.download=fileName;link.style.display='none';documentRef.body.append(link);link.click();link.remove();
-  if(typeof URLRef.revokeObjectURL==='function')URLRef.revokeObjectURL(url);
+  if(typeof URLRef.revokeObjectURL==='function'){const revoke=()=>URLRef.revokeObjectURL(url);if(typeof setTimeoutRef==='function')setTimeoutRef(revoke,1000);else revoke()}
   return 'downloaded';
  }
  return Object.freeze({buildWorkoutShareCardData,drawWorkoutShareCard,createWorkoutShareCardBlob,shareOrDownloadWorkoutCard,formatDuration});
