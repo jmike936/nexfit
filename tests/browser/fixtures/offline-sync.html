@@ -9,12 +9,13 @@
    const read=()=>JSON.parse(localStorage.getItem('nexfit-test-server-state')||'{"sessions":{},"logs":{},"activities":{}}');
    const write=state=>localStorage.setItem('nexfit-test-server-state',JSON.stringify(state));
    const failIfOffline=()=>localStorage.getItem('nexfit-test-backend-offline')==='true';
+   const failOnce=stage=>{if(localStorage.getItem('nexfit-test-fail-stage')!==stage)return false;localStorage.removeItem('nexfit-test-fail-stage');return true};
    return {
     async upsertSession(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.sessions[row.id]={...(s.sessions[row.id]||{}),...row};write(s);return {data:null,error:null}},
-    async upsertSetLogs(rows){if(failIfOffline())return {error:new Error('offline')};const s=read();for(const row of rows)s.logs[row.exercise_id+':'+row.set_number]=row;write(s);return {data:null,error:null}},
-    async completeSession(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.sessions[row.id]={...(s.sessions[row.id]||{}),...row};write(s);return {data:null,error:null}},
+    async upsertSetLogs(rows){if(failIfOffline())return {error:new Error('offline')};const s=read();for(const row of rows)s.logs[row.exercise_id+':'+row.set_number]=row;write(s);if(failOnce('set_logs_after_commit'))return {error:new Error('response interrupted after set-log commit')};return {data:null,error:null}},
+    async completeSession(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.sessions[row.id]={...(s.sessions[row.id]||{}),...row};write(s);if(failOnce('session_complete_after_commit'))return {error:new Error('response interrupted after session completion')};return {data:null,error:null}},
     async findActivityByMarker(userId,notes){const s=read();const row=Object.values(s.activities).find(x=>x.user_id===userId&&x.notes===notes);return {data:row?{id:row.id}:null,error:null}},
-    async insertActivity(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.activities[row.id]=row;write(s);return {data:{id:row.id},error:null}},
+    async insertActivity(row){if(failIfOffline())return {error:new Error('offline')};const s=read();s.activities[row.id]=row;write(s);if(failOnce('activity_after_commit'))return {error:new Error('response interrupted after activity insert')};return {data:{id:row.id},error:null}},
     async findActivityByIdAndMarker(id,userId,notes){const row=read().activities[id];return {data:row&&row.user_id===userId&&row.notes===notes?{id:row.id}:null,error:null}}
    };
   };
