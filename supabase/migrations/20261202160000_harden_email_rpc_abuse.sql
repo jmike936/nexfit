@@ -1,5 +1,5 @@
 -- NEXFIT: reduce account enumeration and abuse in email-based RPCs.
--- Stores only SHA-256 email fingerprints in a private, short-lived rate-limit table.
+-- Stores only caller fingerprints in a private, short-lived rate-limit table; recipient emails are not used as limiter keys.
 begin;
 
 create schema if not exists extensions;
@@ -59,7 +59,7 @@ begin
 
   v_action_limit := case p_action
     when 'request_access' then 10
-    when 'create_program' then 5
+    when 'create_program' then 10
     when 'share_workout' then 10
     else null
   end;
