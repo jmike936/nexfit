@@ -529,6 +529,7 @@
    }
    if(!data){await showWorkoutDialog({title:'Cópia não confirmada',message:'O banco não retornou a identificação da cópia. Atualize a tela antes de tentar novamente.',confirmLabel:'Entendi',danger:true});return false}
    await showWorkoutDialog({title:'Cópia pessoal criada',message:'Agora você pode editar seus treinos sem alterar o programa original do profissional.',confirmLabel:'Continuar'});
+   activeTrainingTab='mine';
    await home();
    return true;
   }finally{copyingAssignedPrograms.delete(String(id))}
