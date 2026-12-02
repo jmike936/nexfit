@@ -28,8 +28,8 @@ O Supabase documenta exportação lógica com Supabase CLI (`db dump`) para proj
 Executar os três dumps separadamente:
 
     supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/roles.sql" --role-only
-    supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
-    supabase db dump --remote="$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
+    supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/schema.sql"
+    supabase db dump --db-url "$SUPABASE_DB_URL" -f "$BACKUP_DIR/data.sql" --use-copy --data-only -x "storage.buckets_vectors" -x "storage.vector_indexes"
     sha256sum "$BACKUP_DIR/roles.sql" "$BACKUP_DIR/schema.sql" "$BACKUP_DIR/data.sql" > "$BACKUP_DIR/SHA256SUMS"
     unset SUPABASE_DB_URL
 
