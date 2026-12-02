@@ -59,11 +59,11 @@ BEGIN
     SELECT 1 FROM pg_policies
     WHERE schemaname='public'
       AND (
-        (coalesce(qual,'') ~* 'auth\\.(uid|jwt)\\s*\\('
-          AND coalesce(qual,'') !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(')
+        (coalesce(qual,'') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(qual,'') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
         OR
-        (coalesce(with_check,'') ~* 'auth\\.(uid|jwt)\\s*\\('
-          AND coalesce(with_check,'') !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(')
+        (coalesce(with_check,'') ~* 'auth\.(uid|jwt)\s*\('
+          AND coalesce(with_check,'') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
       )
   ) THEN
     RAISE EXCEPTION 'An unwrapped auth.uid/auth.jwt call remains in an RLS policy';
