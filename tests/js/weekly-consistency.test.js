@@ -83,6 +83,7 @@ test('deduplicates persisted activity IDs and keeps modalities independent',()=>
    activity('same','Musculação','2026-11-16'),
    activity('run','Corrida','2026-11-17'),
    activity('second','Musculação','2026-11-18'),
+   activity('today','Musculação','2026-11-24'),
    activity('today','Musculação','2026-11-24')
   ]
  });
