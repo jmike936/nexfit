@@ -1,5 +1,9 @@
 name: Validate application scripts
 on:
+  push:
+    branches:
+      - feat/weekly-workout-consistency-stacked
+  workflow_dispatch:
   pull_request:
     paths:
       - '**.js'
