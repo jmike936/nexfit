@@ -47,7 +47,7 @@ Princípios para orientar a implementação gradual:
 
 1. **Resumo de treino compartilhável (#552):** primeira entrega em andamento. Baixo acoplamento, usa somente dados já disponíveis na conclusão, funciona offline e não exige migration.
 2. **Consistência semanal (#554):** em implementação. O motor puro, os testes de calendário e a integração inicial no perfil estão na branch empilhada sobre #553; requer CI e validação mobile.
-3. **Acompanhamento corporal (peso e medidas):** após desbloquear a estratégia de backup/restauração e a reconciliação do Supabase. Exige modelo aditivo, RLS por atleta, consentimento, exportação e exclusão; fotos ficam bloqueadas até a política de armazenamento privado estar pronta.
+3. **Acompanhamento corporal (peso e medidas) (#556):** escopo planejado; iniciar somente após backup/restauração lógica ensaiados e reconciliação do Supabase. Exige modelo aditivo, RLS por atleta, consentimento, exportação e exclusão; sem fotos na primeira versão.
 4. **Recursos sociais (feed, desafios, grupos e ranking):** somente depois de privacidade granular, controles de audiência, bloqueio/denúncia e regras mínimas de moderação.
 5. **Integrações externas e plano premium:** horizonte posterior; não iniciar cobrança, sincronização de saúde ou novos custos sem escopo e aprovação explícitos.
 
