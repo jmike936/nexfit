@@ -115,13 +115,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run -d --name nexfit-postgrest -p 3000:3000 \\
-            --add-host=host.docker.internal:host-gateway \\
-            -e PGRST_DB_URI=postgres://postgres:postgres@host.docker.internal:5432/nexfit_test \\
-            -e PGRST_DB_SCHEMAS=public \\
-            -e PGRST_DB_ANON_ROLE=anon \\
-            -e PGRST_JWT_SECRET=nexfit-postgrest-ci-secret-32-characters-minimum \\
-            -e PGRST_DB_USE_LEGACY_GUCS=true \\
+          docker run -d --name nexfit-postgrest -p 3000:3000 \
+            --add-host=host.docker.internal:host-gateway \
+            -e PGRST_DB_URI=postgres://postgres:postgres@host.docker.internal:5432/nexfit_test \
+            -e PGRST_DB_SCHEMAS=public \
+            -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET=nexfit-postgrest-ci-secret-32-characters-minimum \
+            -e PGRST_DB_USE_LEGACY_GUCS=true \
             postgrest/postgrest:v12.2.3
           for attempt in {1..30}; do
             if curl --fail --silent http://localhost:3000/ >/dev/null; then
@@ -134,7 +134,6 @@ jobs:
       - name: Verify personal fork RPC through PostgREST
         env:
           POSTGREST_URL: http://localhost:3000
-          POSTGREST_SOURCE_PROGRAM_ID: ${{ env.POSTGREST_SOURCE_PROGRAM_ID }}
           PGRST_JWT_SECRET: nexfit-postgrest-ci-secret-32-characters-minimum
         run: |
           source_program_id="$(psql -v ON_ERROR_STOP=1 -Atc "select id from public.training_programs where title='Programa PostgREST' and athlete_id='30000000-0000-4000-8000-000000000001'")"
