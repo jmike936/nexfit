@@ -25,6 +25,17 @@ create index if not exists nexfit_email_action_limits_window_idx
   on public.nexfit_email_action_limits(window_started_at);
 
 alter table public.nexfit_email_action_limits enable row level security;
+
+-- Explicit deny-all policy documents that no API role may access this table.
+-- The SECURITY DEFINER limiter helper operates as its owner and does not need API policies.
+drop policy if exists nexfit_email_action_limits_deny_api on public.nexfit_email_action_limits;
+create policy nexfit_email_action_limits_deny_api
+  on public.nexfit_email_action_limits
+  for all
+  to anon, authenticated, service_role
+  using (false)
+  with check (false);
+
 revoke all on table public.nexfit_email_action_limits from public, anon, authenticated, service_role;
 
 create or replace function public.nexfit_consume_email_action_limit(
