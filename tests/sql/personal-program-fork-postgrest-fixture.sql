@@ -42,3 +42,30 @@ where p.athlete_id='30000000-0000-4000-8000-000000000001'
   and p.title='Programa PostgREST';
 
 notify pgrst, 'reload schema';
+
+
+-- This second source is intentionally both assigned and public. CI races both RPCs
+-- against the same athlete/source key to verify their shared transaction lock.
+insert into public.training_programs(athlete_id,created_by,title,description,status,is_public)
+values (
+  '30000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000002',
+  'Programa concorrente PostgREST',
+  '[MODALIDADE: Mobilidade] Fixture de concorrência',
+  'active',
+  true
+);
+
+insert into public.training_program_versions(program_id,version_number,created_by,change_note,status)
+select id,1,'30000000-0000-4000-8000-000000000002','Fixture de concorrência','active'
+from public.training_programs
+where athlete_id='30000000-0000-4000-8000-000000000001'
+  and title='Programa concorrente PostgREST';
+
+update public.training_programs p
+set current_version_id=v.id
+from public.training_program_versions v
+where v.program_id=p.id
+  and p.athlete_id='30000000-0000-4000-8000-000000000001'
+  and p.title='Programa concorrente PostgREST'
+  and v.version_number=1;
