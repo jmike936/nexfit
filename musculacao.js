@@ -117,7 +117,7 @@
  const {createExecutionFeedbackController}=workoutFeedback;
  const workoutProgramAccess=window.NexfitWorkoutProgramAccess;
  if(!workoutProgramAccess){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as permissões locais dos programas.';return}
- const {canManageProgramLocally:canManageProgram}=workoutProgramAccess;
+ const {canManageProgramLocally:canManageProgram,isAssignedProgramSource:isAssignedProgramSourceLocal,canEditProgramLocally:canEditProgram}=workoutProgramAccess;
  const exerciseCatalogOptionsView=window.NexfitExerciseCatalogOptions;
  if(!exerciseCatalogOptionsView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as opções do catálogo de exercícios.';return}
  const {renderExerciseCatalogOptions}=exerciseCatalogOptionsView;
@@ -411,9 +411,11 @@
  const executionFeedbackController=createExecutionFeedbackController({getElement:$,setTimeoutFn:setTimeout,clearTimeoutFn:clearTimeout});
  const setExecutionFeedback=executionFeedbackController.setExecutionFeedback;
  let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
- const actionLocks=new Set();
+ const actionLocks=new Set(),copyingAssignedPrograms=new Set();
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
  function canManageProgramLocally(p){return canManageProgram(p,userRef())}
+ function isAssignedProgramSource(p,userId=userRef()?.id){return isAssignedProgramSourceLocal(p,userId?{id:userId}:null)}
+ function canEditProgramLocally(p,userId=userRef()?.id){return canEditProgram(p,userId?{id:userId}:null)}
  const editIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
  const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
  function go(){if(typeof window.go==='function')window.go('strengthPage');else{document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===section))}home()}
@@ -503,13 +505,36 @@
   const representativeImage=(workout,exercises)=>selectRepresentativeImage(workout,exercises,catalogById,{muscleFocus,normalizeMuscle});
   const cards=workouts.map(({program:p,workout,exercises})=>{
    const thumb=representativeImage(workout,exercises);
-   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution);
+   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution,p.source_program_id);
    const lastDate=dateLabel(last);
    return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
   host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
+ async function copyAssignedProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
+  const userId=expectedUserId,db=expectedDb,source=plans.find(p=>String(p.id)===String(id));
+  const isSameAccount=()=>!!userId&&userRef()?.id===userId&&!!source&&source.status==='active'&&isAssignedProgramSource(source,userId);
+  if(!db||!isSameAccount()||copyingAssignedPrograms.has(String(id)))return false;
+  if(await showWorkoutDialog({title:'Criar cópia pessoal?',message:'Será criada uma cópia independente deste programa. Suas alterações e novos treinos ficarão somente no seu perfil; o programa original do profissional e o histórico existente serão preservados.',confirmLabel:'Criar cópia pessoal',cancelLabel:'Cancelar'})!==true)return false;
+  if(!isSameAccount())return false;
+  copyingAssignedPrograms.add(String(id));
+  try{
+   const {data,error}=await db.rpc('nexfit_fork_assigned_program',{p_program:id});
+   if(!isSameAccount())return false;
+   if(error){
+    const message=error.message||String(error);
+    await showWorkoutDialog({title:'Não foi possível criar a cópia pessoal',message:/nexfit_fork_assigned_program|function.*exist|schema cache|42883/i.test(message)?'A função de cópia pessoal ainda não está instalada no Supabase. A cópia não foi criada e o programa original permanece intacto.':message,confirmLabel:'Entendi',danger:true});
+    return false;
+   }
+   if(!data){await showWorkoutDialog({title:'Cópia não confirmada',message:'O banco não retornou a identificação da cópia. Atualize a tela antes de tentar novamente.',confirmLabel:'Entendi',danger:true});return false}
+   await showWorkoutDialog({title:'Cópia pessoal criada',message:'Agora você pode editar seus treinos sem alterar o programa original do profissional.',confirmLabel:'Continuar'});
+   activeTrainingTab='mine';
+   await home();
+   return true;
+  }finally{copyingAssignedPrograms.delete(String(id))}
+ }
+
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const isSameAccount=()=>userRef()?.id===expectedUserId;
   if(!expectedUserId||!expectedDb||!isSameAccount())return false;
@@ -649,12 +674,12 @@
  }
  function populateProgramSelectors(){
   const select=$('workoutProgram');if(!select)return;
-  const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id);
+  const active=filterProgramsForPersonalForks(plans, userRef()?.id).filter(p=>canManageProgramLocally(p)&&!isAssignedProgramSource(p,userRef()?.id)&&p.status==='active'&&p.current_version_id);
   select.innerHTML=renderWorkoutProgramSelectorOptions(active,{escapeHtml:esc,programCategory,normalizeHumanText});
  }
  async function toggleProgramVisibility(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   const makePublic=!p.is_public;
   if(makePublic&&await showWorkoutDialog({title:'Tornar programa público?',message:'Este programa ficará visível em Treinos > Modelos para que outros usuários possam copiá-lo. Cada cópia será independente e não alterará o original.',confirmLabel:'Tornar público',cancelLabel:'Manter privado'})!==true)return;
@@ -668,8 +693,9 @@
   const host=$('programManagement');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef();
   if(!renderUserId||!renderDb)return;
-  const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active');
-  host.innerHTML=renderProgramManagementMarkup(active,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon});
+  const active=filterProgramsForPersonalForks(plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'),renderUserId);
+  host.innerHTML=renderProgramManagementMarkup(active,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon,isAssignedProgramSource:p=>isAssignedProgramSource(p,renderUserId)});
+  host.querySelectorAll('[data-fork-program]').forEach(b=>b.onclick=()=>copyAssignedProgram(b.dataset.forkProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-manage-program]').forEach(b=>b.onclick=()=>openProgram(b.dataset.manageProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-edit-program]').forEach(b=>b.onclick=()=>editProgram(b.dataset.editProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-toggle-public]').forEach(b=>b.onclick=()=>toggleProgramVisibility(b.dataset.togglePublic,renderUserId,renderDb));
@@ -724,7 +750,7 @@
   const host=$('trainingManagement');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
   if(!renderUserId||!renderDb)return;
-  const programs=plans.filter(x=>canManageProgramLocally(x)&&x.status==='active'&&x.current_version_id);
+  const programs=filterProgramsForPersonalForks(plans,renderUserId).filter(x=>canManageProgramLocally(x)&&!isAssignedProgramSource(x,renderUserId)&&x.status==='active'&&x.current_version_id);
   const versionIds=[...new Set(programs.map(p=>p.current_version_id).filter(Boolean))];
   const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
   let workouts=[];
@@ -752,11 +778,11 @@
    const db=dbRef(),userId=userRef()?.id,isSameAccount=()=>userRef()?.id===userId;
    if(!db||!userId){await showWorkoutDialog({title:'Faça login',message:'Entre na sua conta para criar um treino.',confirmLabel:'Entendi'});return false}
    const selectedProgramId=String($('workoutProgram').value||'');
-   const program=plans.find(p=>String(p.id)===selectedProgramId&&p.status==='active'&&canManageProgramLocally(p));
+   const program=plans.find(p=>String(p.id)===selectedProgramId&&p.status==='active'&&canManageProgramLocally(p)&&!isAssignedProgramSource(p,userId));
    const title=normalizeHumanText($('workoutTitle').value),description=normalizeHumanText($('workoutDescription').value)||null;
    if(!program){await showWorkoutDialog({title:'Selecione um programa',message:'Escolha um programa vigente antes de criar o treino.',confirmLabel:'Entendi'});return false}
    if(!title){await showWorkoutDialog({title:'Nome do treino',message:'Informe o nome do treino para continuar.',confirmLabel:'Entendi'});return false}
-   const isCurrentForm=()=>isSameAccount()&&String($('workoutProgram').value||'')===selectedProgramId&&plans.some(p=>String(p.id)===selectedProgramId&&p.status==='active'&&p.current_version_id===program.current_version_id&&canManageProgramLocally(p));
+   const isCurrentForm=()=>isSameAccount()&&String($('workoutProgram').value||'')===selectedProgramId&&plans.some(p=>String(p.id)===selectedProgramId&&p.status==='active'&&p.current_version_id===program.current_version_id&&canManageProgramLocally(p)&&!isAssignedProgramSource(p,userId));
    const ready=await ensurePendingProgramVersion(selectedProgramId,userId,db);
    if(!isCurrentForm()||!ready)return false;
    const versionRow=version;
@@ -840,7 +866,9 @@
  async function openProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=plans.find(p=>p.id===id);
   if(!db||!userId||userRef()?.id!==userId||!program)return false;
-  const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null;
+  const assignedSource=isAssignedProgramSource(program,userId);
+  if(assignedSource&&!filterProgramsForPersonalForks(plans,userId).some(item=>String(item.id)===String(program.id))){await showWorkoutDialog({title:'Programa original substituído',message:'Você já possui uma cópia pessoal ativa deste programa. Abra a sua cópia para continuar treinando e fazendo alterações.',confirmLabel:'Entendi'});return false}
+  const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null&&(!assignedSource||filterProgramsForPersonalForks(plans,userId).some(item=>String(item.id)===String(program.id)));
   editorSubworkoutId=null;current=program;version=null;subworkouts=[];
   const {data:vers,error}=await db.from('training_program_versions').select('*').eq('program_id',id).order('version_number',{ascending:false});
   if(!isCurrentProgram())return false;
@@ -853,17 +881,26 @@
   if(sq.error){await showWorkoutDialog({title:'Não foi possível carregar os treinos',message:sq.error.message,confirmLabel:'Entendi',danger:true});return false}
   subworkouts=sq.data||[];
   const isAthlete=program.athlete_id===userId;
-  shell(program.title,`<div class="panel"><p class="muted">${esc(program.description||'')} · Versão ${selectedVersion.version_number} · ${selectedVersion.status==='pending'?'Aguardando confirmação do atleta':selectedVersion.status==='active'?'Vigente':'Arquivada'}</p>${pending&&isAthlete?'<button class="btn" id="confirmVersion">Confirmar recebimento desta versão</button>':''}<button class="btn alt" id="newVersion">Criar nova versão</button><button class="icon-action" id="editCurrentProgram" title="Editar programa" aria-label="Editar programa">${editIcon}</button><button class="icon-action danger" id="archiveCurrentProgram" title="Excluir programa" aria-label="Excluir programa">${trashIcon}</button><button class="btn alt" id="newSub">＋ Adicionar treino</button></div><div id="subList"></div><div class="panel"><h3>Solicitar exclusão</h3><p class="muted">A exclusão depende da aprovação do atleta. O histórico de treinos nunca é apagado.</p><button class="btn alt" id="deleteRequest">Solicitar arquivamento</button></div>`);
-  $('newVersion').onclick=()=>{if(isCurrentProgram())newVersion()};$('newSub').onclick=()=>{if(isCurrentProgram())addSubworkout()};$('deleteRequest').onclick=()=>{if(isCurrentProgram())requestDeletion(userId,db,program)};$('editCurrentProgram').onclick=()=>{if(isCurrentProgram())editProgram(program.id,userId,db)};$('archiveCurrentProgram').onclick=()=>{if(isCurrentProgram())archiveProgram(program.id,userId,db)};
+  const confirmControl=pending&&isAthlete?'<button class="btn" id="confirmVersion">Confirmar recebimento desta versão</button>':'';
+  const managementControls=assignedSource
+   ? '<p class="muted">Programa recebido do profissional em modo somente leitura. Para personalizar, crie uma cópia pessoal; o original e o histórico serão preservados.</p><button class="btn" id="forkCurrentProgram">Criar cópia pessoal</button>'
+   : '<button class="btn alt" id="newVersion">Criar nova versão</button><button class="icon-action" id="editCurrentProgram" title="Editar programa" aria-label="Editar programa">'+editIcon+'</button><button class="icon-action danger" id="archiveCurrentProgram" title="Excluir programa" aria-label="Excluir programa">'+trashIcon+'</button><button class="btn alt" id="newSub">＋ Adicionar treino</button>';
+  shell(program.title,`<div class="panel"><p class="muted">${esc(program.description||'')} · Versão ${selectedVersion.version_number} · ${selectedVersion.status==='pending'?'Aguardando confirmação do atleta':selectedVersion.status==='active'?'Vigente':'Arquivada'}</p>${confirmControl}${managementControls}</div><div id="subList"></div><div class="panel"><h3>Solicitar exclusão</h3><p class="muted">A exclusão depende da aprovação do atleta. O histórico de treinos nunca é apagado.</p><button class="btn alt" id="deleteRequest">Solicitar arquivamento</button></div>`);
+  if($('newVersion'))$('newVersion').onclick=()=>{if(isCurrentProgram())newVersion()};
+  if($('newSub'))$('newSub').onclick=()=>{if(isCurrentProgram())addSubworkout()};
+  if($('deleteRequest'))$('deleteRequest').onclick=()=>{if(isCurrentProgram())requestDeletion(userId,db,program)};
+  if($('editCurrentProgram'))$('editCurrentProgram').onclick=()=>{if(isCurrentProgram())editProgram(program.id,userId,db)};
+  if($('archiveCurrentProgram'))$('archiveCurrentProgram').onclick=()=>{if(isCurrentProgram())archiveProgram(program.id,userId,db)};
+  if($('forkCurrentProgram'))$('forkCurrentProgram').onclick=()=>copyAssignedProgram(program.id,userId,db);
   if($('confirmVersion'))$('confirmVersion').onclick=()=>withProgramActionLock('confirmVersion',async()=>{const result=await db.rpc('nexfit_confirm_program_version',{p_version:selectedVersion.id});if(!isCurrentProgram())return false;if(result.error){await showWorkoutDialog({title:'Não foi possível confirmar a versão',message:result.error.message,confirmLabel:'Entendi',danger:true});return false}await showWorkoutDialog({title:'Versão confirmada',message:'A nova versão do programa agora está vigente.',confirmLabel:'Continuar'});await openProgram(id,userId,db)});
-  renderSubworkouts(userId,db,program.id,selectedVersion.id,subworkouts.slice());
+  renderSubworkouts(userId,db,program.id,selectedVersion.id,subworkouts.slice(),assignedSource);
  }
  async function newVersion(){
   return withProgramActionLock('newVersion',async()=>{
    const db=dbRef(),program=current,previous=version,userId=userRef()?.id;
-   if(!db||!program||!previous||!userId)return false;
+   if(!db||!program||!previous||!userId||!canEditProgramLocally(program,userId))return false;
    const isSameAccount=()=>userRef()?.id===userId;
-   const isCurrentEditor=()=>isSameAccount()&&current?.id===program.id&&version?.id===previous.id&&editorSubworkoutId===null;
+   const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&isSameAccount()&&current?.id===program.id&&version?.id===previous.id&&editorSubworkoutId===null;
    if(previous.status==='pending'){await showWorkoutDialog({title:'Versão já aguardando confirmação',message:'Continue editando a versão pendente ou aguarde o atleta confirmar antes de criar outra.',confirmLabel:'Entendi'});return false}
    if(previous.status!=='active'){await showWorkoutDialog({title:'Programa não está vigente',message:'Só é possível criar uma nova versão a partir de um programa vigente.',confirmLabel:'Entendi'});return false}
    const pendingCheck=await db.from('training_program_versions').select('id,version_number').eq('program_id',program.id).eq('status','pending').order('version_number',{ascending:false}).limit(1);
@@ -933,14 +970,14 @@
  async function addSubworkout(){
   return withProgramActionLock('newSub',async()=>{
    const db=dbRef(),program=current,userId=userRef()?.id;
-   if(!db||!program||!userId)return false;
+   if(!db||!program||!userId||!canEditProgramLocally(program,userId))return false;
    if(version?.status==='active'){
     const ready=await ensurePendingProgramVersion(program.id,userId,db);
     if(!ready)return false;
    }
    const programVersion=version;
    if(!programVersion||programVersion.status!=='pending'){await showWorkoutDialog({title:'Prepare uma nova versão',message:'É necessário preparar uma nova versão antes de adicionar treinos.',confirmLabel:'Entendi'});return false}
-   const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
+   const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
    const titleValue=await showWorkoutDialog({title:'Adicionar treino',message:'Informe o nome do novo treino nesta versão do programa.',confirmLabel:'Adicionar treino',cancelLabel:'Cancelar',input:{type:'text',label:'Nome do treino',placeholder:'Ex.: A — Peito e tríceps',maxLength:100}});if(titleValue===null)return;const title=normalizeHumanText(titleValue);if(!title)return;
    if(!isCurrentEditor())return false;
    const {data,error}=await db.from('training_subworkouts').insert({version_id:programVersion.id,title,position:subworkouts.length+1}).select().single();
@@ -951,9 +988,9 @@
  }
  async function openWorkoutEditor(subId,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=current,programVersion=version;
-  if(!db||!userId||userRef()?.id!==userId||!program||!programVersion)return false;
+  if(!db||!userId||userRef()?.id!==userId||!program||!programVersion||!canEditProgramLocally(program,userId))return false;
   editorSubworkoutId=subId;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===subId;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===subId;
   const subQuery=await db.from('training_subworkouts').select('*').eq('id',subId).maybeSingle();
   if(!isCurrentEditor())return false;
   if(subQuery.error||!subQuery.data){if(isCurrentEditor())editorSubworkoutId=null;await showWorkoutDialog({title:'Não foi possível abrir o treino',message:subQuery.error?.message||'Treino não encontrado.',confirmLabel:'Entendi',danger:true});return false}
@@ -976,8 +1013,8 @@
   section.querySelectorAll('[data-edit-focused-ex]').forEach(b=>b.onclick=()=>{if(isCurrentEditor())editExercise(b.dataset.editFocusedEx)});
   section.querySelectorAll('[data-delete-focused-ex]').forEach(b=>b.onclick=()=>{if(isCurrentEditor())deleteExercise(b.dataset.deleteFocusedEx)});
  }
- async function renderSubworkouts(expectedUserId=userRef()?.id,expectedDb=dbRef(),programId=current?.id,versionId=version?.id,workoutRows=subworkouts.slice()){
-   const db=expectedDb,isCurrent=()=>userRef()?.id===expectedUserId&&current?.id===programId&&version?.id===versionId&&editorSubworkoutId===null;
+ async function renderSubworkouts(expectedUserId=userRef()?.id,expectedDb=dbRef(),programId=current?.id,versionId=version?.id,workoutRows=subworkouts.slice(),readOnly=false){
+   const db=expectedDb,isCurrent=()=>userRef()?.id===expectedUserId&&current?.id===programId&&version?.id===versionId&&editorSubworkoutId===null&&(!readOnly||filterProgramsForPersonalForks(plans,expectedUserId).some(item=>String(item.id)===String(programId)));
    if(!db||!expectedUserId||!isCurrent())return;
    const workoutIds=workoutRows.map(item=>item.id),exercisesByWorkout=new Map(),sessionCountsByWorkout=new Map(),sessionsByIdentity=new Map(),sessionsByTitle=new Map();
    if(workoutIds.length){
@@ -1022,11 +1059,11 @@
     // Um treino novo, com identity_id próprio, nunca herda a contagem de outro treino homônimo.
     if(!s.identity_id){const legacyTitle=String(s.title||'').trim().toLocaleLowerCase('pt-BR');total=legacyTitle?sessionsByTitle.get(legacyTitle)||0:0}
     const exercises=exercisesByWorkout.get(String(s.id))||[];
-    html+=renderWorkoutSubworkoutMarkup(s,total,exercises,{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon});
+    html+=renderWorkoutSubworkoutMarkup(s,total,exercises,{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon,readOnly});
    }
    if(!isCurrent())return;
    const host=$('subList');if(!host)return;
-   host.innerHTML=html||'<div class="panel muted">Nenhum treino nesta versão. Adicione o primeiro treino.</div>';
+   host.innerHTML=html||'<div class="panel muted">'+(readOnly?'Nenhum treino nesta versão.':'Nenhum treino nesta versão. Adicione o primeiro treino.')+'</div>';
    host.querySelectorAll('[data-add-ex]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedExerciseEdit(programId,b.dataset.workoutIdentity,null,expectedUserId,db,'add')});
    host.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedWorkoutEdit(programId,b.dataset.workoutIdentity,'',expectedUserId,db,'edit')});
    host.querySelectorAll('[data-delete-sub]').forEach(b=>b.onclick=()=>{if(isCurrent())openIsolatedWorkoutEdit(programId,b.dataset.workoutIdentity,'',expectedUserId,db,'delete')});
@@ -1085,8 +1122,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function addExercise(subId){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   let catalog;try{catalog=await loadExerciseCatalog(db)}catch(err){if(isCurrentEditor())await showWorkoutDialog({title:'Não foi possível carregar o catálogo',message:err.message,confirmLabel:'Entendi',danger:true});return false}
   if(!isCurrentEditor())return false;
@@ -1183,7 +1220,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const editorArea=(id,label,value)=>renderEditorArea(id,label,value,esc);
  async function editProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   const prefix=(p.description||'').match(/^\[MODALIDADE:\s*[^\]]+\]\s*/i)?.[0]||'';
   const description=(p.description||'').replace(/^\[MODALIDADE:\s*[^\]]+\]\s*/i,'');
@@ -1198,7 +1235,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function archiveProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   if(await showWorkoutDialog({title:'Arquivar programa?',message:'O programa sairá da lista de treinos ativos, mas será arquivado para preservar o histórico das sessões.',confirmLabel:'Arquivar programa',cancelLabel:'Manter programa',danger:true})!==true)return;
   if(!isSameAccount())return false;
@@ -1210,7 +1247,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function editSubworkout(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,program=current,programVersion=version,userId=expectedUserId,focusedSubworkoutId=editorSubworkoutId,item=subworkouts.find(x=>String(x.id)===String(id));
-  const isCurrentEditor=()=>!!db&&!!userId&&!!program&&!!programVersion&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId&&!!item;
+  const isCurrentEditor=()=>!!db&&!!userId&&!!program&&!!programVersion&&canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId&&!!item;
   if(!isCurrentEditor())return false;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   showProgramEditor('Editar treino',editorField('editorSubTitle','Nome do treino',item.title)+editorArea('editorSubDescription','Descrição',item.description||''),async()=>{
@@ -1224,8 +1261,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function deleteSubworkout(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,item=subworkouts.find(x=>String(x.id)===String(id));
-  if(!db||!program||!programVersion||!userId||!item)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
+  if(!db||!program||!programVersion||!userId||!item||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===null;
   if(await showWorkoutDialog({title:'Excluir treino?',message:'O treino “'+item.title+'” será removido desta versão. O histórico de versões anteriores continuará preservado.',confirmLabel:'Excluir treino',cancelLabel:'Manter treino',danger:true})!==true)return;
   if(!isCurrentEditor())return false;
   const used=await db.from('training_sessions').select('id',{count:'exact',head:true}).eq('subworkout_id',item.id);
@@ -1242,8 +1279,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function editExercise(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   const q=await db.from('training_exercises').select('*').eq('id',id).maybeSingle();
   if(!isCurrentEditor())return false;
@@ -1339,8 +1376,8 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  }
  async function deleteExercise(id){
   const db=dbRef(),program=current,programVersion=version,userId=userRef()?.id,focusedSubworkoutId=editorSubworkoutId;
-  if(!db||!program||!programVersion||!userId)return false;
-  const isCurrentEditor=()=>userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
+  if(!db||!program||!programVersion||!userId||!canEditProgramLocally(program,userId))return false;
+  const isCurrentEditor=()=>canEditProgramLocally(program,userId)&&userRef()?.id===userId&&current?.id===program.id&&version?.id===programVersion.id&&editorSubworkoutId===focusedSubworkoutId;
   const refresh=async()=>{if(!isCurrentEditor())return;if(focusedSubworkoutId)await openWorkoutEditor(focusedSubworkoutId,userId,db);else await openProgram(program.id,userId,db)};
   const q=await db.from('training_exercises').select('*').eq('id',id).maybeSingle();
   if(!isCurrentEditor())return false;

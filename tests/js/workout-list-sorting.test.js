@@ -11,8 +11,8 @@ const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 function createWorkout(id,title,executionDate=null){
  return {program:{id:'program-'+id},workout:{id,title},executionDate};
 }
-function lastExecutionForWorkout(programId,workout){
- return items.find(item=>item.program.id===programId&&item.workout.id===workout.id)?.executionDate||null;
+function lastExecutionForWorkout(programId,workout,lastExecution,sourceProgramId){
+ return items.find(item=>item.program.id===programId&&item.workout.id===workout.id)?.executionDate||items.find(item=>item.program.id===sourceProgramId&&item.workout.id===workout.id)?.executionDate||null;
 }
 let items=[];
 
@@ -26,6 +26,15 @@ test('workout list sorting orders execution dates ascending and titles on ties',
  items=[createWorkout('a','Zebra','2026-02-01'),createWorkout('b','Árvore','2026-01-01'),createWorkout('c','Bike','2026-01-01')];
  const sorted=view.sortWorkoutsByLastExecution(items,new Map(),lastExecutionForWorkout);
  assert.deepEqual(sorted.map(item=>item.workout.title),['Árvore','Bike','Zebra']);
+});
+
+test('workout list sorting uses source program history when a personal fork has no execution yet',()=>{
+ items=[{program:{id:'fork-1',source_program_id:'source-1'},workout:{id:'same-workout',title:'Treino A'}},{program:{id:'other'},workout:{id:'other',title:'Treino B'}}];
+ const sourceHistory={program:{id:'source-1'},workout:{id:'same-workout'},executionDate:'2026-11-30'};
+ items.push(sourceHistory);
+ const sorted=view.sortWorkoutsByLastExecution(items,new Map(),lastExecutionForWorkout);
+ assert.equal(sorted[0].workout.id,'other');
+ assert.equal(sorted[1].workout.id,'same-workout');
 });
 
 test('workout list sorting keeps the existing array reference and title fallback',()=>{
@@ -53,4 +62,5 @@ test('browser loads and caches workout list sorting before the strength shell',(
  assert.ok(!serviceWorker.includes('./workout-list-sorting.js?v='));
  assert.match(shell,/window\.NexfitWorkoutListSorting/);
  assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
+ assert.match(shell,/lastExecutionForWorkout\(p\.id,workout,lastExecution,p\.source_program_id\)/);
 });

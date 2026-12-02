@@ -16,6 +16,18 @@ test('program creator can manage a program created by them',()=>{
  assert.equal(access.canManageProgramLocally({athlete_id:'athlete-1',created_by:'professional-1'},{id:'professional-1'}),true);
 });
 
+test('assigned program source is readable/manageable but not directly editable by athlete',()=>{
+ const source={athlete_id:'athlete-1',created_by:'professional-1'};
+ const fork={athlete_id:'athlete-1',created_by:'athlete-1',source_program_id:'source-1'};
+ assert.equal(access.isAssignedProgramSource(source,{id:'athlete-1'}),true);
+ assert.equal(access.canManageProgramLocally(source,{id:'athlete-1'}),true);
+ assert.equal(access.canEditProgramLocally(source,{id:'athlete-1'}),false);
+ assert.equal(access.isAssignedProgramSource(source,{id:'professional-1'}),false);
+ assert.equal(access.canEditProgramLocally(source,{id:'professional-1'}),true);
+ assert.equal(access.isAssignedProgramSource(fork,{id:'athlete-1'}),false);
+ assert.equal(access.canEditProgramLocally(fork,{id:'athlete-1'}),true);
+});
+
 test('unrelated user cannot manage a program locally',()=>{
  assert.equal(access.canManageProgramLocally({athlete_id:'athlete-1',created_by:'professional-1'},{id:'other-user'}),false);
 });
@@ -40,5 +52,11 @@ test('browser loads local program access before musculacao and caches the versio
  assert.ok(!index.includes('src="./workout-program-access.js'));
  assert.ok(!serviceWorker.includes('./workout-program-access.js?v='));
  assert.match(shell,/window\.NexfitWorkoutProgramAccess/);
+ assert.match(shell,/const assignedSource=isAssignedProgramSource\(program,userId\)/);
+ assert.match(shell,/renderSubworkouts\(userId,db,program.id,selectedVersion.id,subworkouts.slice\(\),assignedSource\)/);
+ assert.match(shell,/canEditProgramLocally\(p,expectedUserId\)/);
+ assert.match(shell,/canEditProgramLocally\(program,userId\)/);
+ assert.match(shell,/!isAssignedProgramSource\(p,userRef\(\)\?\.id\)/);
+ assert.match(shell,/copyAssignedProgram\(b\.dataset\.forkProgram/);
  assert.match(shell,/function canManageProgramLocally\(p\)\{return canManageProgram\(p,userRef\(\)\)\}/);
 });

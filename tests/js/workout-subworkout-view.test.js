@@ -50,10 +50,21 @@ test('subworkout view preserves delegated action attributes and icon markup',()=
  assert.ok(html.includes('data-icon="trash"'));
 });
 
+test('read-only subworkout view hides all edit actions but preserves start',()=>{
+ const html=view.renderWorkoutSubworkoutMarkup(workout,2,exercises,{...dependencies,readOnly:true});
+ for(const attribute of ['data-edit-sub','data-delete-sub','data-edit-ex','data-delete-ex','data-add-ex'])assert.ok(!html.includes(attribute));
+ assert.ok(html.includes('data-start="sub-1"'));
+ assert.ok(html.includes('Treino &lt;A&gt;'));
+});
+
 test('subworkout view exposes a frozen CommonJS and browser-global API',()=>{
  assert.equal(globalThis.NexfitWorkoutSubworkoutView,view);
  assert.equal(Object.isFrozen(view),true);
  assert.equal(typeof view.renderWorkoutSubworkoutMarkup,'function');
+});
+
+test('browser shell passes read-only state into assigned workout cards',()=>{
+ assert.match(shell,/renderWorkoutSubworkoutMarkup\(s,total,exercises,\{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon,readOnly\}\)/);
 });
 
 test('browser loads and caches subworkout view before the strength shell',()=>{

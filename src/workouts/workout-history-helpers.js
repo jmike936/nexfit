@@ -6,11 +6,18 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
  const workoutHistoryKey=(programId,kind,value)=>String(programId)+'|'+kind+'|'+String(value||'');
- const lastExecutionForWorkout=(programId,workout,lastExecution)=>{
+ const lastExecutionForWorkout=(programId,workout,lastExecution,sourceProgramId=null)=>{
+  const programIds=[String(programId)];
+  if(sourceProgramId&&String(sourceProgramId)!==String(programId))programIds.push(String(sourceProgramId));
   const identityId=String(workout.identity_id||'');
-  if(identityId)return lastExecution.get(workoutHistoryKey(programId,'identity',identityId))||null;
+  if(identityId){
+   for(const id of programIds){const date=lastExecution.get(workoutHistoryKey(id,'identity',identityId));if(date)return date}
+   return null;
+  }
   const legacyTitle=String(workout.title||'').trim().toLocaleLowerCase('pt-BR');
-  return legacyTitle?lastExecution.get(workoutHistoryKey(programId,'legacy-title',legacyTitle))||null:null;
+  if(!legacyTitle)return null;
+  for(const id of programIds){const date=lastExecution.get(workoutHistoryKey(id,'legacy-title',legacyTitle));if(date)return date}
+  return null;
  };
  const dateLabel=value=>{
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
