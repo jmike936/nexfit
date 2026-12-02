@@ -79,6 +79,9 @@ async function expectNoRows(response, label) {
   const [exercise] = await exercisesResponse.json();
   assert.ok(exercise, 'assigned source exercise must remain readable');
 
+  const sourceManage = await rpc('nexfit_can_manage_program', athleteId, { p_program: sourceProgramId });
+  assert.equal(sourceManage.status, 200);
+  assert.equal(await sourceManage.json(), false, 'athlete must not manage the assigned source');
   const sourceUpdate = await request('training_programs?id=eq.' + sourceProgramId, athleteId, 'PATCH', { title: 'MUTATED BY ATHLETE' });
   await expectNoRows(sourceUpdate, 'assigned program update');
 
@@ -91,8 +94,9 @@ async function expectNoRows(response, label) {
   const exerciseUpdate = await request('training_exercises?id=eq.' + exercise.id, athleteId, 'PATCH', { name: 'MUTATED BY ATHLETE' });
   await expectNoRows(exerciseUpdate, 'assigned exercise update');
 
-  const exerciseDelete = await request('training_exercises?id=eq.' + exercise.id, athleteId, 'DELETE', {});
-  await expectNoRows(exerciseDelete, 'assigned exercise delete');
+  const exerciseDelete = await request('training_exercises?id=eq.' + exercise.id, athleteId, 'DELETE');
+  assert.ok([200, 204].includes(exerciseDelete.status), 'assigned exercise delete should be filtered by RLS');
+  if (exerciseDelete.status === 200) assert.deepEqual(await exerciseDelete.json(), [], 'assigned exercise delete must affect no rows');
 
   const blockedWorkoutInsert = await request('training_subworkouts', athleteId, 'POST', {
     version_id: source.current_version_id,
@@ -109,6 +113,9 @@ async function expectNoRows(response, label) {
   assert.ok(blockedExerciseInsert.status >= 400, 'athlete must not insert an exercise into the assigned source');
 
   // A personal copy remains editable by its athlete.
+  const personalManage = await rpc('nexfit_can_manage_program', athleteId, { p_program: firstId });
+  assert.equal(personalManage.status, 200);
+  assert.equal(await personalManage.json(), true, 'athlete must manage their personal fork');
   const personalUpdate = await request('training_programs?id=eq.' + firstId, athleteId, 'PATCH', { title: 'Minha cópia pessoal' });
   assert.equal(personalUpdate.status, 200);
   const personalRows = await personalUpdate.json();
@@ -116,6 +123,9 @@ async function expectNoRows(response, label) {
   assert.equal(personalRows[0].title, 'Minha cópia pessoal');
 
   // The assigned professional retains the authorized management path.
+  const professionalManage = await rpc('nexfit_can_manage_program', professionalId, { p_program: sourceProgramId });
+  assert.equal(professionalManage.status, 200);
+  assert.equal(await professionalManage.json(), true, 'authorized professional must manage the assigned source');
   const professionalUpdate = await request('training_programs?id=eq.' + sourceProgramId, professionalId, 'PATCH', { title: 'Programa atualizado pelo profissional' });
   assert.equal(professionalUpdate.status, 200);
   const professionalRows = await professionalUpdate.json();
