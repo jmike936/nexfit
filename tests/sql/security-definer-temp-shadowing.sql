@@ -36,8 +36,15 @@ CREATE TEMP TABLE athlete_professional_access (
 INSERT INTO pg_temp.training_programs(id, athlete_id, created_by)
 VALUES (
   'f2000000-0000-4000-8000-000000000001',
-  'f1000000-0000-4000-8000-000000000001',
+  'f3000000-0000-4000-8000-000000000001',
   'f1000000-0000-4000-8000-000000000001'
+);
+INSERT INTO pg_temp.athlete_professional_access(athlete_id, professional_id, status, can_manage_programs)
+VALUES (
+  'f3000000-0000-4000-8000-000000000001',
+  'f1000000-0000-4000-8000-000000000001',
+  'active',
+  true
 );
 
 SELECT set_config('request.jwt.claim.sub', 'f1000000-0000-4000-8000-000000000001', true);
