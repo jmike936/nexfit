@@ -6,7 +6,7 @@ async function notify(message,title='Não foi possível salvar as alterações',
 let activeActivity=null,activeSession=null,showGeneration=0;
 function activityDateLabel(value){const raw=String(value||'');const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'/'+m[2]+'/'+m[1]:'—'}
 function saoPauloDateKey(value){if(!value)return '';if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;const d=new Date(value);if(Number.isNaN(d.getTime()))return '';const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const get=k=>parts.find(x=>x.type===k)?.value||'';return get('year')+'-'+get('month')+'-'+get('day')}
-function modal(){let m=document.getElementById('workoutHistoryModal');if(m)return m;m=document.createElement('div');m.id='workoutHistoryModal';m.style.cssText='position:fixed;inset:0;z-index:40;background:#05080ddd;display:none;align-items:center;justify-content:center;padding:16px';m.innerHTML='<div style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#1a232e;border:1px solid #354454;border-radius:18px;padding:20px"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="color:#b7f34a;font-size:11px;letter-spacing:2px">HISTÓRICO DE MUSCULAÇÃO</div><h2 id="whTitle"></h2></div><button class="secondary" id="whClose">Fechar</button></header><div id="whBody"></div><footer style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="secondary wh-icon-action" id="whEdit" title="Editar séries" aria-label="Editar séries"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="primary" id="whSave" style="display:none">Salvar alterações</button></footer></div>';document.body.append(m);m.onclick=e=>{if(e.target===m){showGeneration++;m.style.display='none'}};m.querySelector('#whClose').onclick=()=>{showGeneration++;m.style.display='none'};const iconStyle=document.createElement('style');iconStyle.textContent='.wh-icon-action{width:42px;height:42px;padding:10px;display:grid;place-items:center}.wh-icon-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';document.head.append(iconStyle);return m}
+function modal(){let m=document.getElementById('workoutHistoryModal');if(m)return m;m=document.createElement('div');m.id='workoutHistoryModal';m.style.cssText='position:fixed;inset:0;z-index:40;background:#05080ddd;display:none;align-items:center;justify-content:center;padding:16px';m.innerHTML='<div style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#1a232e;border:1px solid #354454;border-radius:18px;padding:20px"><header style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div style="color:#b7f34a;font-size:11px;letter-spacing:2px">HISTÓRICO DE MUSCULAÇÃO</div><h2 id="whTitle"></h2></div><button class="secondary" id="whClose">Fechar</button></header><div id="whBody"></div><footer style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="secondary wh-icon-action" id="whEditTimes" type="button" title="Editar horários" aria-label="Editar horários">⏱</button><button class="secondary wh-icon-action" id="whEdit" title="Editar séries" aria-label="Editar séries"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg></button><button class="primary" id="whSave" style="display:none">Salvar alterações</button></footer></div>';document.body.append(m);m.onclick=e=>{if(e.target===m){showGeneration++;m.style.display='none'}};m.querySelector('#whClose').onclick=()=>{showGeneration++;m.style.display='none'};const iconStyle=document.createElement('style');iconStyle.textContent='.wh-icon-action{width:42px;height:42px;padding:10px;display:grid;place-items:center}.wh-icon-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}';document.head.append(iconStyle);return m}
 async function findSession(activity,expectedUserId,expectedDb,isCurrent){
  const dbx=expectedDb,tag=(activity.notes||'').match(/\[NEXFIT_SESSION:([a-f0-9-]+)\]/i);
  if(!dbx||!expectedUserId||!isCurrent())return null;
@@ -38,12 +38,58 @@ async function findSession(activity,expectedUserId,expectedDb,isCurrent){
  const dated=candidates.filter(x=>sameDay.some(s=>s.id===x.session.id)).sort((a,b)=>a.score-b.score);
  return dated[0]?.session||null;
 }
+function toDateTimeLocal(value){
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return '';
+ const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);
+ return local.toISOString().slice(0,16);
+}
+function localDateKey(value){
+ const date=new Date(value);if(Number.isNaN(date.getTime()))return '';
+ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+async function showTimeEditor(id){
+ const userId=user()?.id,dbx=client(),activity=(typeof activities!=='undefined'?activities:[]).find(x=>String(x.id)===String(id)),session=activeSession,generation=++showGeneration;
+ const isCurrent=()=>!!userId&&!!dbx&&user()?.id===userId&&showGeneration===generation&&activeSession?.id===session?.id;
+ if(!isCurrent()||!activity||!session?.id)return;
+ const m=modal();m.style.display='flex';m.querySelector('#whTitle').textContent='Ajustar horários do treino';
+ m.querySelector('#whEdit').style.display='none';m.querySelector('#whEditTimes').style.display='none';m.querySelector('#whSave').style.display='none';
+ m.querySelector('#whBody').innerHTML='<p style="color:#91a0af">Ajuste o início e o término reais. A duração do histórico será recalculada automaticamente.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><label style="display:grid;gap:6px;color:#91a0af;font-size:12px">Início<input id="whStartedAt" type="datetime-local" value="'+toDateTimeLocal(session.started_at)+'" style="width:100%;background:#111922;border:1px solid #354454;border-radius:10px;padding:11px;color:#f4f7fa"></label><label style="display:grid;gap:6px;color:#91a0af;font-size:12px">Término<input id="whFinishedAt" type="datetime-local" value="'+toDateTimeLocal(session.finished_at)+'" style="width:100%;background:#111922;border:1px solid #354454;border-radius:10px;padding:11px;color:#f4f7fa"></label></div><p id="whTimePreview" style="color:#b7f34a;font-size:13px;margin-top:12px"></p>';
+ m.querySelector('#whSave').style.display='inline-block';m.querySelector('#whSave').textContent='Salvar horários';
+ const startInput=m.querySelector('#whStartedAt'),endInput=m.querySelector('#whFinishedAt'),preview=m.querySelector('#whTimePreview'),save=m.querySelector('#whSave');
+ const updatePreview=()=>{const start=new Date(startInput.value),end=new Date(endInput.value),seconds=Math.round((end-start)/1000);preview.textContent=Number.isFinite(seconds)&&seconds>0?'Nova duração: '+Math.floor(seconds/3600)+'h '+Math.floor(seconds%3600/60)+'min':'Informe um intervalo válido, com término após o início.'};
+ startInput.addEventListener('input',updatePreview);endInput.addEventListener('input',updatePreview);updatePreview();
+ const oldSave=save,button=oldSave.cloneNode(true);oldSave.replaceWith(button);
+ button.addEventListener('click',async()=>{
+  if(!isCurrent()||button.hasAttribute('disabled'))return;
+  const start=new Date(startInput.value),end=new Date(endInput.value),seconds=Math.round((end-start)/1000);
+  if(!Number.isFinite(seconds)||seconds<60||seconds>86400){await notify('Informe horários válidos. A duração deve ser de pelo menos 1 minuto e no máximo 24 horas.','Horários inválidos',false);return}
+  button.setAttribute('disabled','');
+  const original={started_at:session.started_at,finished_at:session.finished_at};
+  const startedAt=start.toISOString(),finishedAt=end.toISOString(),date=localDateKey(finishedAt),duration=Math.max(1,Math.round(seconds/60));
+  try{
+   const sessionResult=await dbx.from('training_sessions').update({started_at:startedAt,finished_at:finishedAt,status:'completed'}).eq('id',session.id).eq('athlete_id',userId).select('id,athlete_id,started_at,finished_at').maybeSingle();
+   if(!isCurrent()){if(sessionResult.data?.id===session.id&&sessionResult.data?.athlete_id===userId)await dbx.from('training_sessions').update(original).eq('id',session.id).eq('athlete_id',userId);return}
+   if(sessionResult.error||!sessionResult.data||sessionResult.data.id!==session.id||sessionResult.data.athlete_id!==userId){await notify(sessionResult.error?.message||'Não foi possível confirmar a sessão do treino. Nenhuma alteração no histórico foi feita.');return}
+   const activityResult=await dbx.from('activities').update({activity_date:date,duration_minutes:duration}).eq('id',activity.id).eq('user_id',userId).select('id').maybeSingle();
+   if(!isCurrent())return;
+   if(activityResult.error||!activityResult.data){
+    const rollback=await dbx.from('training_sessions').update(original).eq('id',session.id).eq('athlete_id',userId);
+    if(!isCurrent())return;
+    await notify((activityResult.error?.message||'A atividade não foi localizada.')+(rollback.error?' A restauração dos horários originais também falhou; confira o histórico antes de editar novamente.':' Os horários originais da sessão foram restaurados.'));
+    return;
+   }
+   const index=(typeof activities!=='undefined'?activities:[]).findIndex(item=>String(item.id)===String(activity.id));
+   if(index>=0)activities[index]={...activities[index],date,duration};
+   if(isCurrent())await show(id,false);
+  }finally{button.removeAttribute('disabled')}
+ });
+}
 async function show(id,editing=false){
  const userId=user()?.id,dbx=client(),activity=(typeof activities!=='undefined'?activities:[]).find(x=>String(x.id)===String(id)),generation=++showGeneration;
  const isCurrent=()=>!!userId&&!!dbx&&user()?.id===userId&&showGeneration===generation;
  if(!isCurrent()||!activity)return;
  activeActivity=activity;activeSession=null;
- const m=modal();m.style.display='flex';m.querySelector('#whTitle').textContent='Carregando…';m.querySelector('#whBody').textContent='Buscando séries e cargas.';m.querySelector('#whEdit').style.display='none';m.querySelector('#whSave').style.display='none';
+ const m=modal();m.style.display='flex';m.querySelector('#whTitle').textContent='Carregando…';m.querySelector('#whBody').textContent='Buscando séries e cargas.';m.querySelector('#whEdit').style.display='none';m.querySelector('#whEditTimes').style.display='none';m.querySelector('#whSave').style.display='none';
  const session=await findSession(activity,userId,dbx,isCurrent);
  if(!isCurrent())return;
  activeSession=session;
@@ -63,7 +109,7 @@ async function show(id,editing=false){
  if(editing)return '<div style="display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #354454"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-wh-done="'+key+'" '+(log?'checked':'')+'> Executada</label>'+(timed?'<input type="number" min="1" max="86400" data-wh-duration="'+key+'" value="'+(log?.duration_seconds??'')+'" placeholder="Tempo realizado (segundos)">':'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="number" min="1" data-wh-reps="'+key+'" value="'+(log?.reps_completed??'')+'" placeholder="Repetições"><input type="number" min="0" step="0.25" data-wh-load="'+key+'" value="'+(log?.load_kg??'')+'" placeholder="Carga kg"></div>')+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1"><select data-wh-effort-type="'+key+'"><option value="none" '+(!log?.rpe&&!log?.rir?'selected':'')+'>Sem RPE/RIR</option><option value="rpe" '+(log?.rpe!=null?'selected':'')+'>RPE</option><option value="rir" '+(log?.rir!=null?'selected':'')+'>RIR</option></select><input type="number" min="0" max="10" step="0.5" data-wh-effort-value="'+key+'" value="'+(log?.rpe??log?.rir??'')+'" placeholder="Valor 0–10"></div>'+'<small style="grid-column:1/-1;color:#91a0af">Série '+no+' · previsto '+(timed?(plan.mode==='countdown'?Math.floor((plan.target_seconds||0)/60)+':'+String((plan.target_seconds||0)%60).padStart(2,'0')+' alvo':'Cronômetro livre'):(plan.reps==='MR'?'MR':plan.reps+' reps')+(plan.load_kg!=null?' · '+plan.load_kg+' kg':''))+'</small></div>';
  if(!editing)return '<tr><td><strong>'+esc(normalizeHumanText(e.name))+'</strong><small style="display:block;color:#91a0af">Série '+no+' · '+(log?'Executada':'Não executada')+(log?.rpe!=null?' · RPE '+log.rpe:log?.rir!=null?' · RIR '+log.rir:'')+'</small></td><td>'+(log?(timed?((Math.floor((Number(log.duration_seconds)||0)/60))+':'+String((Number(log.duration_seconds)||0)%60).padStart(2,'0')):(log.reps_completed??'—')):'—')+'</td><td>'+(log&&!timed&&log.load_kg!=null?Number(log.load_kg).toLocaleString('pt-BR')+' kg':'—')+'</td></tr>';return '<div style="padding:10px 0;border-top:1px solid #354454"><strong>Série '+no+'</strong> · '+(log?'<span style="color:#b7f34a">Executada</span>':'<span style="color:#91a0af">Não executada</span>')+'<div style="color:#91a0af">Previsto: '+(timed?(plan.mode==='countdown'?plan.target_seconds+' s':'Cronômetro livre'):(plan.reps==='MR'?'MR':plan.reps+' reps')+(plan.load_kg!=null?' · '+plan.load_kg+' kg':''))+' · descanso '+(e.rest_seconds||0)+' s</div>'+(log?'<div>Realizado: '+(timed?((Math.floor((Number(log.duration_seconds)||0)/60))+':'+String((Number(log.duration_seconds)||0)%60).padStart(2,'0')):(log.reps_completed??'—')+' reps'+(log.load_kg!=null?' · '+log.load_kg+' kg':''))+(log.rpe!=null?' · RPE '+log.rpe:log.rir!=null?' · RIR '+log.rir:'')+'</div>':'')+'</div>'}).join('');return '<section style="margin:14px 0;padding:14px;background:#202b37;border:1px solid #354454;border-radius:12px"><h3>'+esc(normalizeHumanText(e.name))+'</h3>'+(editing?rows:'<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px"><thead><tr><th style="padding:9px 6px;color:#b7f34a">Exercício</th><th style="padding:9px 6px;color:#b7f34a">Repetições</th><th style="padding:9px 6px;color:#b7f34a">Carga</th></tr></thead><tbody>'+rows+'</tbody></table></div>')+'</section>'}).join('');
   m.querySelector('#whBody').innerHTML='<p style="color:#91a0af">'+esc(activityDateLabel(activity.date))+' · '+activity.duration+' min</p>'+groups;
- m.querySelector('#whEdit').style.display=editing?'none':'inline-block';m.querySelector('#whSave').style.display=editing?'inline-block':'none';m.querySelector('#whEdit').onclick=()=>{if(isCurrent())show(id,true)};
+ m.querySelector('#whEdit').style.display=editing?'none':'inline-block';m.querySelector('#whEditTimes').style.display=editing?'none':'inline-grid';m.querySelector('#whSave').style.display=editing?'inline-block':'none';m.querySelector('#whEdit').onclick=()=>{if(isCurrent())show(id,true)};m.querySelector('#whEditTimes').style.display=editing?'none':'inline-grid';m.querySelector('#whEditTimes').onclick=()=>{if(isCurrent())showTimeEditor(id)};
  const previousSaveButton=m.querySelector('#whSave');
  const saveButton=previousSaveButton.cloneNode(true);
  previousSaveButton.replaceWith(saveButton);
@@ -95,7 +141,7 @@ async function show(id,editing=false){
 }
 window.resetWorkoutHistoryUserState=function(){
  showGeneration++;activeActivity=null;activeSession=null;
- const m=document.getElementById('workoutHistoryModal');if(m){m.style.display='none';m.querySelector('#whTitle').textContent='';m.querySelector('#whBody').replaceChildren();m.querySelector('#whEdit').style.display='none';m.querySelector('#whSave').style.display='none'}
+ const m=document.getElementById('workoutHistoryModal');if(m){m.style.display='none';m.querySelector('#whTitle').textContent='';m.querySelector('#whBody').replaceChildren();m.querySelector('#whEdit').style.display='none';m.querySelector('#whEditTimes').style.display='none';m.querySelector('#whSave').style.display='none'}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-view-workout]');if(b){e.preventDefault();show(b.dataset.viewWorkout,false)}});
 })();

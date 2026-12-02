@@ -61,10 +61,17 @@
    notes:row.notes??null,completed_at:row.completed_at||fallbackCompletedAt||new Date().toISOString()
   }));
  }
+ function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
+  const completed=(Array.isArray(logs)?logs:[]).filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at))).map(row=>({value:row.completed_at,time:Date.parse(row.completed_at)})).sort((a,b)=>a.time-b.time);
+  if(completed.length<2||completed[completed.length-1].time<=completed[0].time)return null;
+  return {startedAt:new Date(completed[0].time).toISOString(),finishedAt:new Date(completed[completed.length-1].time).toISOString()};
+ }
  function buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt}){
   if(!pendingSession?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==pendingSession.id||(pendingSession.athlete_id&&pendingSession.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para criar a atividade.');
-  const completedAt=finishedAt||pendingSession.finished_at||new Date().toISOString();
-  const started=new Date(pendingSession.started_at||Date.now()),finished=new Date(completedAt);
+  const recordedAt=finishedAt||pendingSession.finished_at||new Date().toISOString();
+  const period=resolveWorkoutActivityPeriod(pendingSession,saved.sessionSetLogs||[]);
+  const completedAt=period?.finishedAt||recordedAt;
+  const started=new Date(period?.startedAt||pendingSession.started_at||Date.now()),finished=new Date(completedAt);
   const minutes=Math.max(1,Math.round((finished.getTime()-started.getTime())/60000));
   const sub=(saved.subworkouts||[]).find(x=>x.id===saved.subworkoutId)||{title:'Treino'};
   const title=saved.current?.title||'Treino';
@@ -162,8 +169,10 @@
   if(!isOwnedSessionSnapshot(saved,userId)||!saved.session||!db)return {ok:false,reason:'invalid_snapshot'};
   const current=()=>typeof isCurrent!=='function'||isCurrent();
   if(!current())return {ok:false,reason:'account_changed'};
-  const pendingSession=saved.session,logs=saved.sessionSetLogs||[];
-  const created=await db.upsertSession(buildSessionPayload(pendingSession,saved,userId));
+  const logs=saved.sessionSetLogs||[],period=resolveWorkoutActivityPeriod(saved.session,logs);
+  const pendingSession=period?{...saved.session,started_at:period.startedAt,finished_at:period.finishedAt}:saved.session;
+  const normalizedSaved=period?{...saved,session:pendingSession}:saved;
+  const created=await db.upsertSession(buildSessionPayload(pendingSession,normalizedSaved,userId));
   if(created?.error)return {ok:false,reason:'session_upsert',error:created.error};
   if(!current())return {ok:false,reason:'account_changed'};
   const rows=buildSetLogPayloads(pendingSession.id,logs,now());
@@ -177,7 +186,7 @@
   const updated=await db.completeSession({id:pendingSession.id,athlete_id:userId,status:'completed',finished_at:finishedAt});
   if(updated?.error)return {ok:false,reason:'session_complete',error:updated.error};
   if(!current())return {ok:false,reason:'account_changed'};
-  const activityPayload=buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt});
+  const activityPayload=buildCompletedActivityPayload({pendingSession,saved:normalizedSaved,userId,finishedAt});
   const existing=await db.findActivityByMarker(userId,activityPayload.notes);
   if(existing?.error)return {ok:false,reason:'activity_lookup',error:existing.error};
   if(!current())return {ok:false,reason:'account_changed'};
@@ -195,5 +204,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,cancelOwnedWorkoutSession,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
+  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,resolveWorkoutActivityPeriod,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,cancelOwnedWorkoutSession,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });
