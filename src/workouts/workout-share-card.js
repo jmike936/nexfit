@@ -23,9 +23,8 @@
    const name=String(exerciseById.get(id)?.name||'').trim();
    if(name&&!exerciseNames.includes(name))exerciseNames.push(name);
   }
-  const finishedAt=summary.finishedAt||new Date().toISOString();
-  const date=new Date(finishedAt);
-  const dateLabel=Number.isNaN(date.getTime())?'Treino concluído':new Intl.DateTimeFormat('pt-BR',{dateStyle:'long'}).format(date);
+  const date=summary.finishedAt?new Date(summary.finishedAt):null;
+  const dateLabel=!date||Number.isNaN(date.getTime())?'Treino concluído':new Intl.DateTimeFormat('pt-BR',{dateStyle:'long'}).format(date);
   const durationSeconds=Math.max(0,Number(summary.durationSeconds)||0);
   const personalRecords=(Array.isArray(summary.personalRecords)?summary.personalRecords:[]).slice(0,4).map(item=>({
    exerciseName:String(item.exerciseName||'Exercício').trim().slice(0,48),
