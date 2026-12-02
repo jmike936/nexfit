@@ -60,5 +60,7 @@ test('browser loads and caches program management view before the strength shell
  assert.ok(!serviceWorker.includes('./program-management-view.js?v='));
  assert.match(shell,/window\.NexfitProgramManagementView/);
  assert.match(shell,/renderProgramManagementMarkup\(active,/);
- assert.match(shell,/querySelectorAll\('\[data-manage-program\]'\)/);\n assert.match(shell,/querySelectorAll\('\[data-fork-program\]'\)/);\n assert.match(shell,/copyAssignedProgram\(/);
+ assert.match(shell,/querySelectorAll\('\[data-manage-program\]'\)/);
+ assert.match(shell,/querySelectorAll\('\[data-fork-program\]'\)/);
+ assert.match(shell,/copyAssignedProgram\(/);
 });
