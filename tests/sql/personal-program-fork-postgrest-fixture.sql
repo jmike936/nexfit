@@ -114,6 +114,7 @@ where v.program_id=p.id
 
 -- Match the production table-level grants so PostgREST tests exercise RLS
 -- rather than failing early at the SQL privilege layer.
+grant select on public.athlete_professional_access to authenticated;
 grant select, insert, update, delete on public.training_programs to authenticated;
 grant select, insert, update, delete on public.training_program_versions to authenticated;
 grant select, insert, update, delete on public.training_subworkouts to authenticated;
