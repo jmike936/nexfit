@@ -137,6 +137,19 @@ begin
     raise exception 'Personal fork version was not confirmed';
   end if;
 
+  -- Confirming the same version twice must fail rather than re-notify or re-audit.
+  begin
+    perform public.nexfit_confirm_program_version(fork_version);
+    raise exception 'An already active version was confirmed a second time';
+  exception when others then
+    if sqlerrm = 'An already active version was confirmed a second time' then
+      raise;
+    end if;
+    if sqlerrm <> 'Somente uma versão pendente pode ser confirmada.' then
+      raise exception 'Unexpected repeat-confirmation error: %', sqlerrm;
+    end if;
+  end;
+
   -- A different active program in the same category must still block confirmation.
   insert into public.training_programs(athlete_id,created_by,title,description,status)
   values (athlete,athlete,'Outro programa','[MODALIDADE: Força] Bloqueador','active');
