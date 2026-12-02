@@ -32,6 +32,8 @@ test('builds a compact card from completed sets and computes loaded volume only'
   ]
  });
  assert.equal(data.volumeKg,1000);
+ assert.equal(share.formatDuration(3665),'1h 01min');
+ assert.equal(share.formatDuration(65),'1min 05s');
  assert.equal(data.loadedSets,3);
  assert.deepEqual(data.exerciseNames,['Supino reto','Remada baixa','Prancha']);
  assert.equal(data.durationSeconds,3600);
@@ -106,6 +108,7 @@ test('downloads the PNG when file sharing is unavailable',async()=>{
   navigatorRef:{},
   documentRef:{createElement:()=>link,body:{append(){appended=true}}},
   URLRef:{createObjectURL:()=> 'blob:test',revokeObjectURL:()=>{revoked=true}},
+  setTimeoutRef:callback=>callback(),
   FileCtor:null,
   createBlob:async()=>({type:'image/png'})
  });
