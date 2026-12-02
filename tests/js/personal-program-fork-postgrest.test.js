@@ -112,6 +112,21 @@ async function expectNoRows(response, label) {
   });
   assert.ok(blockedExerciseInsert.status >= 400, 'athlete must not insert an exercise into the assigned source');
 
+  // Confirming a professional's pending source version remains possible after the
+  // athlete creates a personal fork; the fork must remain independent and active.
+  const pendingResponse = await request('training_program_versions?program_id=eq.' + sourceProgramId + '&status=eq.pending&select=id', athleteId);
+  assert.equal(pendingResponse.status, 200);
+  const [pendingVersion] = await pendingResponse.json();
+  assert.ok(pendingVersion, 'professional pending version should be visible to the athlete');
+  const confirmSource = await rpc('nexfit_confirm_program_version', athleteId, { p_version: pendingVersion.id });
+  assert.ok([200, 204].includes(confirmSource.status), 'athlete must be able to confirm the professional source version');
+  const sourceAfterConfirmResponse = await request('training_programs?id=eq.' + sourceProgramId + '&select=current_version_id', athleteId);
+  const [sourceAfterConfirm] = await sourceAfterConfirmResponse.json();
+  assert.equal(sourceAfterConfirm.current_version_id, pendingVersion.id, 'assigned source should point to its confirmed version');
+  const forkAfterConfirmResponse = await request('training_programs?id=eq.' + firstId + '&select=status', athleteId);
+  const [forkAfterConfirm] = await forkAfterConfirmResponse.json();
+  assert.equal(forkAfterConfirm.status, 'active', 'confirming source version must not alter the personal fork');
+
   // A personal copy remains editable by its athlete.
   const personalManage = await rpc('nexfit_can_manage_program', athleteId, { p_program: firstId });
   assert.equal(personalManage.status, 200);
