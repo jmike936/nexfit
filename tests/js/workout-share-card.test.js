@@ -121,7 +121,7 @@ test('downloads the PNG when file sharing is unavailable',async()=>{
 
 test('does not trigger a download when the user cancels native sharing',async()=>{
  let downloaded=false;
- class FakeFile{constructor(parts,name,options){this.name=name;this.type=options.type}}
+ class FakeFile{constructor(_parts,name,options){this.name=name;this.type=options.type}}
  const error=Object.assign(new Error('cancelled'),{name:'AbortError'});
  await assert.rejects(share.shareOrDownloadWorkoutCard({},{
   navigatorRef:{canShare:()=>true,share:async()=>{throw error}},
