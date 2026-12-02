@@ -16,26 +16,61 @@ BEGIN
     FROM pg_policies
     WHERE schemaname = 'public'
       AND (
-        (coalesce(qual, '') ~* 'auth\.(uid|jwt)\s*\('
-          AND coalesce(qual, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
+        regexp_replace(
+          coalesce(qual, ''),
+          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+          '',
+          'gi'
+        ) ~* 'auth\.(uid|jwt)\s*\('
         OR
-        (coalesce(with_check, '') ~* 'auth\.(uid|jwt)\s*\('
-          AND coalesce(with_check, '') !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(')
+        regexp_replace(
+          coalesce(with_check, ''),
+          '\(\s*select\s+auth\.(uid|jwt)\s*\(\s*\)\s*\)',
+          '',
+          'gi'
+        ) ~* 'auth\.(uid|jwt)\s*\('
       )
   LOOP
     using_expression := policy_row.qual;
     check_expression := policy_row.with_check;
 
-    IF using_expression IS NOT NULL
-       AND using_expression !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(' THEN
-      using_expression := replace(using_expression, 'auth.uid()', '(select auth.uid())');
-      using_expression := replace(using_expression, 'auth.jwt()', '(select auth.jwt())');
+    IF using_expression IS NOT NULL THEN
+      -- Protect already-wrapped calls before replacing every remaining occurrence.
+      using_expression := regexp_replace(
+        using_expression,
+        '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+        '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
+        'gi'
+      );
+      using_expression := regexp_replace(
+        using_expression,
+        '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+        '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
+        'gi'
+      );
+      using_expression := regexp_replace(using_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
+      using_expression := regexp_replace(using_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+      using_expression := replace(using_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
+      using_expression := replace(using_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
     END IF;
 
-    IF check_expression IS NOT NULL
-       AND check_expression !~* '\(\s*select\s+auth\.(uid|jwt)\s*\(' THEN
-      check_expression := replace(check_expression, 'auth.uid()', '(select auth.uid())');
-      check_expression := replace(check_expression, 'auth.jwt()', '(select auth.jwt())');
+    IF check_expression IS NOT NULL THEN
+      check_expression := regexp_replace(
+        check_expression,
+        '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+        '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
+        'gi'
+      );
+      check_expression := regexp_replace(
+        check_expression,
+        '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+        '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
+        'gi'
+      );
+      check_expression := regexp_replace(check_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
+      check_expression := regexp_replace(check_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+      check_expression := replace(check_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
+      check_expression := replace(check_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
     END IF;
 
     using_clause := CASE
