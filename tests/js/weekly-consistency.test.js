@@ -119,7 +119,7 @@ test('ignores malformed dates and does not count future activities',()=>{
 });
 
 test('rejects goals without a valid weekly target, modality, or creation date',()=>{
- const invalid=core.buildWeeklyConsistency({goal:{targetValue:2,modality:'Musculação'},asOfDate:'2026-12-02'});
+ const invalid=core.buildWeeklyConsistency({goal:{createdAt:'invalid',targetValue:2,modality:'Musculação'},asOfDate:'2026-12-02'});
  assert.equal(invalid.eligible,false);
  assert.equal(invalid.streakWeeks,0);
 });
@@ -132,4 +132,16 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.match(index,/profile-goal-week-history/);
  assert.match(index,/consistency\.weeks\.slice\(-4\)/);
  assert.match(index,/buildWeeklyConsistency/);
+});
+
+test('supports legacy targetPerWeek goals without a creation date conservatively',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{targetPerWeek:2,modality:'Musculação'},
+  asOfDate:'2026-12-02',
+  activities:[activity('past','Musculação','2026-11-30'),activity('today','Musculação','2026-12-02')]
+ });
+ assert.equal(result.eligible,true);
+ assert.equal(result.eligibleWeeks,0);
+ assert.equal(result.streakWeeks,0);
+ assert.equal(result.currentWeekCount,2);
 });
