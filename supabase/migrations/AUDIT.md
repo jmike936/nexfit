@@ -24,6 +24,7 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 | 016 unify exercise aliases | Em transação, redireciona exercícios para itens canônicos e exclui aliases do catálogo. | **Sensível a dados.** Verificar todas as referências/FKs do catálogo e prévia dos aliases antes da primeira execução. |
 | 017 reconcile legacy workout identities | Em transação, atualiza identidades de treinos/exercícios com correspondência conservadora; não exclui sessões ou séries. | Operação de dados sensível. Requer backup, validação de candidatos e contagens antes/depois; não executar automaticamente em bancos existentes. |
 | 018 exercise image library seed | Adiciona colunas condicionalmente e atualiza URLs/grupos musculares, preservando valores personalizados conforme os filtros. | Reexecutável em geral; conferir correspondências e URLs no banco de teste antes de aplicar em produção. |
+| 20261202090000 personal program forks | Cria índice parcial único e substitui três RPCs `SECURITY DEFINER`; locks transacionais compartilhados serializam cópias por atleta/origem, retries retornam a cópia ativa e identidades/metadados são preservados. A confirmação de versão ignora somente a origem direta do fork. | DDL aditivo, mas a criação do índice exige prévia sem duplicidades ativas. Validar ACLs, ownership, categorias, idempotência e histórico em PostgreSQL efêmero e Supabase/PostgREST descartável antes de produção. Não copiar/mover sessões ou séries. |
 
 ## Dependências relevantes
 
@@ -51,4 +52,5 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 - Não reexecutar automaticamente 008, 010, 016 ou 017 em produção. Para 010/016/017, exigir backup e prévia específica.
 - Preferir rollback por reversão do código consumidor e manutenção de colunas/tabelas aditivas. Não remover dados, aliases, identidades, colunas ou relações como rollback genérico.
 - Antes de um executor automático, criar testes de reprodução do zero em PostgreSQL/Supabase descartável, testar reexecução, conferir FKs, validar políticas com usuários distintos e comparar contagens de sessões/séries.
+- A migration 20261202090000 usa advisory locks e índice parcial para serializar cópias; o contrato SQL cobre retries sequenciais, mas concorrência real entre conexões e comportamento PostgREST precisam de validação adicional.
 - Esta auditoria não declara a sequência pronta para execução automática nem valida a segurança completa do RLS.
