@@ -132,6 +132,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/rls-policy-inventory.sql
       - name: Verify hardened SECURITY DEFINER and public table ACLs
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/security-definer-acl-regression.sql
+      - name: Verify SECURITY DEFINER temporary-schema shadowing resistance
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/security-definer-temp-shadowing.sql
       - name: Verify private avatar Storage isolation
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/storage-rls-isolation.sql
       - name: Seed disposable PostgREST RPC fixture
