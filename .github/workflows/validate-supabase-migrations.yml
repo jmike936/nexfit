@@ -138,3 +138,5 @@ jobs:
         run: |
           source_program_id="$(psql -v ON_ERROR_STOP=1 -Atc "select id from public.training_programs where title='Programa PostgREST' and athlete_id='30000000-0000-4000-8000-000000000001'")"
           POSTGREST_SOURCE_PROGRAM_ID="$source_program_id" node tests/js/personal-program-fork-postgrest.test.js
+      - name: Verify concurrent public and assigned copy RPCs
+        run: bash tests/shell/personal-program-fork-concurrency.test.sh
