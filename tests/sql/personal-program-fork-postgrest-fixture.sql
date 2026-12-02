@@ -69,3 +69,29 @@ where v.program_id=p.id
   and p.athlete_id='30000000-0000-4000-8000-000000000001'
   and p.title='Programa concorrente PostgREST'
   and v.version_number=1;
+
+
+-- Two different public sources in the same category exercise the category lock:
+-- only one may become an active personal copy for this athlete.
+insert into auth.users(id,email) values
+  ('30000000-0000-4000-8000-000000000004','postgrest-public-owner-a@example.test'),
+  ('30000000-0000-4000-8000-000000000005','postgrest-public-owner-b@example.test');
+
+insert into public.training_programs(athlete_id,created_by,title,description,status,is_public)
+values
+  ('30000000-0000-4000-8000-000000000004','30000000-0000-4000-8000-000000000004','Modelo público A','[MODALIDADE: Alongamento] Fonte A','active',true),
+  ('30000000-0000-4000-8000-000000000005','30000000-0000-4000-8000-000000000005','Modelo público B','[MODALIDADE: Alongamento] Fonte B','active',true);
+
+insert into public.training_program_versions(program_id,version_number,created_by,change_note,status)
+select id,1,created_by,'Fixture de categoria','active'
+from public.training_programs
+where id in (
+  select id from public.training_programs where title in ('Modelo público A','Modelo público B')
+);
+
+update public.training_programs p
+set current_version_id=v.id
+from public.training_program_versions v
+where v.program_id=p.id
+  and p.title in ('Modelo público A','Modelo público B')
+  and v.version_number=1;
