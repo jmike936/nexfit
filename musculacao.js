@@ -2115,9 +2115,11 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   actionLocks.add('finishingSession');finishingSessionOwner=sessionId;
   const finishButton=$('finishWorkout');if(finishButton)finishButton.disabled=true;
   restSnapshot=null;if(timer)clearInterval(timer);timer=null;activeRest=null;
-  const finishedAt=new Date().toISOString();
+  const originalStartedAt=session.started_at,activityPeriod=workoutSyncCore.resolveWorkoutActivityPeriod(session,sessionSetLogs);
+  const finishedAt=activityPeriod?.finishedAt||new Date().toISOString();
+  if(activityPeriod)session.started_at=activityPeriod.startedAt;
   session.status='completed';session.finished_at=finishedAt;if(!persistWorkoutState()){
-   session.status='in_progress';session.finished_at=null;
+   session.status='in_progress';session.started_at=originalStartedAt;session.finished_at=null;
    if(finishingSessionOwner===sessionId){actionLocks.delete('finishingSession');finishingSessionOwner=null}
    if(finishButton)finishButton.disabled=false;
    await showWorkoutDialog({title:'Não foi possível finalizar',message:'Não foi possível guardar a conclusão neste aparelho. Libere espaço no armazenamento e tente novamente.',confirmLabel:'Entendi',danger:true});return
