@@ -61,3 +61,54 @@ if [[ "$active_copies" != "1" ]]; then
 fi
 
 echo "Concurrent public/assigned copy RPCs converged on $assigned_copy_id"
+
+
+source_a="$(psql -v ON_ERROR_STOP=1 -Atq -c "select id from public.training_programs where title='Modelo público A'")"
+source_b="$(psql -v ON_ERROR_STOP=1 -Atq -c "select id from public.training_programs where title='Modelo público B'")"
+if [[ -z "$source_a" || -z "$source_b" ]]; then
+  echo "Category contention fixture sources were not found" >&2
+  exit 1
+fi
+
+run_category_copy() {
+  local source="$1"
+  psql -v ON_ERROR_STOP=1 -XAtq <<SQL
+begin;
+set local request.jwt.claim.sub = '${athlete_id}';
+select pg_sleep(0.25);
+select public.nexfit_copy_public_program('${source}');
+commit;
+SQL
+}
+
+run_category_copy "$source_a" >"$tmp_dir/category-a.out" 2>&1 &
+category_a_pid=$!
+run_category_copy "$source_b" >"$tmp_dir/category-b.out" 2>&1 &
+category_b_pid=$!
+
+if wait "$category_a_pid"; then
+  category_a_status=0
+else
+  category_a_status=$?
+fi
+if wait "$category_b_pid"; then
+  category_b_status=0
+else
+  category_b_status=$?
+fi
+
+if [[ "$category_a_status" == "$category_b_status" ]]; then
+  echo "Expected exactly one competing category copy to succeed" >&2
+  cat "$tmp_dir/category-a.out" "$tmp_dir/category-b.out" >&2
+  exit 1
+fi
+
+category_success_count="$(grep -hE '^[0-9a-f-]{36}$' "$tmp_dir/category-a.out" "$tmp_dir/category-b.out" | wc -l | tr -d ' ')"
+active_category_copies="$(psql -v ON_ERROR_STOP=1 -Atq -c "select count(*) from public.training_programs where athlete_id='${athlete_id}' and source_program_id in ('${source_a}','${source_b}') and status='active'")"
+if [[ "$category_success_count" != "1" || "$active_category_copies" != "1" ]]; then
+  echo "Category lock failed: success responses=$category_success_count, active copies=$active_category_copies" >&2
+  cat "$tmp_dir/category-a.out" "$tmp_dir/category-b.out" >&2
+  exit 1
+fi
+
+echo "Concurrent public copies from different sources in the same category serialized correctly"
