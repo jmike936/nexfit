@@ -181,7 +181,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Impedir que versões concorrentes sejam criadas com o mesmo número.
 - [x] Impedir múltiplas versões pendentes simultâneas do mesmo programa.
 - [x] Evitar abrir uma versão enquanto sua cópia de treinos e exercícios ainda está em andamento.
-- [ ] Permitir alterações individuais do atleta/personal sem sobrescrever o programa compartilhado ou os demais treinos do atleta (fluxo de versão isolada em implementação).
+- [ ] Permitir alterações individuais do atleta/personal sem sobrescrever o programa compartilhado ou os demais treinos do atleta (PR #289 permanece em draft e não mergeável contra a base atual; revisão estática e prévia read-only registradas na PR #528. Requer rebase, correção do filtro offline, testes de concorrência/compatibilidade com cópias públicas e validação PostgREST antes da integração).
   - [x] Auditoria estática do versionamento, identidades, histórico e metadados documentada em `docs/auditorias/2026-12-01-program-version-isolation-audit.md`.
   - [x] Testes de contrato para UUID default, cópia de identidades e escopo global de metadados integrados pela PR #512 (CI JS e PostgreSQL aprovado).
   - [x] Adicionar contrato automatizado estrutural para falhas parciais na cópia de versões e na limpeza da cópia incompleta (PR #515); não substitui testes de integração com falhas injetadas.
@@ -192,6 +192,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [ ] Preservar a continuidade do histórico, datas e contagens de execução dos treinos após alterações e confirmação de versões (incluindo compatibilidade com registros anteriores à identidade estável).
   - [ ] Aplicar reconciliação conservadora de identidades legadas por título e composição única do treino; validar as contagens após a execução do SQL.
     - [x] Executar a prévia somente leitura no Supabase de produção: 27 treinos elegíveis (4 identidades a ajustar), 216 exercícios elegíveis (33 identidades a ajustar), com 33 sessões e 291 séries vinculadas aos treinos candidatos. Nenhuma linha foi alterada; a migration 017 permanece pendente de backup, revisão da amostra e aprovação para escrita.
+  - [x] Auditar a proposta de cópia pessoal da PR #289 e preparar prévia somente leitura para a chave única atleta/origem (PR #528; PostgreSQL efêmero aprovado). Em 02/12/2026, a prévia de produção encontrou 3 cópias ativas, todas de origens públicas, zero chaves duplicadas e zero cópias de programas atribuídos; migration 021 permanece pendente e não foi aplicada.
   - [x] Preparar prévia somente leitura para contar candidatos, sessões e séries preservadas antes da migration (PR #291; consulta validada no PostgreSQL efêmero).
   - [x] Corrigir fallback de contagem: sessões com identidade estável não contaminam a contagem legada por título; erros de consulta ao histórico deixam de ser exibidos como zero.
 - [x] Preservar a evolução de carga e tempo dos exercícios pela identidade estável entre versões, inclusive quando o exercício é renomeado; manter fallback por nome para registros legados.
