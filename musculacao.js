@@ -868,7 +868,7 @@
   if(!db||!userId||userRef()?.id!==userId||!program)return false;
   const assignedSource=isAssignedProgramSource(program,userId);
   if(assignedSource&&!filterProgramsForPersonalForks(plans,userId).some(item=>String(item.id)===String(program.id))){await showWorkoutDialog({title:'Programa original substituído',message:'Você já possui uma cópia pessoal ativa deste programa. Abra a sua cópia para continuar treinando e fazendo alterações.',confirmLabel:'Entendi'});return false}
-  const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null;
+  const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null&&(!assignedSource||filterProgramsForPersonalForks(plans,userId).some(item=>String(item.id)===String(program.id)));
   editorSubworkoutId=null;current=program;version=null;subworkouts=[];
   const {data:vers,error}=await db.from('training_program_versions').select('*').eq('program_id',id).order('version_number',{ascending:false});
   if(!isCurrentProgram())return false;
@@ -1014,7 +1014,7 @@
   section.querySelectorAll('[data-delete-focused-ex]').forEach(b=>b.onclick=()=>{if(isCurrentEditor())deleteExercise(b.dataset.deleteFocusedEx)});
  }
  async function renderSubworkouts(expectedUserId=userRef()?.id,expectedDb=dbRef(),programId=current?.id,versionId=version?.id,workoutRows=subworkouts.slice(),readOnly=false){
-   const db=expectedDb,isCurrent=()=>userRef()?.id===expectedUserId&&current?.id===programId&&version?.id===versionId&&editorSubworkoutId===null;
+   const db=expectedDb,isCurrent=()=>userRef()?.id===expectedUserId&&current?.id===programId&&version?.id===versionId&&editorSubworkoutId===null&&(!readOnly||filterProgramsForPersonalForks(plans,expectedUserId).some(item=>String(item.id)===String(programId)));
    if(!db||!expectedUserId||!isCurrent())return;
    const workoutIds=workoutRows.map(item=>item.id),exercisesByWorkout=new Map(),sessionCountsByWorkout=new Map(),sessionsByIdentity=new Map(),sessionsByTitle=new Map();
    if(workoutIds.length){
