@@ -347,4 +347,115 @@ grant execute on function public.nexfit_copy_public_program(uuid) to authenticat
 grant execute on function public.nexfit_fork_assigned_program(uuid) to authenticated, service_role;
 grant execute on function public.nexfit_confirm_program_version(uuid) to authenticated, service_role;
 
+
+-- The assigned source is read-only for the athlete at the database boundary.
+-- Client-side guards are not authorization: every permissive write policy must
+-- distinguish an athlete-owned program from a professional-assigned source.
+create or replace function public.nexfit_can_manage_program(p_program uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select exists (
+    select 1
+    from public.training_programs p
+    where p.id = p_program
+      and (
+        (p.athlete_id = auth.uid() and p.created_by = auth.uid())
+        or (
+          p.created_by = auth.uid()
+          and exists (
+            select 1
+            from public.athlete_professional_access a
+            where a.athlete_id = p.athlete_id
+              and a.professional_id = auth.uid()
+              and a.status = 'active'
+              and a.can_manage_programs
+          )
+        )
+      )
+  );
+$function$;
+
+revoke all on function public.nexfit_can_manage_program(uuid) from public, anon;
+grant execute on function public.nexfit_can_manage_program(uuid) to authenticated, service_role;
+
+-- This direct athlete policy overlaps programs_update, so both paths must be safe.
+drop policy if exists "NEXFIT athlete can update own programs" on public.training_programs;
+create policy "NEXFIT athlete can update own programs"
+on public.training_programs for update to authenticated
+using (athlete_id = auth.uid() and created_by = auth.uid())
+with check (athlete_id = auth.uid() and created_by = auth.uid());
+
+-- These direct athlete policies overlap the ALL policies that call
+-- nexfit_can_manage_program; narrow them too because permissive policies OR together.
+drop policy if exists "NEXFIT athlete can edit own subworkouts" on public.training_subworkouts;
+create policy "NEXFIT athlete can edit own subworkouts"
+on public.training_subworkouts for update to authenticated
+using (exists (
+  select 1
+  from public.training_program_versions v
+  join public.training_programs p on p.id = v.program_id
+  where v.id = training_subworkouts.version_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+))
+with check (exists (
+  select 1
+  from public.training_program_versions v
+  join public.training_programs p on p.id = v.program_id
+  where v.id = training_subworkouts.version_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+));
+
+drop policy if exists "NEXFIT athlete can delete own unused subworkouts" on public.training_subworkouts;
+create policy "NEXFIT athlete can delete own unused subworkouts"
+on public.training_subworkouts for delete to authenticated
+using (exists (
+  select 1
+  from public.training_program_versions v
+  join public.training_programs p on p.id = v.program_id
+  where v.id = training_subworkouts.version_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+));
+
+drop policy if exists "NEXFIT athlete can edit own exercises" on public.training_exercises;
+create policy "NEXFIT athlete can edit own exercises"
+on public.training_exercises for update to authenticated
+using (exists (
+  select 1
+  from public.training_subworkouts sw
+  join public.training_program_versions v on v.id = sw.version_id
+  join public.training_programs p on p.id = v.program_id
+  where sw.id = training_exercises.subworkout_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+))
+with check (exists (
+  select 1
+  from public.training_subworkouts sw
+  join public.training_program_versions v on v.id = sw.version_id
+  join public.training_programs p on p.id = v.program_id
+  where sw.id = training_exercises.subworkout_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+));
+
+drop policy if exists "NEXFIT athlete can delete own unused exercises" on public.training_exercises;
+create policy "NEXFIT athlete can delete own unused exercises"
+on public.training_exercises for delete to authenticated
+using (exists (
+  select 1
+  from public.training_subworkouts sw
+  join public.training_program_versions v on v.id = sw.version_id
+  join public.training_programs p on p.id = v.program_id
+  where sw.id = training_exercises.subworkout_id
+    and p.athlete_id = auth.uid()
+    and p.created_by = auth.uid()
+));
+
 commit;
