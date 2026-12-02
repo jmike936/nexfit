@@ -321,6 +321,16 @@ begin
     raise exception 'Email RPCs and their private limiter helper must share an owner for SECURITY DEFINER invocation';
   end if;
 
+  if (
+    select helper.proowner <> limits_table.relowner
+    from pg_proc helper
+    cross join pg_class limits_table
+    where helper.oid = 'public.nexfit_consume_email_action_limit(text)'::regprocedure
+      and limits_table.oid = 'public.nexfit_email_action_limits'::regclass
+  ) then
+    raise exception 'Private limiter helper must own its RLS-protected table';
+  end if;
+
   if not exists (
     select 1
     from pg_proc p
