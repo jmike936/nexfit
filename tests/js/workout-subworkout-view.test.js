@@ -63,6 +63,10 @@ test('subworkout view exposes a frozen CommonJS and browser-global API',()=>{
  assert.equal(typeof view.renderWorkoutSubworkoutMarkup,'function');
 });
 
+test('browser shell passes read-only state into assigned workout cards',()=>{
+ assert.match(shell,/renderWorkoutSubworkoutMarkup\(s,total,exercises,\{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,editIcon,trashIcon,readOnly\}\)/);
+});
+
 test('browser loads and caches subworkout view before the strength shell',()=>{
  const modulePath='./src/workouts/workout-subworkout-view.js?v='+release.build;
  const executionPath='./src/workouts/workout-execution-view.js?v='+release.build;
