@@ -50,7 +50,7 @@ test('version identity and global program metadata contracts cite the integrated
 test('program version copy RLS coverage and disposable PostgREST gap are documented',()=>{
  const copy=roadmap.split('\n').find(line=>line.includes('Cobrir RLS da cópia de versões'));
  assert.ok(copy);
- assert.match(copy,/^\\s*- \[x\]/);
+ assert.match(copy,/^\s*- \[x\]/);
  assert.match(copy,/PR #518/);
  assert.match(copy,/não substitui teste via PostgREST\/Supabase real/);
  assert.match(audit,/workflow PostgreSQL passou no run `46736218101`/);
