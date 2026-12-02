@@ -127,6 +127,7 @@ test('rejects goals without a valid weekly target, modality, or creation date',(
 test('profile loads the consistency engine and the service worker caches it offline',()=>{
  const asset='./src/goals/weekly-consistency.js?v='+release.build;
  assert.ok(index.includes('src="'+asset+'"'));
+ assert.ok(index.indexOf('src="'+asset+'"')<index.indexOf('function renderFitnessGoalCard'));
  assert.ok(serviceWorker.includes(asset));
  assert.match(index,/profile-goal-consistency/);
  assert.match(index,/profile-goal-week-history/);
