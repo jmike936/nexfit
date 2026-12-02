@@ -452,7 +452,7 @@
    return;
   }
   window.__nexfitOfflineMode=false;
-  const programs=filterProgramsForPersonalForks(plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id),renderUserId);
+  const programs=filterProgramsForPersonalForks(plans,renderUserId).filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id);
    if(!programs.length){host.innerHTML='<div class="training-empty"><h3>Nenhum treino ativo</h3><p class="muted">Crie um programa e adicione seus treinos no gerenciador.</p></div>';return}
    const versionIds=[...new Set(programs.map(p=>p.current_version_id).filter(Boolean))];
    const [workoutsQuery,versionsQuery]=await Promise.all([
