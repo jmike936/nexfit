@@ -54,3 +54,19 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 - Antes de um executor automático, criar testes de reprodução do zero em PostgreSQL/Supabase descartável, testar reexecução, conferir FKs, validar políticas com usuários distintos e comparar contagens de sessões/séries.
 - A migration 20261202090000 usa advisory locks e índice parcial para serializar cópias. Os contratos SQL cobrem retries, autorização, identidades e histórico; o workflow também valida a RPC via PostgREST descartável com JWT simulado e duas conexões PostgreSQL simultâneas concorrendo entre as RPCs pública e atribuída para a mesma origem e entre duas origens públicas na mesma categoria. Integração com Supabase Auth gerenciado ainda precisa de validação adicional.
 - Esta auditoria não declara a sequência pronta para execução automática nem valida a segurança completa do RLS.
+
+
+## Atualização de reconciliação — 02/12/2026
+
+A sequência agora contém 27 migrations SQL com prefixos únicos de 14 dígitos. A colisão anterior entre `20261124000100_harden_public_schema_privileges.sql` e RPE/RIR foi corrigida; RPE/RIR passou a `20261124170544_optional_set_rpe_rir.sql`. O CI valida unicidade dos prefixos, instalação do zero e reaplicação.
+
+A auditoria read-only do projeto real e a prévia de dados estão em [production-migration-history-reconciliation.md](../operations/production-migration-history-reconciliation.md). O tracker remoto registra somente as versões `20261127173903` e `20261127174607`. Marcadores de várias etapas anteriores existem, mas isso não prova execução integral do SQL nem proveniência dos backfills.
+
+Divergências verificadas no banco:
+- 18 tabelas públicas ainda concedem SELECT a `anon`; RLS está habilitado, mas o estado diverge do hardening versionado.
+- O default ACL de funções de `supabase_admin` ainda contém EXECUTE para `anon` e `authenticated`.
+- `nexfit_cleanup_deleted_workout_activity()` continua sem search_path fixo.
+- A prévia da migration 017 encontrou 4 subworkouts e 33 exercícios elegíveis com identity_id diferente da identidade canônica proposta.
+- A migration de fork pessoal ainda não está aplicada.
+
+Não marcar migrations como aplicadas apenas com base nesses marcadores. Não executar `db push`, `migration repair` ou backfills em produção sem snapshot completo, backup restaurável, ensaio de restore e revisão migration-by-migration. Nenhuma escrita foi feita no banco durante esta auditoria.
