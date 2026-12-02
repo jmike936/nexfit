@@ -38,18 +38,18 @@ BEGIN
       -- Protect already-wrapped calls before replacing every remaining occurrence.
       using_expression := regexp_replace(
         using_expression,
-        '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+        '\(\s*select\s+auth\.uid\s*\(\s*\)\s*\)',
         '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
         'gi'
       );
       using_expression := regexp_replace(
         using_expression,
-        '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+        '\(\s*select\s+auth\.jwt\s*\(\s*\)\s*\)',
         '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
         'gi'
       );
-      using_expression := regexp_replace(using_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
-      using_expression := regexp_replace(using_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+      using_expression := regexp_replace(using_expression, 'auth\.uid\s*\(\s*\)', '(select auth.uid())', 'gi');
+      using_expression := regexp_replace(using_expression, 'auth\.jwt\s*\(\s*\)', '(select auth.jwt())', 'gi');
       using_expression := replace(using_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
       using_expression := replace(using_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
     END IF;
@@ -57,18 +57,18 @@ BEGIN
     IF check_expression IS NOT NULL THEN
       check_expression := regexp_replace(
         check_expression,
-        '\(\s*select\s+auth\.uid\(\s*\)\s*\)',
+        '\(\s*select\s+auth\.uid\s*\(\s*\)\s*\)',
         '__NEXFIT_WRAPPED_AUTH_UID_20261202__',
         'gi'
       );
       check_expression := regexp_replace(
         check_expression,
-        '\(\s*select\s+auth\.jwt\(\s*\)\s*\)',
+        '\(\s*select\s+auth\.jwt\s*\(\s*\)\s*\)',
         '__NEXFIT_WRAPPED_AUTH_JWT_20261202__',
         'gi'
       );
-      check_expression := regexp_replace(check_expression, 'auth\.uid\(\s*\)', '(select auth.uid())', 'gi');
-      check_expression := regexp_replace(check_expression, 'auth\.jwt\(\s*\)', '(select auth.jwt())', 'gi');
+      check_expression := regexp_replace(check_expression, 'auth\.uid\s*\(\s*\)', '(select auth.uid())', 'gi');
+      check_expression := regexp_replace(check_expression, 'auth\.jwt\s*\(\s*\)', '(select auth.jwt())', 'gi');
       check_expression := replace(check_expression, '__NEXFIT_WRAPPED_AUTH_UID_20261202__', '(select auth.uid())');
       check_expression := replace(check_expression, '__NEXFIT_WRAPPED_AUTH_JWT_20261202__', '(select auth.jwt())');
     END IF;
