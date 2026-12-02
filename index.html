@@ -144,6 +144,12 @@ body:not(.logged) .app{display:none}body.logged .authscreen{display:none}
 .profile-goal-consistency{display:flex;flex-direction:column;gap:3px;margin-top:9px;padding:9px 11px;border:1px solid #344331;border-radius:11px;background:#141d15}
 .profile-goal-consistency strong{color:var(--lime);font-size:12px}
 .profile-goal-consistency small{color:var(--muted);font-size:11px;line-height:1.4}
+.profile-goal-week-history{margin-top:8px;font-size:11px}
+.profile-goal-week-history summary{color:var(--muted);cursor:pointer}
+.profile-goal-week-history-list{display:grid;gap:5px;margin-top:7px}
+.profile-goal-week-row{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.profile-goal-week-row strong{font-size:10px;color:var(--lime)}
+.profile-goal-week-row.is-missed strong{color:#e5a83b}
 .profile-goal-actions{display:flex;justify-content:flex-end;gap:6px;margin-top:7px}
 .profile-goal-actions button{min-height:34px;padding:6px 10px;font-size:12px}
 .profile-goal-complete{color:var(--lime);font-size:11px;font-weight:800}
@@ -708,7 +714,8 @@ function fitnessGoalIcon(type){
 function renderFitnessGoalCard(goal,complete=false){
  const p=fitnessGoalProgress(goal),id=esc(goal.id),status=complete?'<span class="profile-goal-complete">Meta alcançada</span>':'';
  const consistency=goal.type==='objective'&&p.weekly&&p.tracked&&window.NexfitWeeklyConsistency?.buildWeeklyConsistency({goal,activities});
- const consistencyMarkup=consistency?.eligible?'<div class="profile-goal-consistency"><strong>🔥 '+(consistency.streakWeeks?consistency.streakWeeks+' '+(consistency.streakWeeks===1?'semana seguida':'semanas seguidas'):'Comece sua sequência esta semana')+'</strong><small>'+(consistency.eligibleWeeks===0?'A sequência começa após a primeira semana completa da meta.':consistency.streakWeeks===0?'A próxima semana completa pode iniciar uma nova sequência.':'Melhor sequência: '+consistency.bestStreakWeeks+' '+(consistency.bestStreakWeeks===1?'semana':'semanas'))+' · '+consistency.completedWeeks+' '+(consistency.completedWeeks===1?'semana cumprida':'semanas cumpridas')+' no histórico</small></div>':'';
+ const consistencyHistory=consistency?.eligible&&consistency.weeks.length?'<details class="profile-goal-week-history"><summary>Ver últimas semanas</summary><div class="profile-goal-week-history-list">'+consistency.weeks.slice(-4).reverse().map(week=>'<div class="profile-goal-week-row '+(week.met?'':'is-missed')+'"><span>Semana de '+esc(fmtDate(week.start))+'</span><strong>'+week.count+'/'+consistency.target+' · '+(week.met?'Meta atingida':'Meta não atingida')+'</strong></div>').join('')+'</div></details>':'';
+ const consistencyMarkup=consistency?.eligible?'<div class="profile-goal-consistency"><strong>🔥 '+(consistency.streakWeeks?consistency.streakWeeks+' '+(consistency.streakWeeks===1?'semana seguida':'semanas seguidas'):'Comece sua sequência esta semana')+'</strong><small>'+(consistency.eligibleWeeks===0?'A sequência começa após a primeira semana completa da meta.':consistency.streakWeeks===0?'A próxima semana completa pode iniciar uma nova sequência.':'Melhor sequência: '+consistency.bestStreakWeeks+' '+(consistency.bestStreakWeeks===1?'semana':'semanas'))+' · '+consistency.completedWeeks+' '+(consistency.completedWeeks===1?'semana cumprida':'semanas cumpridas')+' no histórico</small>'+consistencyHistory+'</div>':'';
  if(goal.type==='objective'){
   const tracked=p.tracked===true,weekly=p.weekly===true,deadline=goal.targetDate?new Date(goal.targetDate+'T23:59:59'):null,now=new Date(),daysLeft=deadline?Math.ceil((deadline-now)/86400000):null;let targetPeriodLabel='';if(goal.targetPeriod&&goal.targetPeriod!=='none'){if(goal.targetPeriod==='week')targetPeriodLabel='semana';else if(goal.targetPeriod==='month')targetPeriodLabel='mês';else if(goal.targetPeriod==='day')targetPeriodLabel='dia';else targetPeriodLabel='até '+fmtDate(goal.targetDate);}
   let elapsed;if(deadline)elapsed=Math.max(0,Math.min(1,(now-new Date((goal.createdAt||now.toISOString().slice(0,10))+'T00:00:00'))/(deadline-new Date((goal.createdAt||now.toISOString().slice(0,10))+'T00:00:00'))));else if(now.getDay()===0)elapsed=1;else elapsed=now.getDay()/7;const expected=Math.round(elapsed*100),behind=weekly&&p.percent<expected,lag=weekly?Math.min(1,Math.max(0,(expected-p.percent)/100)):0;
