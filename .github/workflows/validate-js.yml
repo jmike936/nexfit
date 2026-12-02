@@ -10,6 +10,7 @@ on:
       - 'sw.js'
       - 'tests/js/**'
       - 'tests/browser/**'
+      - 'ROADMAP.md'
       - 'supabase/migrations/**'
       - '.github/workflows/validate-js.yml'
       - '.github/eslint-inline.config.mjs'
