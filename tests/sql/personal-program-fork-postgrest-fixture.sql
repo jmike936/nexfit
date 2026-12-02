@@ -4,6 +4,16 @@ insert into auth.users(id,email) values
   ('30000000-0000-4000-8000-000000000002','postgrest-professional@example.test'),
   ('30000000-0000-4000-8000-000000000003','postgrest-unrelated@example.test');
 
+
+insert into public.athlete_professional_access(athlete_id,professional_id,can_view_history,can_manage_programs,status)
+values (
+  '30000000-0000-4000-8000-000000000001',
+  '30000000-0000-4000-8000-000000000002',
+  true,
+  true,
+  'active'
+);
+
 insert into public.training_programs(athlete_id,created_by,title,description,status)
 values (
   '30000000-0000-4000-8000-000000000001',
