@@ -160,7 +160,7 @@ begin
     set status = 'pending',
         requested_at = now(),
         decided_at = null
-    where existing.status is distinct from 'pending'
+    where existing.status = 'revoked'
   returning id into v_access;
 
   -- An already-pending request is idempotent and must not notify again.
