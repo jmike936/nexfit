@@ -60,6 +60,20 @@ A migration de RPE/RIR foi renomeada para `20261124170544_optional_set_rpe_rir.s
 6. Depois de resolver o histórico, ensaiar a migration de fork em banco descartável com Auth/PostgREST e repetir o preflight de duplicidades.
 7. Aplicar em produção somente com backup restaurável, rollback documentado e aprovação explícita.
 
+## Inventário adicional para backup e recuperação (02/12/2026)
+
+A organização Supabase está no plano Free; não presumir backup físico/PITR. O procedimento adotado é exportação lógica via CLI para armazenamento externo criptografado e restore local isolado, sem criar branch/projeto pago.
+
+O inventário read-only complementar está em `supabase/operations/production-backup-inventory-readonly.md` e registra:
+- PostgreSQL 17.11.0.011, projeto ACTIVE_HEALTHY.
+- Extensões instaladas: pg_stat_statements, pgcrypto, plpgsql, supabase_vault e uuid-ossp.
+- Contagens de referência: 5 auth.users, 11 programas, 46 sessões, 386 set logs, 197 itens do catálogo e 1 registro em storage.objects.
+- Bucket `athlete-avatars` privado, limite 5 MiB, MIME JPEG/PNG/WebP.
+- Nenhuma Edge Function listada na consulta.
+- Findings Advisor atuais: 1 Leaked Password Protection, 44 RLS initplan, 11 SECURITY DEFINER executáveis por authenticated, 1 search_path mutável, 71 combinações de permissive policies, 20 FKs sem índice e 9 índices sem uso.
+
+O runbook foi atualizado para `supabase db dump --db-url` nos três arquivos e conferido com a documentação oficial. O dump não inclui os bytes do Storage nem configurações Auth/plataforma. **Nenhum backup foi executado e nenhum dado foi exportado.**
+
 ## Ferramenta de inventário
 
 `supabase/operations/audit_migration_history_readonly.sql` é somente leitura e lista marcadores por versão, além dos indicadores de grants, defaults, search_path e identidades nulas. Ele não altera o tracker nem o schema. A saída deve ser arquivada junto ao snapshot completo antes de qualquer reconciliação.
