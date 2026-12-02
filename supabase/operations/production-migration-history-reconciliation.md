@@ -61,6 +61,18 @@ A migration de RPE/RIR foi renomeada para `20261124170544_optional_set_rpe_rir.s
 
 `supabase/operations/audit_migration_history_readonly.sql` é somente leitura e lista marcadores por versão, além dos indicadores de grants, defaults, search_path e identidades nulas. Ele não altera o tracker nem o schema. A saída deve ser arquivada junto ao snapshot completo antes de qualquer reconciliação.
 
+## Findings adicionais do Supabase Advisor
+
+Consulta read-only `get_issues(type=all, severity=warning)` retornou:
+
+- Leaked Password Protection desabilitado (1 finding).
+- 44 ocorrências de Auth RLS Initialization Plan.
+- 11 funções `SECURITY DEFINER` executáveis por `authenticated` via RPC; a intenção e os controles devem ser revisados função a função.
+- 71 combinações de políticas permissivas para a mesma role/ação; políticas permissivas se combinam por OR.
+- 1 função com search_path mutável: `nexfit_cleanup_deleted_workout_activity()`.
+
+Esses findings foram registrados na [issue #541](https://github.com/jmike936/nexfit/issues/541). Não houve alteração de Auth, grants, funções ou policies. Não revogar EXECUTE nem consolidar policies em lote: primeiro classificar cada caso e criar testes equivalentes.
+
 ## Estado operacional
 
 - Produção: somente leitura nesta auditoria.
