@@ -27,12 +27,14 @@ BEGIN
     using_expression := policy_row.qual;
     check_expression := policy_row.with_check;
 
-    IF using_expression IS NOT NULL THEN
+    IF using_expression IS NOT NULL
+       AND using_expression !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(' THEN
       using_expression := replace(using_expression, 'auth.uid()', '(select auth.uid())');
       using_expression := replace(using_expression, 'auth.jwt()', '(select auth.jwt())');
     END IF;
 
-    IF check_expression IS NOT NULL THEN
+    IF check_expression IS NOT NULL
+       AND check_expression !~* '\\(\\s*select\\s+auth\\.(uid|jwt)\\s*\\(' THEN
       check_expression := replace(check_expression, 'auth.uid()', '(select auth.uid())');
       check_expression := replace(check_expression, 'auth.jwt()', '(select auth.jwt())');
     END IF;
