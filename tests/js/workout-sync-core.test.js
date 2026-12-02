@@ -148,6 +148,20 @@ test('workout duration retains session bounds when fewer than two completed sets
  });
  assert.equal(payload.duration_minutes,42);
 });
+test('offline sync normalizes completed session timestamps to the active set interval',async()=>{
+ const saved=completedSnapshot(),db=makeSyncAdapter();
+ saved.session.started_at='2026-11-23T08:00:00.000Z';
+ saved.session.finished_at='2026-11-23T14:17:00.000Z';
+ saved.sessionSetLogs=[
+  {exercise_id:'exercise-1',set_number:1,reps_completed:10,load_kg:60,completed_at:'2026-11-23T10:05:00.000Z'},
+  {exercise_id:'exercise-1',set_number:2,reps_completed:10,load_kg:60,completed_at:'2026-11-23T11:05:00.000Z'}
+ ];
+ const result=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
+ assert.equal(result.ok,true);
+ assert.equal(db.state.sessions.get(saved.sessionId).started_at,'2026-11-23T10:05:00.000Z');
+ assert.equal(db.state.sessions.get(saved.sessionId).finished_at,'2026-11-23T11:05:00.000Z');
+ assert.equal(result.activityPayload.duration_minutes,60);
+});
 test('cancellation queue accepts only valid UUID sessions owned by the current account',()=>{
  const sessionA='95b1d343-ec80-421c-9d12-c68528deba21';
  const sessionB='bc45d0df-6cbc-434c-9a5f-f0d6da8a32ae';
