@@ -1387,17 +1387,23 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const hint=$('previousLoadHint');if(hint)hint.textContent='Carga ajustada';
   persistWorkoutState();
  }
- function exerciseLoadIdentity(exercise){
-  const stableIdentity=String(exercise?.identity_id||'').trim();
-  if(stableIdentity)return 'identity:'+stableIdentity;
+ function exerciseLoadNameIdentity(exercise){
   const legacyName=exerciseIdentity(exercise?.name);
   return legacyName?'name:'+legacyName:'';
+ }
+ function exerciseLoadIdentity(exercise){
+  const stableIdentity=String(exercise?.identity_id||'').trim();
+  return stableIdentity?'identity:'+stableIdentity:exerciseLoadNameIdentity(exercise);
+ }
+ function previousLoadForExerciseSet(exercise,setNumber){
+  return previousLoadsByExercise[exerciseLoadIdentity(exercise)]?.[setNumber]??
+   previousLoadsByExercise[exerciseLoadNameIdentity(exercise)]?.[setNumber];
  }
  async function preloadPreviousLoads(exercises,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const u=userRef(),db=expectedDb;if(!u||!db||!exercises?.length||u.id!==expectedUserId)return;
   const isSameAccount=()=>userRef()?.id===expectedUserId;
   previousLoadsByExercise={};
-  const wanted=new Set(exercises.map(exerciseLoadIdentity).filter(Boolean));if(!wanted.size)return;
+  const wanted=new Set(exercises.flatMap(e=>[exerciseLoadIdentity(e),exerciseLoadNameIdentity(e)]).filter(Boolean));if(!wanted.size)return;
   const activeSessionId=session?.id||'00000000-0000-0000-0000-000000000000';
   const [sessions,allExercises]=await Promise.all([
    db.from('training_sessions').select('id').eq('athlete_id',expectedUserId).neq('id',activeSessionId).order('started_at',{ascending:false}).limit(500),
@@ -1609,8 +1615,8 @@ function renderSessionStep(){
   const host=$('sessionExercises');if(!host)return;
   if(sessionIndex>=sessionPlan.length){renderExercisePicker();return}
   const item=sessionPlan[sessionIndex],e=item.exercise,set=item.set,setNo=item.setIndex+1,total=(e.sets||[]).length;
-  const planned=set.reps==='MR'?'MR':Number(set.reps)||0,loadKey=e.id+':'+item.setIndex,identity=exerciseLoadIdentity(e);
-  const previousLoad=previousLoadsByExercise[identity]?.[setNo];
+  const planned=set.reps==='MR'?'MR':Number(set.reps)||0,loadKey=e.id+':'+item.setIndex;
+  const previousLoad=previousLoadForExerciseSet(e,setNo);
   if(sessionLoads[loadKey]===undefined)sessionLoads[loadKey]=previousLoad??set.load_kg??(item.setIndex>0?(sessionLoads[e.id+':'+(item.setIndex-1)]??''):'');
   const loadValue=sessionLoads[loadKey],loggedSets=sessionSetLogs.length,allSets=sessionPlan.length;
   let guidanceExercise=e;
@@ -1947,8 +1953,8 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   if(!panel){setExecutionFeedback('Série registrada, mas não foi possível abrir o painel de descanso. Avançando sem descanso.','error');advanceAfterSet(item);return}
   panel.hidden=false;panel.closest('.execution-screen')?.classList.add('is-resting');const deadline=Date.now()+rest*1000;
   const next=sessionPlan[sessionIndex+1],sameExercise=next&&next.exerciseIndex===item.exerciseIndex;
-  const nextIdentity=sameExercise?exerciseLoadIdentity(next.exercise):null,nextSetNumber=sameExercise?next.setIndex+1:null;
-  const suggestedNextLoad=nextSetNumber!==null?previousLoadsByExercise[nextIdentity]?.[nextSetNumber]:undefined;
+  const nextSetNumber=sameExercise?next.setIndex+1:null;
+  const suggestedNextLoad=nextSetNumber!==null?previousLoadForExerciseSet(next.exercise,nextSetNumber):undefined;
   const nextLoad=sameExercise?(suggestedNextLoad??next.set.load_kg??sessionLoads[next.exercise.id+':'+next.setIndex]??null):null;
   const nextText=sameExercise?'Próxima: série '+(next.setIndex+1)+' de '+next.exercise.name+' · '+(next.set.reps==='MR'?'MR':next.set.reps+' reps')+' · carga '+(nextLoad==null?'a informar':nextLoad+' kg'):next?'Exercício concluído. Após o descanso, escolha qual exercício iniciar.':'Último descanso do treino.';
   $('nextStepText').textContent=nextText;

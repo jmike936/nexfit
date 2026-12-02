@@ -78,7 +78,9 @@ test('queries the most recent logged load by stable exercise identity and set nu
  assert.match(shell,/select\('id,identity_id,name'\)/);
  assert.match(shell,/select\('exercise_id,set_number,load_kg,completed_at,session_id'\)/);
  assert.match(shell,/exerciseLoadIdentity\(e\)/);
- assert.match(shell,/previousLoadsByExercise\[identity\]\?\.\[setNo\]/);
- assert.match(shell,/previousLoadsByExercise\[nextIdentity\]\?\.\[nextSetNumber\]/);
+ assert.match(shell,/exerciseLoadNameIdentity\(e\)/);
+ assert.match(shell,/previousLoadForExerciseSet\(e,setNo\)/);
+ assert.match(shell,/previousLoadForExerciseSet\(next\.exercise,nextSetNumber\)/);
+ assert.match(shell,/exercises\.flatMap\(e=>\[exerciseLoadIdentity\(e\),exerciseLoadNameIdentity\(e\)\]\)/);
  assert.doesNotMatch(shell,/previousLoadsByExercise\[identity\]\?\.\[planned\]/);
 });
