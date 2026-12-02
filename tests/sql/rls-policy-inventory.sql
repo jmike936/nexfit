@@ -122,7 +122,7 @@ BEGIN
           '',
           'gi'
         ) ~* 'auth\.(uid|jwt)\s*\('
-      ) THEN
+      )) THEN
     RAISE EXCEPTION 'An unwrapped auth.uid/auth.jwt call remains in an RLS policy';
   END IF;
 
