@@ -3,7 +3,7 @@
 -- Regression: mixed expressions must retain existing wrappers and wrap every raw call.
 DO $mixed_auth_regression$
 DECLARE
-  v_expression text := '(select auth.uid()) = auth.uid() AND auth.jwt() = (select auth.jwt())';
+  v_v_expression text := '( SELECT AUTH.UID ( ) ) = auth.uid() AND auth.jwt() = (select auth.jwt())';
   uid_wrappers integer;
   jwt_wrappers integer;
 BEGIN
