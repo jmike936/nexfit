@@ -56,6 +56,8 @@ jobs:
           done
       - name: Verify read-only legacy identity preflight query
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/preview_legacy_workout_identity_reconciliation.sql
+      - name: Verify read-only personal program fork preflight query
+        run: psql -v ON_ERROR_STOP=1 -f supabase/operations/20261127200000_athlete_personal_program_fork_preflight.sql
       - name: Verify detailed legacy identity candidate preview
         run: psql -v ON_ERROR_STOP=1 -f supabase/operations/20261122001700_reconcile_legacy_workout_identities_preview.sql
       - name: Verify stable workout and exercise identities across versions
