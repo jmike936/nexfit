@@ -2,6 +2,10 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const core=require('../../src/goals/weekly-consistency.js');
+const fs=require('node:fs');
+const index=fs.readFileSync('index.html','utf8');
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 
 function activity(id,sport,date){return {id,sport,date}}
 
@@ -117,4 +121,12 @@ test('rejects goals without a valid weekly target, modality, or creation date',(
  const invalid=core.buildWeeklyConsistency({goal:{targetValue:2,modality:'Musculação'},asOfDate:'2026-12-02'});
  assert.equal(invalid.eligible,false);
  assert.equal(invalid.streakWeeks,0);
+});
+
+test('profile loads the consistency engine and the service worker caches it offline',()=>{
+ const asset='./src/goals/weekly-consistency.js?v='+release.build;
+ assert.ok(index.includes('src="'+asset+'"'));
+ assert.ok(serviceWorker.includes(asset));
+ assert.match(index,/profile-goal-consistency/);
+ assert.match(index,/buildWeeklyConsistency/);
 });
