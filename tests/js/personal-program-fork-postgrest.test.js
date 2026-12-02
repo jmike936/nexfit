@@ -149,12 +149,12 @@ async function expectNoRows(response, label) {
   const moveWorkoutIntoSource = await request('training_subworkouts?id=eq.' + forkWorkout.id, athleteId, 'PATCH', {
     version_id: source.current_version_id
   });
-  await expectNoRows(moveWorkoutIntoSource, 'moving personal workout into assigned source');
+  assert.ok(moveWorkoutIntoSource.status >= 400, 'RLS WITH CHECK must reject moving a personal workout into the assigned source');
 
   const moveExerciseIntoSource = await request('training_exercises?id=eq.' + forkExercise.id, athleteId, 'PATCH', {
     subworkout_id: workout.id
   });
-  await expectNoRows(moveExerciseIntoSource, 'moving personal exercise into assigned source');
+  assert.ok(moveExerciseIntoSource.status >= 400, 'RLS WITH CHECK must reject moving a personal exercise into the assigned source');
 
   // A personal copy remains editable by its athlete.
   const personalManage = await rpc('nexfit_can_manage_program', athleteId, { p_program: firstId });
