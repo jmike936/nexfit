@@ -36,6 +36,16 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 18. `20261122001800_exercise_image_library_seed.sql` — imagens e grupos musculares da biblioteca visual.
 19. `20261123001900_harden_rls_helper_function_grants.sql` — primeira restrição de execução de helpers `SECURITY DEFINER` (não remove grants diretos a `anon`).
 20. `20261124000100_harden_public_schema_privileges.sql` — corrige a confirmação de versão sem autenticação, restringe até 11 RPCs privilegiadas auditadas que existirem no banco (incluindo RPCs legadas fora da cadeia de instalação), remove privilégios de tabela de `anon`, remove privilégios administrativos desnecessários de `authenticated` e endurece os privilégios padrão de funções.
+
+21. `20261124170544_optional_set_rpe_rir.sql` — adiciona RPE/RIR opcionais por série com validação de faixa e exclusividade.
+22. `20261125000100_exercise_catalog_taxonomy.sql` — cria a taxonomia estruturada do catálogo e relações muitos-para-muitos.
+23. `20261125000200_structured_exercise_guidance.sql` — adiciona dicas de execução, erros comuns, estabilizadores e observações de segurança.
+24. `20261127173903_exercise_catalog_purposes.sql` — adiciona finalidades de exercícios e fluxo de revisão dos vínculos.
+25. `20261127174607_exercise_catalog_demonstration_video.sql` — adiciona URL opcional de vídeo demonstrativo.
+26. `20261127190000_fix_cleanup_function_search_path.sql` — fixa `search_path` vazio na função de limpeza de atividades.
+27. `20261202090000_harden_personal_program_forks.sql` — endurece cópias públicas/atribuídas com idempotência, locks transacionais, preservação de identidades e isolamento do histórico.
+
+A sequência versionada contém 27 arquivos SQL. O prefixo duplicado que existia nos arquivos de hardening e RPE/RIR foi resolvido: o arquivo de RPE/RIR recebeu o timestamp único `20261124170544`, preservando sua ordem cronológica após o hardening de privilégios.
 21. `20261202090000_harden_personal_program_forks.sql` — torna cópias públicas e atribuídas idempotentes, serializa tentativas por atleta/origem, preserva identidades e metadados, e permite confirmar versões de uma cópia pessoal sem arquivar a origem atribuída.
 
 ### Observações importantes
