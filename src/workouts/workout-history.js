@@ -61,14 +61,14 @@ async function showTimeEditor(id){
  const oldSave=save,button=oldSave.cloneNode(true);oldSave.replaceWith(button);let saving=false;
  button.addEventListener('click',async()=>{
   if(!isCurrent()||saving)return;
-  saving=true;
   const start=new Date(startInput.value),end=new Date(endInput.value),seconds=Math.round((end-start)/1000);
   if(!Number.isFinite(seconds)||seconds<60||seconds>86400){await notify('Informe horários válidos. A duração deve ser de pelo menos 1 minuto e no máximo 24 horas.','Horários inválidos',false);return}
+  saving=true;
   const original={started_at:session.started_at,finished_at:session.finished_at};
   const startedAt=start.toISOString(),finishedAt=end.toISOString(),date=localDateKey(finishedAt),duration=Math.max(1,Math.round(seconds/60));
   try{
    const sessionResult=await dbx.from('training_sessions').update({started_at:startedAt,finished_at:finishedAt,status:'completed'}).eq('id',session.id).eq('athlete_id',userId).select('id,athlete_id,started_at,finished_at').maybeSingle();
-   if(!isCurrent())return;
+   if(!isCurrent()){if(sessionResult.data?.id===session.id&&sessionResult.data?.athlete_id===userId)await dbx.from('training_sessions').update(original).eq('id',session.id).eq('athlete_id',userId);return}
    if(sessionResult.error||!sessionResult.data||sessionResult.data.id!==session.id||sessionResult.data.athlete_id!==userId){await notify(sessionResult.error?.message||'Não foi possível confirmar a sessão do treino. Nenhuma alteração no histórico foi feita.');return}
    const activityResult=await dbx.from('activities').update({activity_date:date,duration_minutes:duration}).eq('id',activity.id).eq('user_id',userId).select('id').maybeSingle();
    if(!isCurrent())return;
