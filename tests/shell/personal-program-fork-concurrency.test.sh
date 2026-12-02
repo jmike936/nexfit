@@ -15,7 +15,7 @@ run_assigned_copy() {
   psql -v ON_ERROR_STOP=1 -XAtq <<SQL
 begin;
 set local request.jwt.claim.sub = '${athlete_id}';
-select pg_sleep(0.25);
+select pg_sleep(0.5);
 select public.nexfit_fork_assigned_program('${source_id}');
 commit;
 SQL
@@ -25,7 +25,7 @@ run_public_copy() {
   psql -v ON_ERROR_STOP=1 -XAtq <<SQL
 begin;
 set local request.jwt.claim.sub = '${athlete_id}';
-select pg_sleep(0.25);
+select pg_sleep(0.5);
 select public.nexfit_copy_public_program('${source_id}');
 commit;
 SQL
@@ -75,7 +75,7 @@ run_category_copy() {
   psql -v ON_ERROR_STOP=1 -XAtq <<SQL
 begin;
 set local request.jwt.claim.sub = '${athlete_id}';
-select pg_sleep(0.25);
+select pg_sleep(0.5);
 select public.nexfit_copy_public_program('${source}');
 commit;
 SQL
