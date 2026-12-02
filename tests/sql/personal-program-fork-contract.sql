@@ -53,7 +53,7 @@ begin
   values (athlete,assigned_program,assigned_version,assigned_workout,'completed')
   returning id into v_session_id;
 
-  insert into public.training_set_logs(v_session_id,exercise_id,set_number,reps_completed,load_kg)
+  insert into public.training_set_logs(session_id,exercise_id,set_number,reps_completed,load_kg)
   values (v_session_id,assigned_exercise,1,8,60);
 
   perform set_config('request.jwt.claim.sub',athlete::text,true);
