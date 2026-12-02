@@ -303,6 +303,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [ ] Completar testes PostgREST com dois usuários autenticados distintos e revisar no Dashboard a proteção contra senhas vazadas, MFA, provedores e URLs de redirecionamento.
   - [x] Validar os backfills sensíveis 008, 010, 016 e 017 com fixtures sintéticas, incluindo preservação de sessões/séries e integridade das referências do catálogo (PostgreSQL 16 descartável; fixtures representativas aprovadas no CI).
 - [ ] Criar testes automatizados para as regras críticas: identidade estável, reconciliação de histórico legado, contagem de execuções, evolução de carga/tempo e cálculo de volume.
+  - [x] Cobrir a agregação semanal de atividade/volume, distribuição fracionada das séries por músculos principais, normalização anatômica e limites das estimativas Epley/Brzycki em `tests/js/exercise-evolution-core.test.js` (PR #525, CI run `46861869569` aprovado). A cobertura de identidade estável, reconciliação legada e contagem de execuções permanece acompanhada pelos testes específicos existentes e pela prévia operacional pendente; não marcar o conjunto completo como concluído.
 - [ ] Criar testes de integração para sincronização offline (reconexão, retomada, concorrência entre abas/dispositivos).
   - [ ] **Validação real em navegador (não substituída por mocks):**
     - [ ] Com uma sessão em andamento, ficar offline, registrar séries e confirmar que o estado permanece salvo após recarregar/fechar e reabrir o app.
