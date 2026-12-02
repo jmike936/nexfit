@@ -46,7 +46,7 @@ Princípios para orientar a implementação gradual:
 ## Sequenciamento das próximas entregas de produto
 
 1. **Resumo de treino compartilhável (#552):** primeira entrega em andamento. Baixo acoplamento, usa somente dados já disponíveis na conclusão, funciona offline e não exige migration.
-2. **Metas e consistência semanal:** segunda frente. Já existe cadastro/gestão genérica de metas no perfil; antes de implementar, mapear o comportamento atual e completar acompanhamento semanal/sequências sem duplicar metas nem penalizar descanso.
+2. **Consistência semanal (#554):** segunda frente. O perfil já cadastra metas recorrentes por semana e acompanha a contagem atual de atividades; a nova entrega será a sequência de semanas cumpridas, sem criar outro sistema de metas nem penalizar dias de descanso.
 3. **Acompanhamento corporal (peso e medidas):** após desbloquear a estratégia de backup/restauração e a reconciliação do Supabase. Exige modelo aditivo, RLS por atleta, consentimento, exportação e exclusão; fotos ficam bloqueadas até a política de armazenamento privado estar pronta.
 4. **Recursos sociais (feed, desafios, grupos e ranking):** somente depois de privacidade granular, controles de audiência, bloqueio/denúncia e regras mínimas de moderação.
 5. **Integrações externas e plano premium:** horizonte posterior; não iniciar cobrança, sincronização de saúde ou novos custos sem escopo e aprovação explícitos.
