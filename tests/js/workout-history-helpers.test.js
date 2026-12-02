@@ -27,6 +27,18 @@ test('last execution lookup does not fall back to title when stable identity exi
  assert.equal(helpers.lastExecutionForWorkout('p1',{identity_id:'w2',title:'Treino de pernas'},history),null);
 });
 
+test('last execution lookup falls back to source program for a personal fork',()=>{
+ const history=new Map([
+  [helpers.workoutHistoryKey('source-1','identity','workout-1'),'2026-11-30'],
+  [helpers.workoutHistoryKey('fork-1','identity','workout-1'),'2026-12-01']
+ ]);
+ assert.equal(helpers.lastExecutionForWorkout('fork-1',{identity_id:'workout-1',title:'Treino'},history,'source-1'),'2026-12-01');
+ history.delete(helpers.workoutHistoryKey('fork-1','identity','workout-1'));
+ assert.equal(helpers.lastExecutionForWorkout('fork-1',{identity_id:'workout-1',title:'Treino'},history,'source-1'),'2026-11-30');
+ const legacy=new Map([[helpers.workoutHistoryKey('source-1','legacy-title','treino a'),'2026-11-29']]);
+ assert.equal(helpers.lastExecutionForWorkout('fork-1',{identity_id:'',title:'Treino A'},legacy,'source-1'),'2026-11-29');
+});
+
 test('last execution lookup returns null when no history exists',()=>{
  assert.equal(helpers.lastExecutionForWorkout('p1',{identity_id:'w3',title:'Treino'},new Map()),null);
  assert.equal(helpers.lastExecutionForWorkout('p1',{identity_id:'',title:''},new Map()),null);
