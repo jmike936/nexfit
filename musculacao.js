@@ -105,7 +105,7 @@
  const {buildLastExecutionIndex}=workoutLastExecutionIndex;
  const workoutOfflineSnapshotBuilder=window.NexfitWorkoutOfflineSnapshotBuilder;
  if(!workoutOfflineSnapshotBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar os dados offline dos treinos.';return}
- const {buildWorkoutOfflineSnapshots}=workoutOfflineSnapshotBuilder;
+ const {buildWorkoutOfflineSnapshots,filterProgramsForPersonalForks,filterOfflineSnapshotsForPersonalForks}=workoutOfflineSnapshotBuilder;
  const workoutCompletionView=window.NexfitWorkoutCompletionView;
  if(!workoutCompletionView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de conclusão do treino.';return}
  const {renderWorkoutCompletionMarkup}=workoutCompletionView;
@@ -445,13 +445,14 @@
   }
   if(!navigator.onLine||window.__nexfitOfflineMode){
    let cached=[];try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(renderUserId))||'[]')}catch{}
+   cached=filterOfflineSnapshotsForPersonalForks(cached,plans,renderUserId);
    if(!cached.length){host.innerHTML='<div class="training-empty"><h3>Treinos disponíveis offline</h3><p class="muted">Abra esta tela com internet pelo menos uma vez para guardar seus programas neste aparelho.</p></div>';return}
    host.innerHTML='<p class="muted">Modo offline · programas guardados neste aparelho</p><div class="training-list">'+cached.map(x=>renderOfflineWorkoutCardMarkup(x,{normalizeHumanText,escapeHtml:esc})).join('')+'</div>';
    host.querySelectorAll('[data-offline-workout]').forEach(b=>b.onclick=()=>runWorkoutStart(b,()=>startOfflineWorkout(b.dataset.offlineWorkout,renderUserId)));
    return;
   }
   window.__nexfitOfflineMode=false;
-  const programs=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id);
+  const programs=filterProgramsForPersonalForks(plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id),renderUserId);
    if(!programs.length){host.innerHTML='<div class="training-empty"><h3>Nenhum treino ativo</h3><p class="muted">Crie um programa e adicione seus treinos no gerenciador.</p></div>';return}
    const versionIds=[...new Set(programs.map(p=>p.current_version_id).filter(Boolean))];
    const [workoutsQuery,versionsQuery]=await Promise.all([
@@ -467,6 +468,7 @@
    for(const workout of workoutsQuery.data||[]){const key=String(workout.version_id);if(!workoutsByVersion.has(key))workoutsByVersion.set(key,[]);workoutsByVersion.get(key).push(workout)}
    const offlineKey='nexfit-offline-workouts:'+String(renderUserId);
    let offlineSnapshots=[];try{const cached=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(cached))offlineSnapshots=cached}catch{}
+   offlineSnapshots=filterOfflineSnapshotsForPersonalForks(offlineSnapshots,plans,renderUserId);
    const offlineData=buildWorkoutOfflineSnapshots(programs,workoutsByVersion,versionById,offlineSnapshots);
    const workouts=offlineData.workouts;
    offlineSnapshots=offlineData.offlineSnapshots;
