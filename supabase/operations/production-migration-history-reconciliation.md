@@ -1,0 +1,69 @@
+# Reconciliação do histórico de migrations — auditoria somente leitura
+
+Data da auditoria: 02/12/2026  
+Projeto Supabase: NEXFIT Project (`gzjikviceevnjjobhtrh`)  
+Escopo: inventário do histórico e comparação de marcadores do schema; nenhuma escrita executada.
+
+## Resultado executivo
+
+O tracker remoto `supabase_migrations.schema_migrations` registra somente:
+
+- `20261127173903_exercise_catalog_purposes`
+- `20261127174607_exercise_catalog_demonstration_video`
+
+O repositório contém 27 arquivos SQL de migrations após a correção do prefixo duplicado. A diferença entre o tracker e o schema real demonstra que a cadeia histórica foi aplicada por caminhos mistos (por exemplo, SQL Editor) ou que o tracker foi parcialmente preenchido. **Não é seguro executar `supabase db push`, reaplicar a cadeia, nem marcar todos os arquivos como aplicados sem uma reconciliação por migration.**
+
+## Evidências observadas no banco
+
+### Marcadores presentes
+
+- Estrutura principal: `activities`, programas, versões, subworkouts, exercícios, sessões, séries, notificações e auditoria existem.
+- Modelo público: `training_programs.is_public`, `source_program_id` e `nexfit_copy_public_program(uuid)` existem.
+- Identidades estáveis: `identity_id` existe em treinos e exercícios.
+- Catálogo e taxonomia: tabelas de catálogo, grupos, modalidades, equipamentos, padrões de movimento e finalidades existem.
+- Orientação visual: colunas de instruções, dicas, erros comuns, estabilizadores, observações de segurança e URLs de mídia/vídeo existem.
+- RPE/RIR: `training_set_logs.rpe` e `rir` existem.
+- Storage: bucket privado `athlete-avatars` existe e há política de leitura própria.
+- RLS está habilitado nas tabelas públicas inventariadas.
+- As RPCs `SECURITY DEFINER` auditadas não permitem execução por `anon` nem por `PUBLIC`.
+
+Esses marcadores comprovam presença de partes do schema, não provam que cada migration foi executada com o conteúdo atual nem validam por si só backfills de catálogo/identidade.
+
+### Divergências e pendências
+
+1. **Histórico incompleto:** 2 versões registradas contra 27 arquivos no repositório.
+2. **Hardening de ACLs não está integralmente refletido:** 18 tabelas públicas ainda permitem `SELECT` ao papel `anon`, embora o arquivo versionado `20261124000100_harden_public_schema_privileges.sql` contenha `REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon`. RLS está habilitado, mas a concessão direta diverge do estado esperado pelo arquivo.
+3. **Privilégios padrão do executor:** o default ACL de funções para `supabase_admin` ainda contém `EXECUTE` para `anon` e `authenticated`. A própria migration registra que pode não ter permissão para alterar os defaults desse papel; isso precisa ser resolvido com o papel apropriado, sem ampliar privilégios.
+4. **Search path da função de limpeza:** `nexfit_cleanup_deleted_workout_activity()` não possui `proconfig` (search_path específico); portanto, o marcador de `20261127190000_fix_cleanup_function_search_path.sql` está ausente.
+5. **Fork pessoal ainda não instalado:** `nexfit_fork_assigned_program(uuid)` e `training_programs_one_active_personal_fork_uidx` não existem em produção.
+6. **Migrations de dados:** seed/consolidação de catálogo e reconciliação de identidades não podem ser consideradas aplicadas apenas pela presença de tabelas/colunas. Exigem comparação de linhas e snapshot anterior.
+
+## Colisão de versões corrigida no repositório
+
+Dois arquivos compartilhavam o prefixo `20261124000100`:
+
+- `20261124000100_harden_public_schema_privileges.sql` (commit de 24/11 às 12:19 UTC)
+- `20261124000100_optional_set_rpe_rir.sql` (commit de 24/11 às 17:05 UTC)
+
+A migration de RPE/RIR foi renomeada para `20261124170544_optional_set_rpe_rir.sql`, seguindo o timestamp do commit e mantendo a ordem cronológica. O workflow agora rejeita prefixos duplicados ou fora do formato de 14 dígitos.
+
+## Plano seguro de reconciliação
+
+1. Obter um backup recuperável do banco e verificar o procedimento de restore em ambiente separado.
+2. Capturar um snapshot read-only de tabelas, colunas, constraints, índices, funções, definições, ACLs, políticas, triggers, buckets e contagens dos dados sensíveis.
+3. Para cada migration, comparar o SQL exato com o estado atual. Para as migrations 010, 016 e 017, comparar dados e FKs antes de qualquer decisão.
+4. Reconciliar o tracker usando `supabase migration repair --status applied` somente para versões cuja execução integral esteja comprovada; nunca marcar uma migration parcialmente refletida como aplicada.
+5. Tratar os grants de `anon`, os defaults de `supabase_admin` e o search_path como drift separado, com SQL revisado e teste em branch descartável antes de qualquer aplicação.
+6. Depois de resolver o histórico, ensaiar a migration de fork em banco descartável com Auth/PostgREST e repetir o preflight de duplicidades.
+7. Aplicar em produção somente com backup restaurável, rollback documentado e aprovação explícita.
+
+## Ferramenta de inventário
+
+`supabase/operations/audit_migration_history_readonly.sql` é somente leitura e lista marcadores por versão, além dos indicadores de grants, defaults, search_path e identidades nulas. Ele não altera o tracker nem o schema. A saída deve ser arquivada junto ao snapshot completo antes de qualquer reconciliação.
+
+## Estado operacional
+
+- Produção: somente leitura nesta auditoria.
+- PR #540: draft; contém a migration de fork e testes efêmeros.
+- PR #537: draft; depende do backend seguro da PR #540.
+- Não executar `db push`, `migration repair` ou `apply_migration` em produção até concluir os passos acima.
