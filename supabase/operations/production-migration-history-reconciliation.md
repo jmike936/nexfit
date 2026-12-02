@@ -61,6 +61,18 @@ A migration de RPE/RIR foi renomeada para `20261124170544_optional_set_rpe_rir.s
 
 `supabase/operations/audit_migration_history_readonly.sql` é somente leitura e lista marcadores por versão, além dos indicadores de grants, defaults, search_path e identidades nulas. Ele não altera o tracker nem o schema. A saída deve ser arquivada junto ao snapshot completo antes de qualquer reconciliação.
 
+## Prévia adicional das migrations de dados
+
+A prévia read-only da reconciliação de identidades (migration 017) foi executada com agregação, sem expor IDs individuais:
+
+- 27 subworkouts elegíveis; 4 ainda apontam para uma identidade diferente da identidade canônica proposta.
+- 216 exercícios elegíveis; 33 ainda apontam para uma identidade diferente da identidade canônica proposta.
+- 0 subworkouts e 0 exercícios têm `identity_id` nulo.
+
+Isso não autoriza executar a migration: exige snapshot das identidades atuais e revisão dos candidatos, pois a migration altera relações lógicas históricas mesmo sem apagar sessões ou séries.
+
+Na consolidação de aliases (migration 016), a consulta encontrou 0 linhas e 0 referências para os aliases conhecidos (`leg45`, `legpress45grau`, `legpress45graus`, `agachamento`); os dois nomes canônicos esperados existem e têm 11 referências cada. O estado atual corresponde ao resultado esperado, mas não prova a origem/execução exata do SQL.
+
 ## Findings adicionais do Supabase Advisor
 
 Consulta read-only `get_issues(type=all, severity=warning)` retornou:
