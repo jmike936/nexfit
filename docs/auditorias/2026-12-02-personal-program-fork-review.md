@@ -63,3 +63,35 @@ A consulta reproduzível está em `supabase/operations/20261127200000_athlete_pe
 - Nenhuma linha, função, índice, policy, grant ou migration foi alterada no banco.
 - Nenhuma mudança de código da PR #289 foi integrada ou publicada.
 - A aprovação dos workflows antigos não representa validação no `main` atual nem validação manual da experiência do usuário.
+
+
+## Atualização após a PR #534 — 02/12/2026
+
+A PR #534 foi integrada em `main` no commit `f1f80687a5a2859dbb5a863583199589a1fc02d2`, com CI JavaScript/Chromium aprovado (run `46870490383`). A atualização foi limitada ao cache/lista de treinos:
+
+- O módulo `src/workouts/workout-offline-snapshot-builder.js` agora identifica origens atribuídas substituídas por cópias pessoais ativas do mesmo atleta.
+- A lista online remove a origem atribuída quando há uma cópia pessoal ativa.
+- A renderização offline filtra snapshots antigos antes de exibi-los; a atualização online também remove snapshots antigos da origem antes de reconstruir o cache.
+- Cópias públicas, programas de outros atletas e origens de cópias pessoais arquivadas permanecem visíveis conforme esperado.
+- Testes cobrem ownership, status ativo/arquivado, snapshots obsoletos e isolamento entre atletas.
+- Nenhuma RPC, migration, tabela, policy, grant ou dado Supabase foi alterado.
+
+### Nova verificação da compatibilidade com cópias públicas
+
+A leitura da migration existente `20261122000700_public_program_models.sql` confirmou que `nexfit_copy_public_program(uuid)`:
+
+1. Não procura primeiro uma cópia ativa com o mesmo `athlete_id + source_program_id`; uma segunda chamada sequencial é barrada pelo conflito de categoria, não tratada como idempotente.
+2. Não bloqueia a origem nem usa outro lock explícito para serializar cópias concorrentes.
+3. Insere a cópia com `source_program_id`, portanto será abrangida pelo índice único parcial proposto na migration da cópia pessoal.
+
+Com o índice proposto, chamadas concorrentes para a mesma origem não devem criar duplicatas, mas uma delas pode terminar em erro de unicidade em vez de devolver o ID da cópia já criada. A implementação final precisa adaptar a RPC pública para procurar/reutilizar a cópia existente antes da validação de categoria e serializar a criação por atleta/origem; o conflito de categoria deve continuar valendo para origens diferentes. Cobrir chamadas simultâneas com transações independentes, não apenas chamadas sequenciais.
+
+A RPC pública atual também copia menos campos de `training_exercises` e não propaga `identity_id`. Não alterar esse contrato incidentalmente: definir e testar a compatibilidade antes de qualquer migração, especialmente para cópias públicas já existentes que compartilhem `source_program_id` com a nova operação de cópia pessoal.
+
+### Estado após a atualização
+
+- A correção do filtro offline foi integrada pela PR #534; portanto, esse item deixa de bloquear o rebase da funcionalidade.
+- A PR #289 original continua draft e baseada em commit/base antigos. Não integrar diretamente.
+- A migration `20261127200000_athlete_personal_program_fork.sql` continua não aplicada.
+- Ainda faltam adaptação/idempotência da RPC pública, testes de concorrência entre cópias públicas e pessoais, validação de categoria concorrente, auditoria ACL da RPC de confirmação e testes PostgREST com JWTs em homologação.
+- Nenhuma validação de produção ou entre contas foi executada nesta atualização.
