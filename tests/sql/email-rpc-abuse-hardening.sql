@@ -1,0 +1,203 @@
+-- Regression coverage for email RPC account-enumeration and abuse controls.
+begin;
+
+insert into auth.users(id, email) values
+  ('41000000-0000-4000-8000-000000000001', 'professional@example.test'),
+  ('41000000-0000-4000-8000-000000000002', 'athlete@example.test'),
+  ('41000000-0000-4000-8000-000000000003', 'unrelated@example.test'),
+  ('41000000-0000-4000-8000-000000000004', 'rate-target@example.test'),
+  ('41000000-0000-4000-8000-000000000010', 'rate-actor-10@example.test'),
+  ('41000000-0000-4000-8000-000000000011', 'rate-actor-11@example.test'),
+  ('41000000-0000-4000-8000-000000000012', 'rate-actor-12@example.test'),
+  ('41000000-0000-4000-8000-000000000013', 'rate-actor-13@example.test'),
+  ('41000000-0000-4000-8000-000000000014', 'rate-actor-14@example.test'),
+  ('41000000-0000-4000-8000-000000000015', 'rate-actor-15@example.test'),
+  ('41000000-0000-4000-8000-000000000020', 'global-rate-actor@example.test')
+on conflict (id) do nothing;
+
+insert into public.athlete_professional_access
+  (athlete_id, professional_id, status, can_view_history, can_manage_programs)
+values
+  ('41000000-0000-4000-8000-000000000002',
+   '41000000-0000-4000-8000-000000000001',
+   'active', true, true)
+on conflict (athlete_id, professional_id) do update
+set status = excluded.status,
+    can_view_history = excluded.can_view_history,
+    can_manage_programs = excluded.can_manage_programs;
+
+insert into public.workout_plans(owner_id, athlete_name, name)
+values ('41000000-0000-4000-8000-000000000001', 'Atleta teste', 'Ficha teste');
+
+set local role authenticated;
+set local request.jwt.claim.sub = '41000000-0000-4000-8000-000000000001';
+
+do $test$
+declare
+  v_result uuid;
+  v_notifications integer;
+  v_limited boolean := false;
+  v_share_plan uuid;
+  v_programs integer;
+  v_shares integer;
+  i integer;
+begin
+  -- Missing, self and existing email targets all return the same null payload.
+  v_result := public.nexfit_request_access_by_email('missing-account@example.test');
+  if v_result is not null then
+    raise exception 'Unknown email leaked a non-null request result';
+  end if;
+
+  v_result := public.nexfit_request_access_by_email('professional@example.test');
+  if v_result is not null then
+    raise exception 'Self-addressed request leaked a non-null result';
+  end if;
+
+  v_result := public.nexfit_request_access_by_email('athlete@example.test');
+  if v_result is not null then
+    raise exception 'Existing email returned a target-identifying value';
+  end if;
+
+  -- Repeating an already-pending request must not create another notification.
+  perform public.nexfit_request_access_by_email('athlete@example.test');
+
+  -- Unknown and known-but-ineligible emails both return null for program delivery.
+  v_result := public.nexfit_create_program_for_athlete(
+    'missing-program-target@example.test', 'Programa privado', null
+  );
+  if v_result is not null then
+    raise exception 'Unknown program target leaked a non-null result';
+  end if;
+
+  v_result := public.nexfit_create_program_for_athlete(
+    'unrelated@example.test', 'Programa privado', null
+  );
+  if v_result is not null then
+    raise exception 'Ineligible program target leaked a non-null result';
+  end if;
+
+  -- An eligible target is processed but the RPC still returns null.
+  v_result := public.nexfit_create_program_for_athlete(
+    'athlete@example.test', 'Programa teste de privacidade', 'Teste'
+  );
+  if v_result is not null then
+    raise exception 'Successful program delivery exposed a program/target identifier';
+  end if;
+
+  select p.id into v_share_plan
+  from public.workout_plans p
+  where p.owner_id = auth.uid() and p.name = 'Ficha teste'
+  limit 1;
+
+  -- Missing, self and existing targets all return null from the email share RPC.
+  v_result := public.share_workout_by_email(v_share_plan, 'missing-share@example.test', 'view');
+  if v_result is not null then
+    raise exception 'Unknown share target leaked a non-null result';
+  end if;
+  v_result := public.share_workout_by_email(v_share_plan, 'professional@example.test', 'view');
+  if v_result is not null then
+    raise exception 'Self share leaked a non-null result';
+  end if;
+  v_result := public.share_workout_by_email(v_share_plan, 'unrelated@example.test', 'view');
+  if v_result is not null then
+    raise exception 'Successful share exposed a target-identifying value';
+  end if;
+
+  -- The same recipient is throttled across distinct callers after five
+  -- request-access attempts in the rolling one-hour window.
+  for i in 10..15 loop
+    perform set_config('request.jwt.claim.sub',
+      '41000000-0000-4000-8000-' || lpad(i::text, 12, '0'), true);
+    begin
+      perform public.nexfit_request_access_by_email('rate-target@example.test');
+      if i = 15 then
+        raise exception 'Expected recipient-specific rate limit was not enforced';
+      end if;
+    exception when others then
+      if i = 15 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+        v_limited := true;
+      else
+        raise;
+      end if;
+    end;
+  end loop;
+  if not v_limited then
+    raise exception 'Recipient-specific rate limit was not observed';
+  end if;
+
+  -- A single caller is capped at twenty email actions per hour across RPCs.
+  perform set_config('request.jwt.claim.sub',
+    '41000000-0000-4000-8000-000000000020', true);
+  v_limited := false;
+  for i in 1..21 loop
+    begin
+      perform public.nexfit_request_access_by_email(
+        'global-limit-' || i::text || '@example.test'
+      );
+      if i = 21 then
+        raise exception 'Expected caller-wide rate limit was not enforced';
+      end if;
+    exception when others then
+      if i = 21 and sqlerrm = 'Limite de ações por e-mail atingido. Aguarde antes de tentar novamente.' then
+        v_limited := true;
+      else
+        raise;
+      end if;
+    end;
+  end loop;
+  if not v_limited then
+    raise exception 'Caller-wide rate limit was not observed';
+  end if;
+end
+$test$;
+
+reset role;
+
+select count(*) into temporary table _nexfit_email_rpc_notification_count
+from public.app_notifications
+where user_id = '41000000-0000-4000-8000-000000000002'
+  and type = 'professional_access_request';
+
+do $assertions$
+declare
+  v_notifications integer;
+  v_programs integer;
+  v_shares integer;
+begin
+  select count(*) into v_notifications
+  from public.app_notifications
+  where user_id = '41000000-0000-4000-8000-000000000002'
+    and type = 'professional_access_request';
+  if v_notifications <> 1 then
+    raise exception 'Expected exactly one notification for repeated pending access requests; found %', v_notifications;
+  end if;
+
+  select count(*) into v_programs
+  from public.training_programs
+  where athlete_id = '41000000-0000-4000-8000-000000000002'
+    and created_by = '41000000-0000-4000-8000-000000000001'
+    and title = 'Programa teste de privacidade';
+  if v_programs <> 1 then
+    raise exception 'Expected one program for the authorized target; found %', v_programs;
+  end if;
+
+  select count(*) into v_shares
+  from public.workout_shares s
+  join public.workout_plans p on p.id = s.plan_id
+  where p.owner_id = '41000000-0000-4000-8000-000000000001'
+    and s.shared_with_user_id = '41000000-0000-4000-8000-000000000003';
+  if v_shares <> 1 then
+    raise exception 'Expected one workout share for the existing target; found %', v_shares;
+  end if;
+
+  if has_table_privilege('authenticated', 'public.nexfit_email_action_limits', 'SELECT') then
+    raise exception 'Authenticated users must not read the private email rate-limit table';
+  end if;
+
+  if has_function_privilege('anon', 'public.nexfit_consume_email_action_limit(text,bytea)', 'EXECUTE') then
+    raise exception 'Anonymous users must not execute the private email limiter helper';
+  end if;
+end
+$assertions$;
+
+rollback;
