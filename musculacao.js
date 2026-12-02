@@ -117,7 +117,7 @@
  const {createExecutionFeedbackController}=workoutFeedback;
  const workoutProgramAccess=window.NexfitWorkoutProgramAccess;
  if(!workoutProgramAccess){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as permissões locais dos programas.';return}
- const {canManageProgramLocally:canManageProgram}=workoutProgramAccess;
+ const {canManageProgramLocally:canManageProgram,isAssignedProgramSource:isAssignedProgramSourceLocal,canEditProgramLocally:canEditProgram}=workoutProgramAccess;
  const exerciseCatalogOptionsView=window.NexfitExerciseCatalogOptions;
  if(!exerciseCatalogOptionsView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as opções do catálogo de exercícios.';return}
  const {renderExerciseCatalogOptions}=exerciseCatalogOptionsView;
@@ -411,9 +411,11 @@
  const executionFeedbackController=createExecutionFeedbackController({getElement:$,setTimeoutFn:setTimeout,clearTimeoutFn:clearTimeout});
  const setExecutionFeedback=executionFeedbackController.setExecutionFeedback;
  let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
- const actionLocks=new Set();
+ const actionLocks=new Set(),copyingAssignedPrograms=new Set();
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
  function canManageProgramLocally(p){return canManageProgram(p,userRef())}
+ function isAssignedProgramSource(p,userId=userRef()?.id){return isAssignedProgramSourceLocal(p,userId?{id:userId}:null)}
+ function canEditProgramLocally(p,userId=userRef()?.id){return canEditProgram(p,userId?{id:userId}:null)}
  const editIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
  const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
  function go(){if(typeof window.go==='function')window.go('strengthPage');else{document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===tab));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===section))}home()}
@@ -503,13 +505,35 @@
   const representativeImage=(workout,exercises)=>selectRepresentativeImage(workout,exercises,catalogById,{muscleFocus,normalizeMuscle});
   const cards=workouts.map(({program:p,workout,exercises})=>{
    const thumb=representativeImage(workout,exercises);
-   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution);
+   const category=programCategory(p.description),last=lastExecutionForWorkout(p.id,workout,lastExecution,p.source_program_id);
    const lastDate=dateLabel(last);
    return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
   host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
+ async function copyAssignedProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
+  const userId=expectedUserId,db=expectedDb,source=plans.find(p=>String(p.id)===String(id));
+  const isSameAccount=()=>!!userId&&userRef()?.id===userId&&!!source&&source.status==='active'&&isAssignedProgramSource(source,userId);
+  if(!db||!isSameAccount()||copyingAssignedPrograms.has(String(id)))return false;
+  if(await showWorkoutDialog({title:'Criar cópia pessoal?',message:'Será criada uma cópia independente deste programa. Suas alterações e novos treinos ficarão somente no seu perfil; o programa original do profissional e o histórico existente serão preservados.',confirmLabel:'Criar cópia pessoal',cancelLabel:'Cancelar'})!==true)return false;
+  if(!isSameAccount())return false;
+  copyingAssignedPrograms.add(String(id));
+  try{
+   const {data,error}=await db.rpc('nexfit_fork_assigned_program',{p_program:id});
+   if(!isSameAccount())return false;
+   if(error){
+    const message=error.message||String(error);
+    await showWorkoutDialog({title:'Não foi possível criar a cópia pessoal',message:/nexfit_fork_assigned_program|function.*exist|schema cache|42883/i.test(message)?'A função de cópia pessoal ainda não está instalada no Supabase. A cópia não foi criada e o programa original permanece intacto.':message,confirmLabel:'Entendi',danger:true});
+    return false;
+   }
+   if(!data){await showWorkoutDialog({title:'Cópia não confirmada',message:'O banco não retornou a identificação da cópia. Atualize a tela antes de tentar novamente.',confirmLabel:'Entendi',danger:true});return false}
+   await showWorkoutDialog({title:'Cópia pessoal criada',message:'Agora você pode editar seus treinos sem alterar o programa original do profissional.',confirmLabel:'Continuar'});
+   await home();
+   return true;
+  }finally{copyingAssignedPrograms.delete(String(id))}
+ }
+
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const isSameAccount=()=>userRef()?.id===expectedUserId;
   if(!expectedUserId||!expectedDb||!isSameAccount())return false;
@@ -649,12 +673,12 @@
  }
  function populateProgramSelectors(){
   const select=$('workoutProgram');if(!select)return;
-  const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'&&p.current_version_id);
+  const active=filterProgramsForPersonalForks(plans, userRef()?.id).filter(p=>canManageProgramLocally(p)&&!isAssignedProgramSource(p,userRef()?.id)&&p.status==='active'&&p.current_version_id);
   select.innerHTML=renderWorkoutProgramSelectorOptions(active,{escapeHtml:esc,programCategory,normalizeHumanText});
  }
  async function toggleProgramVisibility(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const p=plans.find(x=>String(x.id)===String(id)),db=expectedDb;
-  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canManageProgramLocally(p);
+  const isSameAccount=()=>userRef()?.id===expectedUserId&&!!p&&canEditProgramLocally(p,expectedUserId);
   if(!db||!expectedUserId||!isSameAccount())return false;
   const makePublic=!p.is_public;
   if(makePublic&&await showWorkoutDialog({title:'Tornar programa público?',message:'Este programa ficará visível em Treinos > Modelos para que outros usuários possam copiá-lo. Cada cópia será independente e não alterará o original.',confirmLabel:'Tornar público',cancelLabel:'Manter privado'})!==true)return;
@@ -668,8 +692,9 @@
   const host=$('programManagement');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef();
   if(!renderUserId||!renderDb)return;
-  const active=plans.filter(p=>canManageProgramLocally(p)&&p.status==='active');
-  host.innerHTML=renderProgramManagementMarkup(active,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon});
+  const active=filterProgramsForPersonalForks(plans.filter(p=>canManageProgramLocally(p)&&p.status==='active'),renderUserId);
+  host.innerHTML=renderProgramManagementMarkup(active,{normalizeHumanText,escapeHtml:esc,programCategory,editIcon,trashIcon,isAssignedProgramSource:p=>isAssignedProgramSource(p,renderUserId)});
+  host.querySelectorAll('[data-fork-program]').forEach(b=>b.onclick=()=>copyAssignedProgram(b.dataset.forkProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-manage-program]').forEach(b=>b.onclick=()=>openProgram(b.dataset.manageProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-edit-program]').forEach(b=>b.onclick=()=>editProgram(b.dataset.editProgram,renderUserId,renderDb));
   host.querySelectorAll('[data-toggle-public]').forEach(b=>b.onclick=()=>toggleProgramVisibility(b.dataset.togglePublic,renderUserId,renderDb));
@@ -724,7 +749,7 @@
   const host=$('trainingManagement');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
   if(!renderUserId||!renderDb)return;
-  const programs=plans.filter(x=>canManageProgramLocally(x)&&x.status==='active'&&x.current_version_id);
+  const programs=filterProgramsForPersonalForks(plans,renderUserId).filter(x=>canManageProgramLocally(x)&&!isAssignedProgramSource(x,renderUserId)&&x.status==='active'&&x.current_version_id);
   const versionIds=[...new Set(programs.map(p=>p.current_version_id).filter(Boolean))];
   const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
   let workouts=[];
@@ -752,11 +777,11 @@
    const db=dbRef(),userId=userRef()?.id,isSameAccount=()=>userRef()?.id===userId;
    if(!db||!userId){await showWorkoutDialog({title:'Faça login',message:'Entre na sua conta para criar um treino.',confirmLabel:'Entendi'});return false}
    const selectedProgramId=String($('workoutProgram').value||'');
-   const program=plans.find(p=>String(p.id)===selectedProgramId&&p.status==='active'&&canManageProgramLocally(p));
+   const program=plans.find(p=>String(p.id)===selectedProgramId&&p.status==='active'&&canManageProgramLocally(p)&&!isAssignedProgramSource(p,userId));
    const title=normalizeHumanText($('workoutTitle').value),description=normalizeHumanText($('workoutDescription').value)||null;
    if(!program){await showWorkoutDialog({title:'Selecione um programa',message:'Escolha um programa vigente antes de criar o treino.',confirmLabel:'Entendi'});return false}
    if(!title){await showWorkoutDialog({title:'Nome do treino',message:'Informe o nome do treino para continuar.',confirmLabel:'Entendi'});return false}
-   const isCurrentForm=()=>isSameAccount()&&String($('workoutProgram').value||'')===selectedProgramId&&plans.some(p=>String(p.id)===selectedProgramId&&p.status==='active'&&p.current_version_id===program.current_version_id&&canManageProgramLocally(p));
+   const isCurrentForm=()=>isSameAccount()&&String($('workoutProgram').value||'')===selectedProgramId&&plans.some(p=>String(p.id)===selectedProgramId&&p.status==='active'&&p.current_version_id===program.current_version_id&&canManageProgramLocally(p)&&!isAssignedProgramSource(p,userId));
    const ready=await ensurePendingProgramVersion(selectedProgramId,userId,db);
    if(!isCurrentForm()||!ready)return false;
    const versionRow=version;
@@ -840,6 +865,7 @@
  async function openProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
   const db=expectedDb,userId=expectedUserId,program=plans.find(p=>p.id===id);
   if(!db||!userId||userRef()?.id!==userId||!program)return false;
+  if(isAssignedProgramSource(program,userId)){await showWorkoutDialog({title:'Programa compartilhado',message:'Para fazer alterações individuais, crie uma cópia pessoal. O programa original do profissional será preservado.',confirmLabel:'Entendi'});return false}
   const isCurrentProgram=()=>userRef()?.id===userId&&current?.id===program.id&&editorSubworkoutId===null;
   editorSubworkoutId=null;current=program;version=null;subworkouts=[];
   const {data:vers,error}=await db.from('training_program_versions').select('*').eq('program_id',id).order('version_number',{ascending:false});
