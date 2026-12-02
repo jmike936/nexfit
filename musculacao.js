@@ -2113,18 +2113,29 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const shareButton=$('completionShareSummary');
   if(shareButton){
    shareButton.hidden=!shareCardData||!workoutShareCard;
-   shareButton.onclick=()=>{
-    if(shareButton.disabled||!shareCardData||!workoutShareCard)return;
+   if(!shareButton.hidden){
     shareButton.disabled=true;shareButton.textContent='Preparando imagem…';
-    Promise.resolve()
-     .then(()=>workoutShareCard.shareOrDownloadWorkoutCard(shareCardData))
-     .then(result=>showWorkoutDialog({title:result==='shared'?'Resumo compartilhado':'Imagem pronta',message:result==='shared'?'O resumo foi enviado pelo compartilhamento do aparelho.':'A imagem do resumo foi baixada para este dispositivo.',confirmLabel:'Continuar'}))
-     .catch(error=>{
-      if(error?.name==='AbortError')return;
-      return showWorkoutDialog({title:'Não foi possível compartilhar',message:error?.message||'Tente novamente em instantes.',confirmLabel:'Entendi',danger:true});
-     })
-     .finally(()=>{shareButton.disabled=false;shareButton.textContent='Compartilhar resumo'});
-   };
+    workoutShareCard.createWorkoutShareCardBlob(shareCardData).then(preparedShareBlob=>{
+     if(!shareButton.isConnected)return;
+     shareButton.disabled=false;shareButton.textContent='Compartilhar resumo';
+     shareButton.onclick=()=>{
+      if(shareButton.disabled||!shareButton.isConnected)return;
+      shareButton.disabled=true;shareButton.textContent='Abrindo compartilhamento…';
+      // The image is prepared before the click, so native share starts within the user gesture.
+      workoutShareCard.shareOrDownloadWorkoutCardBlob(preparedShareBlob)
+       .then(result=>showWorkoutDialog({title:result==='shared'?'Resumo compartilhado':'Imagem pronta',message:result==='shared'?'O resumo foi enviado pelo compartilhamento do aparelho.':'A imagem do resumo foi baixada para este dispositivo.',confirmLabel:'Continuar'}))
+       .catch(error=>{
+        if(error?.name==='AbortError')return;
+        return showWorkoutDialog({title:'Não foi possível compartilhar',message:error?.message||'Tente novamente em instantes.',confirmLabel:'Entendi',danger:true});
+       })
+       .finally(()=>{shareButton.disabled=false;shareButton.textContent='Compartilhar resumo'});
+     };
+    }).catch(error=>{
+     if(!shareButton.isConnected)return;
+     shareButton.hidden=true;
+     console.warn('Não foi possível preparar o resumo do treino',error);
+    });
+   }
   }
  }
  async function finishSession(){
