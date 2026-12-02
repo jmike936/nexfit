@@ -28,9 +28,8 @@ test('weekly activity counts unique sessions and exercises but every recorded se
   ]
  });
  assert.deepEqual(rows,[
-  {week:'2026-11-30',sessions:1,exercises:2,sets:3},
-  {week:'2026-11-30',sessions:1,exercises:2,sets:2}
- ].filter((row,index,array)=>index===0||row.week!==array[index-1].week));
+  {week:'2026-11-30',sessions:2,exercises:3,sets:5}
+ ]);
 });
 
 test('weekly activity falls back to completed_at when session date is unavailable',()=>{
