@@ -9,7 +9,7 @@ const shell=fs.readFileSync('musculacao.js','utf8');
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 const normalizeHumanText=value=>String(value??'').trim().replace(/\s+/g,' ');
 const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const dependencies={normalizeHumanText,escapeHtml,programCategory:value=>String(value||'').replace(/^\[MODALIDADE:\s*([^\]]+)\].*$/i,'$1')||'Musculação',editIcon:'<svg class="edit"></svg>',trashIcon:'<svg class="trash"></svg>'};
+const dependencies={normalizeHumanText,escapeHtml,programCategory:value=>String(value||'').replace(/^\[MODALIDADE:\s*([^\]]+)\].*$/i,'$1')||'Musculação',editIcon:'<svg class="edit"></svg>',trashIcon:'<svg class="trash"></svg>',isAssignedProgramSource:()=>false};
 const programs=[{id:'program-1',title:'Programa <A>',description:'[MODALIDADE: Força] foco',is_public:true},{id:'program-2',title:'Programa B',description:'[MODALIDADE: Corrida]',is_public:false}];
 
 test('program management markup preserves escaped titles, category and visibility',()=>{
@@ -29,6 +29,14 @@ test('program management markup preserves all delegated action attributes and la
  assert.ok(html.includes('aria-label="Excluir programa"'));
  assert.ok(html.includes('<svg class="edit"></svg>'));
  assert.ok(html.includes('<svg class="trash"></svg>'));
+});
+
+test('assigned program source exposes only the personal-copy action',()=>{
+ const html=view.renderProgramManagementMarkup([{id:'assigned-1',title:'Programa recebido',description:'[MODALIDADE: Força]',is_public:false}],{...dependencies,isAssignedProgramSource:()=>true});
+ assert.ok(html.includes('Programa recebido do profissional · Original preservado'));
+ assert.ok(html.includes('data-fork-program="assigned-1"'));
+ assert.ok(html.includes('Criar cópia pessoal'));
+ for(const attribute of ['data-manage-program','data-toggle-public','data-edit-program','data-archive-program'])assert.ok(!html.includes(attribute+'="assigned-1"'));
 });
 
 test('program management markup escapes IDs and shows the empty state',()=>{
@@ -52,5 +60,5 @@ test('browser loads and caches program management view before the strength shell
  assert.ok(!serviceWorker.includes('./program-management-view.js?v='));
  assert.match(shell,/window\.NexfitProgramManagementView/);
  assert.match(shell,/renderProgramManagementMarkup\(active,/);
- assert.match(shell,/querySelectorAll\('\[data-manage-program\]'\)/);
+ assert.match(shell,/querySelectorAll\('\[data-manage-program\]'\)/);\n assert.match(shell,/querySelectorAll\('\[data-fork-program\]'\)/);\n assert.match(shell,/copyAssignedProgram\(/);
 });
