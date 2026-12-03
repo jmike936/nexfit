@@ -68,10 +68,10 @@ VALUES
    ARRAY['Posterior de coxa']),
   ('e2000000-0000-4000-8000-000000000012','d2000000-0000-4000-8000-000000000012',
    'Corrida leve',1,'[{"duration_seconds":600}]'::jsonb,0,null,null,null,
-   'e3000000-0000-4000-8000-000000000012',null,null,null,null,null),
+   'e3000000-0000-4000-8000-000000000012',null,null,null,null),
   ('e2000000-0000-4000-8000-000000000013','d2000000-0000-4000-8000-000000000013',
    'Supino',1,'[{"reps":10}]'::jsonb,60,null,null,null,
-   'e3000000-0000-4000-8000-000000000013',null,null,null,null,null);
+   'e3000000-0000-4000-8000-000000000013',null,null,null,null);
 
 -- History belongs only to the assigned source and must never be copied or moved.
 INSERT INTO public.training_sessions
