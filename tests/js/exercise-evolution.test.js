@@ -43,6 +43,6 @@ test('weekly muscle heatmap visualizes registered sets and explains its estimati
  assert.match(evolution,/evolution-muscle-heatmap/);
  assert.match(evolution,/evolution-muscle-heat-track/);
  assert.match(evolution,/semana mais recente com registros/);
- assert.match(evolution,/não é uma medida clínica de estímulo muscular/);
+ assert.match(evolution,/não uma medida clínica de estímulo muscular/);
  assert.match(evolution,/renderMuscleHeatmapPanel\(cache\.weeklyVolume\)/);
 });
