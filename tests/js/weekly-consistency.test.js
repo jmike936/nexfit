@@ -148,7 +148,10 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.match(index,/profile-goal-consistency/);
  assert.match(index,/profile-goal-week-history/);
  assert.match(index,/consistency\.weeks\.slice\(-4\)/);
- assert.match(index,/buildWeeklyConsistency/);\n assert.match(index,/start=created>weekStart\\?created:weekStart/);\n assert.match(serviceWorker,/nexfit-app-shell-v215/);\n assert.match(index,/20261203\\.087/);
+ assert.match(index,/buildWeeklyConsistency/);
+ assert.match(index,/start=created>weekStart\?created:weekStart/);
+ assert.match(serviceWorker,/nexfit-app-shell-v215/);
+ assert.match(index,/20261203\.087/);
 });
 
 test('supports legacy targetPerWeek goals without a creation date conservatively',()=>{
