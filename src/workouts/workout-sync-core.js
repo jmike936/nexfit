@@ -61,17 +61,26 @@
    notes:row.notes??null,completed_at:row.completed_at||fallbackCompletedAt||new Date().toISOString()
   }));
  }
- function resolveWorkoutActivityPeriod(pendingSession){
-  const startedAt=Date.parse(pendingSession?.started_at||'');
-  const finishedAt=Date.parse(pendingSession?.finished_at||'');
-  if(!Number.isFinite(startedAt)||!Number.isFinite(finishedAt)||finishedAt<=startedAt)return null;
+ function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
+  const sessionStart=Date.parse(pendingSession?.started_at||'');
+  const sessionFinish=Date.parse(pendingSession?.finished_at||'');
+  if(!Number.isFinite(sessionStart)||!Number.isFinite(sessionFinish)||sessionFinish<=sessionStart)return null;
+  const completed=(Array.isArray(logs)?logs:[])
+   .filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at)))
+   .map(row=>Date.parse(row.completed_at)).sort((a,b)=>a-b);
+  const idleBoundaryThreshold=60*60*1000;
+  const firstSet=completed[0],lastSet=completed[completed.length-1];
+  const startedAt=completed.length>=2&&lastSet>firstSet&&firstSet-sessionStart>idleBoundaryThreshold?firstSet:sessionStart;
+  const finishedAt=completed.length>=2&&lastSet>firstSet&&sessionFinish-lastSet>idleBoundaryThreshold?lastSet:sessionFinish;
+  if(finishedAt<=startedAt)return {startedAt:new Date(sessionStart).toISOString(),finishedAt:new Date(sessionFinish).toISOString()};
   return {startedAt:new Date(startedAt).toISOString(),finishedAt:new Date(finishedAt).toISOString()};
  }
  function buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt}){
   if(!pendingSession?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==pendingSession.id||(pendingSession.athlete_id&&pendingSession.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para criar a atividade.');
   const recordedAt=finishedAt||pendingSession.finished_at||new Date().toISOString();
-  const completedAt=recordedAt;
-  const startedAt=Date.parse(pendingSession.started_at||'');
+  const period=resolveWorkoutActivityPeriod(pendingSession,saved.sessionSetLogs||[]);
+  const completedAt=period?.finishedAt||recordedAt;
+  const startedAt=Date.parse(period?.startedAt||pendingSession.started_at||'');
   const finishedTime=Date.parse(completedAt);
   const minutes=Number.isFinite(startedAt)&&Number.isFinite(finishedTime)&&finishedTime>=startedAt
    ?Math.max(1,Math.round((finishedTime-startedAt)/60000)):1;
@@ -171,9 +180,9 @@
   if(!isOwnedSessionSnapshot(saved,userId)||!saved.session||!db)return {ok:false,reason:'invalid_snapshot'};
   const current=()=>typeof isCurrent!=='function'||isCurrent();
   if(!current())return {ok:false,reason:'account_changed'};
-  const logs=saved.sessionSetLogs||[];
-  const pendingSession=saved.session;
-  const normalizedSaved=saved;
+  const logs=saved.sessionSetLogs||[],period=resolveWorkoutActivityPeriod(saved.session,logs);
+  const pendingSession=period?{...saved.session,started_at:period.startedAt,finished_at:period.finishedAt}:saved.session;
+  const normalizedSaved=period?{...saved,session:pendingSession}:saved;
   const created=await db.upsertSession(buildSessionPayload(pendingSession,normalizedSaved,userId));
   if(created?.error)return {ok:false,reason:'session_upsert',error:created.error};
   if(!current())return {ok:false,reason:'account_changed'};
