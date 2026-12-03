@@ -30,8 +30,8 @@ test('builds the completion summary preserving workout totals, duration and shar
  assert.equal(summary.totalVolumeKg,1240);
  assert.equal(summary.totalTimedSeconds,30);
  assert.deepEqual(summary.exerciseSummaries,[
-  {exerciseId:'e1',exerciseName:'Agachamento',completedSets:2,totalSets:2,totalVolumeKg:1240,bestLoadKg:80},
-  {exerciseId:'e2',exerciseName:'Prancha',completedSets:1,totalSets:1,totalVolumeKg:0,bestLoadKg:0}
+  {exerciseId:'e1',exerciseName:'Agachamento',completedSets:2,totalSets:2,totalVolumeKg:1240,totalTimedSeconds:0,bestLoadKg:80},
+  {exerciseId:'e2',exerciseName:'Prancha',completedSets:1,totalSets:1,totalVolumeKg:0,totalTimedSeconds:30,bestLoadKg:0}
  ]);
  assert.equal(summary.completedExercises,2);
  assert.equal(summary.totalExercises,3);
