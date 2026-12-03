@@ -17,6 +17,10 @@
   const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60);
   return hours?hours+'h '+String(minutes).padStart(2,'0')+'min':minutes+' min';
  }
+ function timeMetricLabel(seconds){
+  const value=Math.max(0,Math.floor(Number(seconds)||0));
+  return value<60?value+'s':durationLabel(value);
+ }
  function recordValue(record){
   const value=Number(record.value)||0;
   if(record.type==='duration'){
@@ -48,7 +52,7 @@
    exerciseLines:exerciseSummaries.slice(0,4).map(item=>({
     name:truncate(item.exerciseName||'Exercício',34),
     detail:(Number(item.completedSets)||0)+'/'+(Number(item.totalSets)||0)+' séries',
-    metric:Number(item.totalVolumeKg)>0?numberLabel(item.totalVolumeKg)+' kg':(Number(item.totalTimedSeconds)>0?durationLabel(item.totalTimedSeconds):'')
+    metric:Number(item.totalVolumeKg)>0?numberLabel(item.totalVolumeKg)+' kg':(Number(item.totalTimedSeconds)>0?timeMetricLabel(item.totalTimedSeconds):'')
    })),
    moreExercises:Math.max(0,exerciseSummaries.length-4),
    recordLines,
