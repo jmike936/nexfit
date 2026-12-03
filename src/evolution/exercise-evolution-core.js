@@ -36,6 +36,52 @@
   date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));
   return date.toISOString().slice(0,10);
  }
+ function parseCalendarDate(value){
+  const raw=String(value??'').slice(0,10);
+  const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(raw);
+  if(!match)return null;
+  const year=Number(match[1]),month=Number(match[2]),day=Number(match[3]);
+  const date=new Date(Date.UTC(year,month-1,day));
+  if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null;
+  return raw;
+ }
+ function aggregateDateRange(logs,sessionDateById,start,end){
+  const sessions=new Set(),exercises=new Set();let sets=0;
+  for(const log of logs){
+   if(!log?.session_id)continue;
+   const date=parseCalendarDate(sessionDateById.get(String(log.session_id))||log.completed_at);
+   if(!date||date<start||date>end)continue;
+   sessions.add(String(log.session_id));
+   if(log.exercise_id)exercises.add(String(log.exercise_id));
+   sets+=1;
+  }
+  return {sessions:sessions.size,exercises:exercises.size,sets};
+ }
+ function compareCalendarActivity({logs=[],sessionDateById=new Map(),asOfDate}={}){
+  const today=parseCalendarDate(asOfDate);
+  if(!today)return {eligible:false,month:{current:{sessions:0,exercises:0,sets:0},previous:{sessions:0,exercises:0,sets:0}},year:{current:{sessions:0,exercises:0,sets:0},previous:{sessions:0,exercises:0,sets:0}}};
+  const [year,month,day]=today.split('-').map(Number);
+  const monthStart=year+'-'+String(month).padStart(2,'0')+'-01';
+  const previousMonthDate=new Date(Date.UTC(year,month-1,0));
+  const previousMonthDay=Math.min(day,previousMonthDate.getUTCDate());
+  const previousMonthEnd=previousMonthDate.getUTCFullYear()+'-'+String(previousMonthDate.getUTCMonth()+1).padStart(2,'0')+'-'+String(previousMonthDay).padStart(2,'0');
+  const previousMonthStart=previousMonthDate.getUTCFullYear()+'-'+String(previousMonthDate.getUTCMonth()+1).padStart(2,'0')+'-01';
+  const previousYear=year-1;
+  const previousYearLastDay=new Date(Date.UTC(previousYear,month,0)).getUTCDate();
+  const previousYearDay=Math.min(day,previousYearLastDay);
+  const previousYearEnd=previousYear+'-'+String(month).padStart(2,'0')+'-'+String(previousYearDay).padStart(2,'0');
+  return {
+   eligible:true,
+   month:{
+    current:aggregateDateRange(logs,sessionDateById,monthStart,today),
+    previous:aggregateDateRange(logs,sessionDateById,previousMonthStart,previousMonthEnd)
+   },
+   year:{
+    current:aggregateDateRange(logs,sessionDateById,String(year)+'-01-01',today),
+    previous:aggregateDateRange(logs,sessionDateById,String(previousYear)+'-01-01',previousYearEnd)
+   }
+  };
+ }
  function aggregateWeeklyActivity({logs=[],sessionDateById=new Map()}={}){
   const weeks=new Map();
   for(const log of logs){
