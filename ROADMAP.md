@@ -453,7 +453,9 @@ Evolução planejada da Biblioteca NEXFIT:
 
 - [ ] Questionário diário rápido (menos de 1 minuto): sono, fadiga, dor, humor, prontidão.
 - [ ] Carga interna por sessão (sRPE × duração) e acumulado semanal.
-  - [x] Criar núcleo puro e testado para calcular carga por sessão (sRPE × minutos) e resumir carga aguda de 7 dias versus média semanal das 4 semanas. A integração visual e a persistência ficam pendentes da captura segura do sRPE e aprovação da mudança de schema; não aplicar limites universais nem alertas automáticos.
+  - [x] Criar núcleo puro e testado para calcular carga por sessão (sRPE × minutos) e resumir carga aguda de 7 dias versus média semanal das 4 semanas.
+  - [x] Especificar captura opcional do sRPE no encerramento, persistência offline, payload de sincronização e herança das políticas RLS. Proposta: `docs/propostas/captura-srpe-sessao.md`.
+  - [ ] Implementar UI e sincronização após aprovação/aplicação da migration aditiva `training_sessions.session_rpe` no ambiente alvo.
 - [ ] Indicadores de carga aguda x crônica, apresentados como apoio à decisão e não como verdade absoluta.
 - [ ] Mapa corporal de dor/lesão com histórico.
 - [ ] Sugestão de redução de carga/deload quando os indicadores piorarem, sempre com decisão final do atleta/personal.
