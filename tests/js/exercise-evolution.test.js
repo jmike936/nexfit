@@ -37,3 +37,12 @@ test('mobile evolution panels constrain intrinsic width and wrap weekly comparis
  assert.match(evolution,/\.evolution-stat small\{display:block/);
  assert.match(evolution,/overflow-wrap:anywhere/);
 });
+
+test('weekly muscle heatmap visualizes registered sets and explains its estimation limits',()=>{
+ assert.match(evolution,/function renderMuscleHeatmapPanel\(data\)/);
+ assert.match(evolution,/evolution-muscle-heatmap/);
+ assert.match(evolution,/evolution-muscle-heat-track/);
+ assert.match(evolution,/semana mais recente com registros/);
+ assert.match(evolution,/não uma medida clínica de estímulo muscular/);
+ assert.match(evolution,/renderMuscleHeatmapPanel\(cache\.weeklyVolume\)/);
+});
