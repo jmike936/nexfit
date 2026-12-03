@@ -1,0 +1,45 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {calculateSessionLoad,summarizeLoad}=require('../../src/wellness/session-load-core.js');
+
+test('calculates session load as sRPE multiplied by duration in minutes',()=>{
+ const result=calculateSessionLoad({rpe:7,durationSeconds:3600});
+ assert.equal(result.durationMinutes,60);
+ assert.equal(result.load,420);
+});
+test('accepts RPE boundaries and rejects invalid effort or duration',()=>{
+ assert.equal(calculateSessionLoad({rpe:0,durationSeconds:60}).load,0);
+ assert.equal(calculateSessionLoad({rpe:10,durationSeconds:60}).load,10);
+ assert.throws(()=>calculateSessionLoad({rpe:10.1,durationSeconds:60}),RangeError);
+ assert.throws(()=>calculateSessionLoad({rpe:-1,durationSeconds:60}),RangeError);
+ assert.throws(()=>calculateSessionLoad({rpe:5,durationSeconds:0}),RangeError);
+});
+test('summarizes acute seven-day load and four-week chronic weekly average',()=>{
+ const reference='2026-12-03T12:00:00Z';
+ const result=summarizeLoad([
+  {date:'2026-12-03T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-11-30T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-11-20T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-11-10T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-11-01T09:00:00Z',rpe:10,durationSeconds:3600}
+ ],reference);
+ assert.equal(result.acuteLoad,600);
+ assert.equal(result.total28DayLoad,900);
+ assert.equal(result.chronicWeeklyAverage,225);
+ assert.equal(result.acuteToChronicRatio,600/225);
+ assert.equal(result.weekly.length,4);
+});
+test('ignores invalid, future and older-than-28-day records',()=>{
+ const result=summarizeLoad([
+  {date:'2026-12-04T09:00:00Z',rpe:8,durationSeconds:3600},
+  {date:'2026-10-01T09:00:00Z',rpe:8,durationSeconds:3600},
+  {date:'2026-12-02T09:00:00Z',rpe:12,durationSeconds:3600}
+ ],'2026-12-03T12:00:00Z');
+ assert.equal(result.acuteLoad,0);
+ assert.equal(result.total28DayLoad,0);
+ assert.equal(result.acuteToChronicRatio,null);
+});
+test('rejects invalid reference dates',()=>{
+ assert.throws(()=>summarizeLoad([],'not-a-date'),TypeError);
+});
