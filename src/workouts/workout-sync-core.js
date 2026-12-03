@@ -62,6 +62,7 @@
   }));
  }
  function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
+  if(pendingSession?.status==='in_progress'&&!pendingSession?.finished_at)return null;
   const completed=(Array.isArray(logs)?logs:[]).filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at))).map(row=>Date.parse(row.completed_at)).sort((a,b)=>a-b);
   const sessionStarted=Date.parse(pendingSession?.started_at);
   const sessionFinished=Date.parse(pendingSession?.finished_at);
