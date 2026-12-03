@@ -118,6 +118,7 @@ END
 $$;
 
 GRANT SELECT ON public.athlete_professional_access, public.training_programs, public.training_program_versions, public.training_subworkouts, public.training_exercises, public.training_sessions, public.training_set_logs TO authenticated;
+GRANT INSERT, UPDATE ON public.training_program_versions TO authenticated;
 
 -- Athlete A creates the assigned fork, retries it, then retries through the public
 -- RPC. All three calls must return the same id for the same source key.
