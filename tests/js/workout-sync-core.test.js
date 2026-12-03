@@ -117,7 +117,7 @@ test('completed activity has a deterministic session marker and duration',()=>{
  }),payload);
 });
 
-test('workout duration uses the persisted session start and finish, not the narrower set interval',()=>{
+test('workout duration preserves a 48-minute session when completed sets span only nine minutes',()=>{
  const pendingSession={id:'s-duration',started_at:'2026-11-23T18:01:00.000Z',finished_at:'2026-11-23T18:49:00.000Z'};
  const logs=[
   {exercise_id:'e1',set_number:1,completed_at:'2026-11-23T18:40:00.000Z'},
@@ -137,6 +137,25 @@ test('workout duration uses the persisted session start and finish, not the narr
  });
  assert.equal(payload.duration_minutes,48);
  assert.equal(payload.activity_date,'2026-11-23');
+});
+test('long idle gaps at both session boundaries are excluded without truncating ordinary sessions',()=>{
+ const pendingSession={id:'s-idle',started_at:'2026-11-23T08:00:00.000Z',finished_at:'2026-11-23T14:17:00.000Z'};
+ const logs=[
+  {exercise_id:'e1',set_number:1,completed_at:'2026-11-23T10:05:00.000Z'},
+  {exercise_id:'e1',set_number:2,completed_at:'2026-11-23T11:05:00.000Z'},
+  {exercise_id:'e2',set_number:1,completed_at:'2026-11-23T11:06:00.000Z',notes:'Série pulada pelo atleta'}
+ ];
+ assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,logs),{
+  startedAt:'2026-11-23T10:05:00.000Z',
+  finishedAt:'2026-11-23T11:05:00.000Z'
+ });
+ const payload=sync.buildCompletedActivityPayload({
+  pendingSession,
+  saved:{userId:'athlete-a',sessionId:'s-idle',subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'},sessionSetLogs:logs},
+  userId:'athlete-a',
+  finishedAt:pendingSession.finished_at
+ });
+ assert.equal(payload.duration_minutes,60);
 });
 test('workout duration preserves the full session window even with only one timestamped set',()=>{
  const pendingSession={id:'s-one',started_at:'2026-11-23T18:01:00.000Z',finished_at:'2026-11-23T18:49:00.000Z'};
