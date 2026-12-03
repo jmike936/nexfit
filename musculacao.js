@@ -2112,9 +2112,9 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
- function shareWorkoutCompletion(summary){
+ async function shareWorkoutCompletion(summary){
   let artifact;
-  try{artifact=createWorkoutShareImageFile(summary)}catch(error){
+  try{artifact=await createWorkoutShareImageFile(summary)}catch(error){
    showWorkoutDialog({title:'Não foi possível gerar a imagem',message:error?.message||'Tente novamente em alguns instantes.',confirmLabel:'Entendi'});return;
   }
   const file=artifact.file;
