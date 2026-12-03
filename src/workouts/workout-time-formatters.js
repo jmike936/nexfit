@@ -7,7 +7,8 @@
  'use strict';
  function formatWorkoutTime(seconds){
   const value=Math.max(0,Math.floor(Number(seconds)||0));
-  return String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+  const hours=Math.floor(value/3600),minutes=Math.floor((value%3600)/60),remainingSeconds=value%60;
+  return [hours,minutes,remainingSeconds].map(part=>String(part).padStart(2,'0')).join(':');
  }
  return Object.freeze({formatWorkoutTime});
 });

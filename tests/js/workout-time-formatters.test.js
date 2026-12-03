@@ -8,30 +8,30 @@ const serviceWorker=fs.readFileSync('sw.js','utf8');
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 
 test('workout duration formatter handles zero and invalid values',()=>{
- assert.equal(formatters.formatWorkoutTime(0),'00:00');
- assert.equal(formatters.formatWorkoutTime(null),'00:00');
- assert.equal(formatters.formatWorkoutTime('invalid'),'00:00');
+ assert.equal(formatters.formatWorkoutTime(0),'00:00:00');
+ assert.equal(formatters.formatWorkoutTime(null),'00:00:00');
+ assert.equal(formatters.formatWorkoutTime('invalid'),'00:00:00');
 });
 
 test('workout duration formatter renders seconds with two-digit fields',()=>{
- assert.equal(formatters.formatWorkoutTime(5),'00:05');
- assert.equal(formatters.formatWorkoutTime(61),'01:01');
- assert.equal(formatters.formatWorkoutTime(90),'01:30');
+ assert.equal(formatters.formatWorkoutTime(5),'00:00:05');
+ assert.equal(formatters.formatWorkoutTime(61),'00:01:01');
+ assert.equal(formatters.formatWorkoutTime(90),'00:01:30');
 });
 
 test('workout duration formatter floors fractional seconds',()=>{
- assert.equal(formatters.formatWorkoutTime(61.9),'01:01');
- assert.equal(formatters.formatWorkoutTime('90.8'),'01:30');
+ assert.equal(formatters.formatWorkoutTime(61.9),'00:01:01');
+ assert.equal(formatters.formatWorkoutTime('90.8'),'00:01:30');
 });
 
 test('workout duration formatter clamps negative durations to zero',()=>{
- assert.equal(formatters.formatWorkoutTime(-1),'00:00');
- assert.equal(formatters.formatWorkoutTime(-120),'00:00');
+ assert.equal(formatters.formatWorkoutTime(-1),'00:00:00');
+ assert.equal(formatters.formatWorkoutTime(-120),'00:00:00');
 });
 
-test('workout duration formatter allows minute values above fifty-nine',()=>{
- assert.equal(formatters.formatWorkoutTime(3600),'60:00');
- assert.equal(formatters.formatWorkoutTime(3725),'62:05');
+test('workout duration formatter switches to hours after sixty minutes',()=>{
+ assert.equal(formatters.formatWorkoutTime(3600),'01:00:00');
+ assert.equal(formatters.formatWorkoutTime(3725),'01:02:05');
 });
 
 test('workout time formatter API is shared through CommonJS and browser global',()=>{
