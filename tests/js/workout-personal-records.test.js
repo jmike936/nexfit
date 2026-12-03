@@ -101,6 +101,6 @@ test('does not double count duplicate set rows or combine exercises without stab
  assert.equal(result.some(item=>item.exerciseName==='Rosca'),false);
 });
 test('personal-record lookup selects session ids for volume grouping and passes the current session id',()=>{
- assert.match(workout,/select\\('session_id,exercise_id,set_number,reps_completed,load_kg,duration_seconds'\\)/);
+ assert.match(workout,/select\('session_id,exercise_id,set_number,reps_completed,load_kg,duration_seconds'\)/);
  assert.match(workout,/currentSessionId:completedSessionId/);
 });
