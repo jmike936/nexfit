@@ -151,7 +151,7 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.match(index,/buildWeeklyConsistency/);
  assert.match(index,/start=goal\.createdAt&&created>weekStart\?created:weekStart/);
  assert.match(serviceWorker,/nexfit-app-shell-v216/);
- assert.match(index,/20261203\.087/);
+ assert.ok(index.includes('v='+release.build),'profile assets should use the current release build');
 });
 
 test('supports legacy targetPerWeek goals without a creation date conservatively',()=>{
