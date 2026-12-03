@@ -2145,9 +2145,8 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   actionLocks.add('finishingSession');finishingSessionOwner=sessionId;
   const finishButton=$('finishWorkout');if(finishButton)finishButton.disabled=true;
   restSnapshot=null;if(timer)clearInterval(timer);timer=null;activeRest=null;
-  const originalStartedAt=session.started_at,activityPeriod=workoutSyncCore.resolveWorkoutActivityPeriod(session,sessionSetLogs);
-  const finishedAt=activityPeriod?.finishedAt||new Date().toISOString();
-  if(activityPeriod)session.started_at=activityPeriod.startedAt;
+  const originalStartedAt=session.started_at;
+  const finishedAt=new Date().toISOString();
   session.status='completed';session.finished_at=finishedAt;if(!persistWorkoutState()){
    session.status='in_progress';session.started_at=originalStartedAt;session.finished_at=null;
    if(finishingSessionOwner===sessionId){actionLocks.delete('finishingSession');finishingSessionOwner=null}
