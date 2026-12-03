@@ -58,7 +58,7 @@ test('handles empty workouts, offline state and invalid dates without exposing p
  assert.equal(Object.hasOwn(model,'athleteName'),false);
 });
 
-test('renders a PNG file using the local canvas without a network request',()=>{
+test('renders a PNG file with the centered local brand logo',async()=>{
  const gradient={addColorStop(){}};
  const context={
   createLinearGradient:()=>gradient,fillRect(){},beginPath(){},arc(){},fill(){},
