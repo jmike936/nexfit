@@ -51,6 +51,17 @@ const css=`
 #strengthPage .evolution-plateau{padding:13px 14px;border:1px solid #526273;border-radius:12px;background:#17232d;margin:12px 0}
 #strengthPage .evolution-plateau strong{display:block;margin-bottom:5px;color:#e7edf2}
 #strengthPage .evolution-plateau p{margin:0;color:#b7c3cb;font-size:12px;line-height:1.5}
+#strengthPage .evolution-muscle-heatmap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#strengthPage .evolution-muscle-heat-item{min-width:0;padding:11px;background:#111922;border:1px solid #354454;border-radius:11px}
+#strengthPage .evolution-muscle-heat-item>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#strengthPage .evolution-muscle-heat-item strong{font-size:12px;overflow-wrap:anywhere}
+#strengthPage .evolution-muscle-heat-item small{color:#a0a99c;font-size:10px;white-space:nowrap}
+#strengthPage .evolution-muscle-heat-track{height:8px;margin-top:9px;border-radius:99px;background:#293541;overflow:hidden}
+#strengthPage .evolution-muscle-heat-track span{display:block;height:100%;border-radius:inherit;background:#64748b}
+#strengthPage .evolution-muscle-heat-item.level-1 .evolution-muscle-heat-track span{background:#78964b}
+#strengthPage .evolution-muscle-heat-item.level-2 .evolution-muscle-heat-track span{background:#9fc34d}
+#strengthPage .evolution-muscle-heat-item.level-3 .evolution-muscle-heat-track span{background:#b7f34a}
+@media(max-width:520px){#strengthPage .evolution-muscle-heatmap{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#strengthPage .evolution-muscle-heat-item{padding:9px}}
 @media(max-width:420px){#strengthPage .personal-record{padding:10px}#strengthPage .personal-record strong{font-size:17px}}
 @media(max-width:520px){
  #strengthPage .evolution-panel{padding:12px}
@@ -253,6 +264,23 @@ function renderWeeklyVolumePanel(data){
  const rows=data.groups.map(group=>'<tr><td><strong>'+esc(group.muscle)+'</strong><small>'+formatSets(group.totalSets)+' séries distribuídas</small></td>'+weeks.map(week=>'<td>'+formatSets(group.weeks[week]?.sets||0)+'</td>').join('')+'</tr>').join('');
  return '<div class="evolution-panel"><h3>Séries semanais por grupo muscular</h3><p class="evolution-intro">Contagem das séries registradas, sem multiplicar carga por repetições. Quando um exercício tem mais de um músculo principal, suas séries são distribuídas igualmente entre esses grupos. Séries por tempo também são contabilizadas quando vinculadas a um exercício do catálogo.</p><div class="evolution-volume-scroll" role="region" aria-label="Tabela de séries semanais por grupo muscular, rolável horizontalmente"><table class="evolution-volume-table"><thead><tr><th>Grupo muscular</th>'+weeks.map(week=>'<th>Semana '+weekLabel(week)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
 }
+
+function renderMuscleHeatmapPanel(data){
+ const weeks=Array.isArray(data?.weeks)?data.weeks:[];
+ const groups=Array.isArray(data?.groups)?data.groups:[];
+ if(!weeks.length||!groups.length)return '';
+ const latestWeek=weeks[weeks.length-1],values=groups.map(group=>({muscle:group.muscle,sets:Number(group.weeks?.[latestWeek]?.sets)||0,total:Number(group.totalSets)||0})).filter(group=>group.total>0);
+ if(!values.length)return '';
+ const max=Math.max(1,...values.map(group=>group.sets));
+ const format=value=>Number(value||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
+ const [,month,day]=latestWeek.split('-'),label=day+'/'+month;
+ const cards=values.sort((a,b)=>b.sets-a.sets||b.total-a.total||a.muscle.localeCompare(b.muscle,'pt-BR')).map(group=>{
+  const ratio=group.sets/max,level=group.sets<=0?0:ratio<=.25?1:ratio<=.5?2:3,width=Math.round(ratio*100);
+  return '<div class="evolution-muscle-heat-item level-'+level+'" role="img" aria-label="'+esc(group.muscle)+': '+format(group.sets)+' séries na semana '+label+'"><div><strong>'+esc(group.muscle)+'</strong><small>'+format(group.sets)+' séries</small></div><div class="evolution-muscle-heat-track" aria-hidden="true"><span style="width:'+width+'%"></span></div></div>';
+ }).join('');
+ return '<section class="evolution-panel"><h3>Mapa de séries por grupo muscular</h3><p class="evolution-intro">Distribuição na semana mais recente com registros ('+label+'). A intensidade visual compara a quantidade de séries entre grupos nesta semana. As séries são distribuídas igualmente entre os músculos principais do exercício; isso é uma estimativa de organização do treino, não uma medida clínica de estímulo muscular.</p><div class="evolution-muscle-heatmap">'+cards+'</div></section>';
+}
+
 function chart(points,metricType){
  const series=sessionSeries(points,metricType);if(!series.length)return '<div class="evolution-chart-empty">Ainda não há registros para este exercício.</div>';
  const width=360,height=224,left=52,right=12,top=16,bottom=40,plotW=width-left-right,plotH=height-top-bottom,vals=series.map(x=>x.value),min=0,max=Math.max(1,...vals),range=max-min||1;
@@ -278,7 +306,7 @@ async function render(host){
   if(!cache?.length){host.innerHTML='<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
   const exerciseGroups=[...new Map(cache.map(item=>[item.exerciseKey,item.name])).entries()].map(([key,name])=>({key,name}));
   const options=exerciseGroups.map((group,i)=>'<option value="'+i+'">'+esc(group.name)+'</option>').join('');
-  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
+  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+renderMuscleHeatmapPanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
   const select=host.querySelector('#evolutionExerciseSelect'),metricSelect=host.querySelector('#evolutionMetricSelect'),details=host.querySelector('#evolutionDetails');
   const metricLabels={load:'Carga',time:'Duração',volume:'Volume por sessão',estimated1RM:'1RM estimado · Epley',estimated1RMBrzycki:'1RM estimado · Brzycki'};
   const updateMetricOptions=()=>{
