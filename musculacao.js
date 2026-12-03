@@ -2119,7 +2119,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   }
   const file=artifact.file;
   let canShareFile=false;
-  try{canShareFile=!!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch(_){}
+  try{canShareFile=!!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch{}
   if(canShareFile){
    navigator.share({files:[file],title:'Treino NEXFIT',text:'Treino concluído no NEXFIT.'}).catch(error=>{
     if(error?.name==='AbortError')return;
