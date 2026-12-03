@@ -1,6 +1,6 @@
 # Roadmap NEXFIT
 
-Atualizado em 02/12/2026.
+Atualizado em 03/12/2026.
 
 ## Itens adicionados — sem prioridade definida
 
@@ -46,7 +46,7 @@ Princípios para orientar a implementação gradual:
 ## Sequenciamento das próximas entregas de produto
 
 1. **Resumo de treino compartilhável (#552):** primeira entrega em andamento. Baixo acoplamento, usa somente dados já disponíveis na conclusão, funciona offline e não exige migration.
-2. **Consistência semanal (#554):** em implementação. O motor puro, os testes de calendário e a integração inicial no perfil estão na branch empilhada sobre #553; requer CI e validação mobile.
+2. **Consistência semanal (#554):** implementação e CI aprovados em PostgreSQL não aplicável (sem migration), Node/ESLint e 10/10 testes Chromium; inclui cálculo de semanas completas, histórico e proteção contra contar treinos anteriores à criação da meta. PR #555 permanece draft, empilhada sobre #553; validação visual em dispositivo aguarda preview Vercel.
 3. **Acompanhamento corporal (peso e medidas) (#556):** escopo planejado; iniciar somente após backup/restauração lógica ensaiados e reconciliação do Supabase. Exige modelo aditivo, RLS por atleta, consentimento, exportação e exclusão; sem fotos na primeira versão.
 4. **Recursos sociais (feed, desafios, grupos e ranking):** somente depois de privacidade granular, controles de audiência, bloqueio/denúncia e regras mínimas de moderação.
 5. **Integrações externas e plano premium:** horizonte posterior; não iniciar cobrança, sincronização de saúde ou novos custos sem escopo e aprovação explícitos.
