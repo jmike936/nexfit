@@ -18,7 +18,7 @@
   const calendar=Object.fromEntries(parts.map(part=>[part.type,part.value]));
   return Date.UTC(Number(calendar.year),Number(calendar.month)-1,Number(calendar.day));
  }
- function summarizeLoad(sessions,referenceDate=new Date(),timeZone='UTC'){
+ function summarizeLoad(sessions,referenceDate=new Date(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Fuso horário inválido.');
   try{new Intl.DateTimeFormat('en-US',{timeZone}).format(new Date(0))}catch{throw new TypeError('Fuso horário inválido.')}
   const reference=dayKey(referenceDate,timeZone);

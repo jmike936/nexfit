@@ -58,3 +58,18 @@ test('groups session load by the athlete local calendar day when a timezone is s
 test('rejects an invalid timezone instead of silently shifting dates',()=>{
  assert.throws(()=>summarizeLoad([],'2026-12-03T12:00:00Z','Invalid/Timezone'),TypeError);
 });
+
+test('uses the runtime local timezone when no timezone argument is provided',()=>{
+ const previous=process.env.TZ;
+ try{
+  process.env.TZ='America/Fortaleza';
+  const sessions=[{date:'2026-12-03T23:00:00-03:00',rpe:5,durationSeconds:3600}];
+  const reference='2026-12-04T02:00:00Z';
+  const local=summarizeLoad(sessions,reference);
+  const explicit=summarizeLoad(sessions,reference,'America/Fortaleza');
+  assert.deepEqual(local,explicit);
+  assert.equal(local.acuteLoad,300);
+ }finally{
+  if(previous===undefined)delete process.env.TZ;else process.env.TZ=previous;
+ }
+});
