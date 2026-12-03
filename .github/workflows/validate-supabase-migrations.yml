@@ -110,5 +110,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/storage-rls-isolation.sql
       - name: Verify idempotent public and assigned program copies
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/personal-program-fork-integration.sql
+      - name: Verify assigned source immutability and personal fork editing
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/assigned-program-source-immutability.sql
       - name: Verify concurrent public and assigned copy serialization
         run: bash tests/shell/personal-program-fork-concurrency.test.sh
