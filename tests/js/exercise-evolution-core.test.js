@@ -6,7 +6,8 @@ const {
  weekStartKey,
  aggregateWeeklyActivity,
  aggregateWeeklyVolume,
- estimateOneRepMax
+ estimateOneRepMax,
+ compareCalendarActivity
 }=require('../../src/evolution/exercise-evolution-core.js');
 
 test('weekStartKey groups Sunday and Monday on the correct Monday-based weeks',()=>{
@@ -104,4 +105,54 @@ test('Epley and Brzycki estimates enforce their supported repetition ranges',()=
  assert.equal(estimateOneRepMax(0,5,'epley'),null);
  assert.equal(estimateOneRepMax(100,0,'epley'),null);
  assert.equal(estimateOneRepMax(100,2.5,'epley'),null);
+});
+
+test('calendar summaries compare the same elapsed days in the previous month and year',()=>{
+ const logs=[
+  {session_id:'dec-1',exercise_id:'e1'},
+  {session_id:'dec-1',exercise_id:'e2'},
+  {session_id:'dec-2',exercise_id:'e1'},
+  {session_id:'nov-1',exercise_id:'e1'},
+  {session_id:'nov-1',exercise_id:'e1'},
+  {session_id:'year-1',exercise_id:'e3'},
+  {session_id:'last-year-1',exercise_id:'e4'}
+ ];
+ const result=compareCalendarActivity({
+  asOfDate:'2026-12-03',
+  sessionDateById:new Map([
+   ['dec-1','2026-12-01'],['dec-2','2026-12-03'],
+   ['nov-1','2026-11-03'],['year-1','2026-01-10'],
+   ['last-year-1','2025-12-03']
+  ]),
+  logs
+ });
+ assert.equal(result.eligible,true);
+ assert.deepEqual(result.month.current,{sessions:2,exercises:2,sets:3});
+ assert.deepEqual(result.month.previous,{sessions:1,exercises:1,sets:2});
+ assert.deepEqual(result.year.current,{sessions:3,exercises:3,sets:4});
+ assert.deepEqual(result.year.previous,{sessions:1,exercises:1,sets:1});
+});
+
+test('calendar summaries clamp comparison dates for short months and leap years',()=>{
+ const result=compareCalendarActivity({
+  asOfDate:'2024-03-31',
+  sessionDateById:new Map([
+   ['current','2024-03-31'],['previous-month','2024-02-29'],
+   ['previous-year','2023-03-28'],['too-late','2023-03-29']
+  ]),
+  logs:[
+   {session_id:'current',exercise_id:'e1'},
+   {session_id:'previous-month',exercise_id:'e2'},
+   {session_id:'previous-year',exercise_id:'e3'},
+   {session_id:'too-late',exercise_id:'e4'}
+  ]
+ });
+ assert.deepEqual(result.month.previous,{sessions:1,exercises:1,sets:1});
+ assert.deepEqual(result.year.previous,{sessions:1,exercises:1,sets:1});
+});
+
+test('calendar summaries reject impossible dates instead of normalizing them',()=>{
+ const result=compareCalendarActivity({asOfDate:'2026-02-30',logs:[]});
+ assert.equal(result.eligible,false);
+ assert.deepEqual(result.month.current,{sessions:0,exercises:0,sets:0});
 });
