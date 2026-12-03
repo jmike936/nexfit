@@ -156,6 +156,26 @@ test('reported 18:01–18:49 workout keeps the full 48-minute session even when 
  });
  assert.equal(payload.duration_minutes,48);
 });
+test('finish flow passes the actual completion timestamp before resolving session duration',()=>{
+ const shell=fs.readFileSync('musculacao.js','utf8');
+ const start=shell.indexOf('async function finishSession(){');
+ const end=shell.indexOf('\n window.beginStrengthActivity',start);
+ assert.ok(start>=0&&end>start);
+ const body=shell.slice(start,end);
+ const timestamp=body.indexOf('finishTimestamp=new Date().toISOString()');
+ const resolve=body.indexOf("resolveWorkoutActivityPeriod({...session,status:'completed',finished_at:finishTimestamp},sessionSetLogs)");
+ assert.ok(timestamp>=0,'completion timestamp must be captured during finalization');
+ assert.ok(resolve>timestamp,'session bounds must be resolved with the actual completion timestamp');
+ assert.match(body,/const finishedAt=activityPeriod\?\.finishedAt\|\|finishTimestamp/);
+});
+test('18:01–18:49 completion keeps 48 minutes when the last set was logged at 18:10',()=>{
+ const pendingSession={id:'s-finish-clock',started_at:'2026-12-03T18:01:00.000Z',finished_at:'2026-12-03T18:49:00.000Z'};
+ const logs=[{exercise_id:'e1',set_number:1,completed_at:'2026-12-03T18:10:00.000Z'}];
+ assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,logs),{
+  startedAt:'2026-12-03T18:01:00.000Z',
+  finishedAt:'2026-12-03T18:49:00.000Z'
+ });
+});
 test('workout duration uses session bounds even with only one completed set timestamp',()=>{
  const pendingSession={id:'s-one',started_at:'2026-11-23T10:00:00.000Z',finished_at:'2026-11-23T10:42:00.000Z'};
  assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,[{completed_at:'2026-11-23T10:30:00.000Z'}]),{
