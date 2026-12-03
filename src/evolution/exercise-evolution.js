@@ -90,6 +90,14 @@ const css=`
  #strengthPage .evolution-period-filter select{min-width:0;width:100%}
  #strengthPage .evolution-chart-scroll,#strengthPage .evolution-volume-scroll{width:100%;min-width:0;max-width:100%}
  #strengthPage .evolution-stats,#strengthPage .personal-records,#strengthPage .evolution-period-summary{min-width:0;max-width:100%}
+ #strengthPage .evolution-calendar-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #strengthPage .evolution-calendar-card{min-width:0;padding:12px;background:#111922;border:1px solid #354454;border-radius:12px}
+ #strengthPage .evolution-calendar-card h4{margin:0 0 8px;font-size:13px}
+ #strengthPage .evolution-calendar-card .evolution-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #strengthPage .evolution-calendar-card .evolution-stat{padding:8px 4px}
+ #strengthPage .evolution-calendar-card .evolution-stat strong{font-size:16px}
+ #strengthPage .evolution-calendar-card .evolution-stat span{font-size:10px}
+ @media(max-width:520px){#strengthPage .evolution-calendar-grid{grid-template-columns:1fr}}
 }
 `;
 const style=document.createElement('style');style.textContent=css;document.head.append(style);
@@ -205,6 +213,9 @@ async function load(expectedUserId,expectedClient,isCurrent){
  const result=[...grouped.values()].map(item=>({...item,points:item.points.sort((a,b)=>new Date(a.date)-new Date(b.date)||a.set-b.set)})).filter(item=>item.points.length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  result.weeklyVolume=weeklyVolume;
  result.weeklyActivity=weeklyActivity;
+ const todayParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const todayPart=key=>todayParts.find(item=>item.type===key)?.value||'';
+ result.calendarActivity=evolutionCore.compareCalendarActivity({logs,sessionDateById:activityDateBySession,asOfDate:todayPart('year')+'-'+todayPart('month')+'-'+todayPart('day')});
  return result;
 }
 function renderWeeklyActivityPanel(data){
@@ -221,6 +232,19 @@ function renderWeeklyActivityPanel(data){
  const delta=(value,old)=>value-old;
  const change=(value,old)=>{const d=delta(value,old);return d===0?'Sem alteração':(d>0?'+':'')+format(d)+' vs. semana anterior'};
  return '<div class="evolution-panel"><h3>Resumo da semana</h3><p class="evolution-intro">Atividade registrada de segunda-feira até hoje. Compare com a semana anterior; os números contam apenas treinos com séries registradas.</p><div class="evolution-stats"><div class="evolution-stat"><span>Treinos registrados</span><strong>'+format(current.sessions)+'</strong><small>'+change(current.sessions,previous.sessions)+'</small></div><div class="evolution-stat"><span>Séries registradas</span><strong>'+format(current.sets)+'</strong><small>'+change(current.sets,previous.sets)+'</small></div><div class="evolution-stat"><span>Exercícios realizados</span><strong>'+format(current.exercises)+'</strong><small>'+change(current.exercises,previous.exercises)+'</small></div></div><p class="evolution-intro">Aderência ao programa ainda não é calculada: falta uma agenda semanal planejada confiável para comparar com os treinos realizados.</p></div>';
+}
+function renderCalendarActivityPanel(data){
+ if(!data?.eligible)return '';
+ const format=value=>Number(value||0).toLocaleString('pt-BR');
+ const comparison=(current,previous)=>{
+  const delta=current-previous;
+  return delta===0?'Mesmo resultado do período anterior':(delta>0?'+':'')+format(delta)+' em relação ao período equivalente anterior';
+ };
+ const card=(title,range)=>{
+  const current=range.current,previous=range.previous;
+  return '<section class="evolution-calendar-card"><h4>'+title+'</h4><div class="evolution-stats"><div class="evolution-stat"><span>Treinos</span><strong>'+format(current.sessions)+'</strong><small>'+comparison(current.sessions,previous.sessions)+'</small></div><div class="evolution-stat"><span>Séries</span><strong>'+format(current.sets)+'</strong><small>'+comparison(current.sets,previous.sets)+'</small></div><div class="evolution-stat"><span>Exercícios</span><strong>'+format(current.exercises)+'</strong><small>'+comparison(current.exercises,previous.exercises)+'</small></div></div></section>';
+ };
+ return '<div class="evolution-panel"><h3>Resumo mensal e anual</h3><p class="evolution-intro">Compare sua atividade até hoje com os mesmos dias do período anterior. São contados treinos com séries registradas, sem estimar aderência a uma agenda planejada.</p><div class="evolution-calendar-grid">'+card('Este mês',data.month)+card('Este ano',data.year)+'</div></div>';
 }
 function renderWeeklyVolumePanel(data){
  if(!data?.groups?.length||!data?.weeks?.length)return '<div class="evolution-panel"><h3>Séries semanais por grupo muscular</h3><p class="evolution-intro">Ainda não há séries registradas com grupo muscular identificado para este resumo.</p></div>';
@@ -254,7 +278,7 @@ async function render(host){
   if(!cache?.length){host.innerHTML='<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
   const exerciseGroups=[...new Map(cache.map(item=>[item.exerciseKey,item.name])).entries()].map(([key,name])=>({key,name}));
   const options=exerciseGroups.map((group,i)=>'<option value="'+i+'">'+esc(group.name)+'</option>').join('');
-  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
+  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
   const select=host.querySelector('#evolutionExerciseSelect'),metricSelect=host.querySelector('#evolutionMetricSelect'),details=host.querySelector('#evolutionDetails');
   const metricLabels={load:'Carga',time:'Duração',volume:'Volume por sessão',estimated1RM:'1RM estimado · Epley',estimated1RMBrzycki:'1RM estimado · Brzycki'};
   const updateMetricOptions=()=>{
