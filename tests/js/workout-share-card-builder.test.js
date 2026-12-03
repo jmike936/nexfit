@@ -13,7 +13,7 @@ test('builds a compact share card model with private-safe workout metrics',()=>{
   workoutTitle:'Treino A · Peito e tríceps',
   finishedAt:'2026-12-03T12:00:00.000Z',
   durationSeconds:3600,
-  totalVolumeKg:1234,
+  totalVolumeKg:1234.5,
   completedSets:8,totalSets:10,
   completedExercises:4,totalExercises:5,
   exerciseSummaries:[
@@ -23,19 +23,19 @@ test('builds a compact share card model with private-safe workout metrics',()=>{
    {exerciseName:'Prancha',completedSets:1,totalSets:1,totalVolumeKg:0,totalTimedSeconds:30},
    {exerciseName:'Abdominal',completedSets:1,totalSets:1,totalVolumeKg:0,totalTimedSeconds:45}
   ],
-  personalRecords:[{exerciseName:'Supino reto',records:[{type:'load',label:'Carga',value:80},{type:'reps',label:'Repetições',value:12}]}],
+  personalRecords:[{exerciseName:'Supino reto',records:[{type:'load',label:'Carga',value:80.5},{type:'reps',label:'Repetições',value:12}]}],
   synced:true
  });
  assert.equal(model.title,'Treino A · Peito e tríceps');
  assert.equal(model.durationLabel,'1h 00min');
- assert.equal(model.volumeLabel,'1.234 kg');
+ assert.equal(model.volumeLabel,'1.234,5 kg');
  assert.equal(model.setsLabel,'8/10');
  assert.equal(model.exercisesLabel,'4/5');
  assert.equal(model.exerciseLines.length,4);
  assert.equal(model.exerciseLines[3].metric,'30s');
  assert.equal(model.moreExercises,1);
  assert.deepEqual(model.recordLines,[
-  {exerciseName:'Supino reto',label:'Carga',value:'80 kg'},
+  {exerciseName:'Supino reto',label:'Carga',value:'80,5 kg'},
   {exerciseName:'Supino reto',label:'Repetições',value:'12 reps'}
  ]);
  assert.equal(model.syncedLabel,'TREINO SINCRONIZADO');
