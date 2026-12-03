@@ -2100,11 +2100,11 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    const sessionIds=(sessionsQ.data||[]).map(row=>row.id),exerciseIds=(exercisesQ.data||[]).map(row=>row.id);
    let historicalLogs=[];
    if(sessionIds.length&&exerciseIds.length){
-    const logsQ=await db.from('training_set_logs').select('exercise_id,reps_completed,load_kg,duration_seconds').in('session_id',sessionIds).in('exercise_id',exerciseIds).limit(10000);
+    const logsQ=await db.from('training_set_logs').select('session_id,exercise_id,set_number,reps_completed,load_kg,duration_seconds').in('session_id',sessionIds).in('exercise_id',exerciseIds).limit(10000);
     if(userRef()?.id!==expectedUserId||logsQ.error)return [];
     historicalLogs=logsQ.data||[];
    }
-   return api.detectNewRecords({currentLogs,currentExercises:exercises,historicalLogs,historicalExercises:exercisesQ.data||[]});
+   return api.detectNewRecords({currentLogs,currentExercises:exercises,historicalLogs,historicalExercises:exercisesQ.data||[],currentSessionId:completedSessionId});
   }catch(error){console.warn('Não foi possível comparar recordes pessoais',error);return []}
  }
  function downloadWorkoutShareImage(blob,filename){
