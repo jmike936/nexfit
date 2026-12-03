@@ -244,6 +244,27 @@ function renderWeeklyActivityPanel(data){
  const change=(value,old)=>{const d=delta(value,old);return d===0?'Sem alteração':(d>0?'+':'')+format(d)+' vs. semana anterior'};
  return '<div class="evolution-panel"><h3>Resumo da semana</h3><p class="evolution-intro">Atividade registrada de segunda-feira até hoje. Compare com a semana anterior; os números contam apenas treinos com séries registradas.</p><div class="evolution-stats"><div class="evolution-stat"><span>Treinos registrados</span><strong>'+format(current.sessions)+'</strong><small>'+change(current.sessions,previous.sessions)+'</small></div><div class="evolution-stat"><span>Séries registradas</span><strong>'+format(current.sets)+'</strong><small>'+change(current.sets,previous.sets)+'</small></div><div class="evolution-stat"><span>Exercícios realizados</span><strong>'+format(current.exercises)+'</strong><small>'+change(current.exercises,previous.exercises)+'</small></div></div><p class="evolution-intro">Aderência ao programa ainda não é calculada: falta uma agenda semanal planejada confiável para comparar com os treinos realizados.</p></div>';
 }
+function renderWeeklyProgressInsights(data){
+ const plateau=window.NexfitExercisePlateau;
+ if(!plateau||!Array.isArray(data)||!data.length)return '';
+ const byExercise=new Map();
+ const priority={load:1,estimated1RM:2,volume:3};
+ for(const item of data){
+  if(!['load','estimated1RM','volume'].includes(item.metricType)||!item.exerciseKey)continue;
+  const old=byExercise.get(item.exerciseKey);
+  if(!old||priority[item.metricType]<priority[old.metricType])byExercise.set(item.exerciseKey,item);
+ }
+ const groups={progress:[],stable:[],decline:[]};
+ for(const item of byExercise.values()){
+  const result=plateau.analyze(item.points,item.metricType);
+  if(groups[result.status])groups[result.status].push({name:item.name,change:result.changePercent});
+ }
+ const formatChange=value=>(value>0?'+':'')+(value*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+ const section=(key,title,description)=>groups[key].length?'<div class="evolution-record"><div><strong>'+title+'</strong><small>'+groups[key].map(item=>esc(item.name)+' ('+formatChange(item.change)+')').join(' · ')+'</small></div><b>'+groups[key].length+'</b></div>':'';
+ const total=groups.progress.length+groups.stable.length+groups.decline.length;
+ if(!total)return '<section class="evolution-panel"><h3>Sinais de evolução por exercício</h3><p class="evolution-intro">Ainda não há histórico suficiente para identificar tendências. A análise exige pelo menos 5 sessões distribuídas por 28 dias.</p></section>';
+ return '<section class="evolution-panel"><h3>O que está acontecendo com seus exercícios</h3><p class="evolution-intro">Comparação conservadora entre as médias das duas primeiras e das duas sessões mais recentes. Só entram exercícios com pelo menos 5 sessões em 28 dias; variações menores que 5% não são tratadas como progresso ou queda.</p>'+section('progress','Melhora observada','')+section('stable','Possível estabilidade','')+section('decline','Queda recente','')+'<p class="evolution-intro">Esses sinais descrevem o histórico registrado, não diagnosticam platô, fadiga ou necessidade de deload. Considere técnica, recuperação e contexto antes de ajustar o treino.</p></section>';
+}
 function renderCalendarActivityPanel(data){
  if(!data?.eligible)return '';
  const format=value=>Number(value||0).toLocaleString('pt-BR');
@@ -306,7 +327,7 @@ async function render(host){
   if(!cache?.length){host.innerHTML='<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
   const exerciseGroups=[...new Map(cache.map(item=>[item.exerciseKey,item.name])).entries()].map(([key,name])=>({key,name}));
   const options=exerciseGroups.map((group,i)=>'<option value="'+i+'">'+esc(group.name)+'</option>').join('');
-  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+renderMuscleHeatmapPanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
+  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyProgressInsights(cache)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+renderMuscleHeatmapPanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
   const select=host.querySelector('#evolutionExerciseSelect'),metricSelect=host.querySelector('#evolutionMetricSelect'),details=host.querySelector('#evolutionDetails');
   const metricLabels={load:'Carga',time:'Duração',volume:'Volume por sessão',estimated1RM:'1RM estimado · Epley',estimated1RMBrzycki:'1RM estimado · Brzycki'};
   const updateMetricOptions=()=>{
