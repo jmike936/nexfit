@@ -62,15 +62,16 @@ test('renders a PNG file using the local canvas without a network request',()=>{
  const gradient={addColorStop(){}};
  const context={
   createLinearGradient:()=>gradient,fillRect(){},beginPath(){},arc(){},fill(){},
-  moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},stroke(){},fillText(){},
+  moveTo(){},lineTo(){},quadraticCurveTo(){},closePath(){},stroke(){},fillText(){},drawImage(){},
   measureText:()=>({width:1})
  };
  const canvas={width:0,height:0,getContext:()=>context,toDataURL:()=> 'data:image/png;base64,AA=='};
  class MockFile{
   constructor(parts,name,options){this.parts=parts;this.name=name;this.type=options.type}
  }
- const result=builder.createWorkoutShareImageFile({workoutTitle:'Treino',finishedAt:'2026-12-03T12:00:00Z'},{
-  document:{createElement:()=>canvas},atob:()=>'\u0000',File:MockFile
+ class MockImage{set src(value){this.source=value;queueMicrotask(()=>this.onload?.())}}
+ const result=await builder.createWorkoutShareImageFile({workoutTitle:'Treino',finishedAt:'2026-12-03T12:00:00Z'},{
+  document:{createElement:()=>canvas},Image:MockImage,atob:()=>'\u0000',File:MockFile
  });
  assert.equal(canvas.width,1080);
  assert.equal(canvas.height,1350);
