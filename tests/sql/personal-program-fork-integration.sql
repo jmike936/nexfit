@@ -117,6 +117,8 @@ BEGIN
 END
 $$;
 
+GRANT SELECT ON public.training_programs, public.training_program_versions, public.training_subworkouts, public.training_exercises, public.training_sessions, public.training_set_logs TO authenticated;
+
 -- Athlete A creates the assigned fork, retries it, then retries through the public
 -- RPC. All three calls must return the same id for the same source key.
 SET ROLE authenticated;
