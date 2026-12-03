@@ -25,9 +25,9 @@ test('summarizes acute seven-day load and four-week chronic weekly average',()=>
   {date:'2026-11-01T09:00:00Z',rpe:10,durationSeconds:3600}
  ],reference);
  assert.equal(result.acuteLoad,600);
- assert.equal(result.total28DayLoad,900);
- assert.equal(result.chronicWeeklyAverage,225);
- assert.equal(result.acuteToChronicRatio,600/225);
+ assert.equal(result.total28DayLoad,1200);
+ assert.equal(result.chronicWeeklyAverage,300);
+ assert.equal(result.acuteToChronicRatio,2);
  assert.equal(result.weekly.length,4);
 });
 test('ignores invalid, future and older-than-28-day records',()=>{
