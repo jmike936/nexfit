@@ -5,7 +5,7 @@ test('renders the workout share card as a real PNG file in Chromium',async({page
  await page.goto('/tests/browser/fixtures/offline-sync.html');
  await page.addScriptTag({path:'src/workouts/workout-share-card-builder.js'});
  const result=await page.evaluate(async()=>{
-  const artifact=window.NexfitWorkoutShareCardBuilder.createWorkoutShareImageFile({
+  const artifact=await window.NexfitWorkoutShareCardBuilder.createWorkoutShareImageFile({
    workoutTitle:'Treino de validação',
    finishedAt:'2026-12-03T12:00:00.000Z',
    durationSeconds:2730,
