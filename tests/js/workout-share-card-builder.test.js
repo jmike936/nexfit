@@ -87,5 +87,6 @@ test('exposes a frozen browser/CommonJS API and is cached before the workout she
  const path='./src/workouts/workout-share-card-builder.js?v='+release.build;
  assert.ok(index.indexOf('src="'+path+'"')<index.indexOf('src="./musculacao.js?v='+release.build+'"'));
  assert.ok(sw.includes(path));
+ assert.ok(sw.includes('./assets/nexfit-neon-logo.svg'));
  assert.match(shell,/NexfitWorkoutShareCardBuilder/);
 });
