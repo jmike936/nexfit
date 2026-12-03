@@ -51,3 +51,59 @@ test('browser entry point loads personal records before the strength app and cac
  assert.doesNotMatch(index, /src="\.\/workout-personal-records\.js/);
  assert.doesNotMatch(serviceWorker, /\.\/workout-personal-records\.js\?v=/);
 });
+
+test('detects a personal training-volume record by summing valid sets within each session',()=>{
+ const result=detectNewRecords({
+  currentSessionId:'current-session',
+  currentExercises:[exercise],
+  currentLogs:[
+   {exercise_id:'current',set_number:1,load_kg:40,reps_completed:10},
+   {exercise_id:'current',set_number:2,load_kg:40,reps_completed:8},
+   {exercise_id:'current',set_number:3,load_kg:0,reps_completed:20},
+   {exercise_id:'current',set_number:4,load_kg:40,reps_completed:0}
+  ],
+  historicalExercises:[{id:'old',identity_id:'stable-1'}],
+  historicalLogs:[
+   {session_id:'old-session-a',exercise_id:'old',set_number:1,load_kg:40,reps_completed:10},
+   {session_id:'old-session-a',exercise_id:'old',set_number:2,load_kg:40,reps_completed:5},
+   {session_id:'old-session-b',exercise_id:'old',set_number:1,load_kg:50,reps_completed:10}
+  ]
+ });
+ const record=result[0].records.find(item=>item.type==='volume');
+ assert.equal(record.value,720);
+ assert.equal(record.label,'Volume por treino');
+});
+test('compares the best historical session rather than lifetime accumulated volume',()=>{
+ const result=detectNewRecords({
+  currentSessionId:'current-session',
+  currentExercises:[exercise],
+  currentLogs:[{exercise_id:'current',set_number:1,load_kg:40,reps_completed:8}],
+  historicalExercises:[{id:'old',identity_id:'stable-1'}],
+  historicalLogs:[
+   {session_id:'day-1',exercise_id:'old',set_number:1,load_kg:50,reps_completed:10},
+   {session_id:'day-2',exercise_id:'old',set_number:1,load_kg:50,reps_completed:10},
+   {session_id:'day-3',exercise_id:'old',set_number:1,load_kg:50,reps_completed:10}
+  ]
+ });
+ assert.deepEqual(result,[]);
+});
+test('does not double count duplicate set rows or combine exercises without stable identity',()=>{
+ const result=detectNewRecords({
+  currentSessionId:'current-session',
+  currentExercises:[exercise,{id:'legacy',name:'Rosca'}],
+  currentLogs:[
+   {exercise_id:'current',set_number:1,load_kg:30,reps_completed:10},
+   {exercise_id:'current',set_number:1,load_kg:30,reps_completed:10},
+   {exercise_id:'legacy',set_number:1,load_kg:100,reps_completed:20}
+  ],
+  historicalExercises:[],
+  historicalLogs:[]
+ });
+ const record=result.find(item=>item.identityId==='stable-1')?.records.find(item=>item.type==='volume');
+ assert.equal(record.value,300);
+ assert.equal(result.some(item=>item.exerciseName==='Rosca'),false);
+});
+test('personal-record lookup selects session ids for volume grouping and passes the current session id',()=>{
+ assert.match(workout,/select\('session_id,exercise_id,set_number,reps_completed,load_kg,duration_seconds'\)/);
+ assert.match(workout,/currentSessionId:completedSessionId/);
+});
