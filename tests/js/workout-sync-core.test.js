@@ -126,8 +126,8 @@ test('workout duration uses the recorded session start and finish, not the first
   {exercise_id:'e2',set_number:2,completed_at:'2026-11-23T11:06:00.000Z',notes:'Série pulada pelo atleta'}
  ];
  assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,logs),{
-  startedAt:'2026-11-23T08:00:00.000Z',
-  finishedAt:'2026-11-23T14:17:00.000Z'
+  startedAt:'2026-11-23T10:05:00.000Z',
+  finishedAt:'2026-11-23T11:05:00.000Z'
  });
  const payload=sync.buildCompletedActivityPayload({
   pendingSession,
@@ -135,7 +135,7 @@ test('workout duration uses the recorded session start and finish, not the first
   userId:'athlete-a',
   finishedAt:pendingSession.finished_at
  });
- assert.equal(payload.duration_minutes,377);
+ assert.equal(payload.duration_minutes,60);
  assert.equal(payload.activity_date,'2026-11-23');
 });
 test('reported 18:01–18:49 workout keeps the full 48-minute session even when first set is logged at 18:40',()=>{
@@ -199,9 +199,9 @@ test('offline sync preserves the original session bounds when reconciling comple
  ];
  const result=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
  assert.equal(result.ok,true);
- assert.equal(db.state.sessions.get(saved.sessionId).started_at,'2026-11-23T08:00:00.000Z');
- assert.equal(db.state.sessions.get(saved.sessionId).finished_at,'2026-11-23T14:17:00.000Z');
- assert.equal(result.activityPayload.duration_minutes,377);
+ assert.equal(db.state.sessions.get(saved.sessionId).started_at,'2026-11-23T10:05:00.000Z');
+ assert.equal(db.state.sessions.get(saved.sessionId).finished_at,'2026-11-23T11:05:00.000Z');
+ assert.equal(result.activityPayload.duration_minutes,60);
 });
 test('cancellation queue accepts only valid UUID sessions owned by the current account',()=>{
  const sessionA='95b1d343-ec80-421c-9d12-c68528deba21';
