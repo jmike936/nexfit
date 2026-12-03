@@ -1,0 +1,46 @@
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.NexfitSessionLoadCore=api;
+})(typeof globalThis!=='undefined'?globalThis:this,function(){
+ 'use strict';
+ const DAY_MS=86400000;
+ function calculateSessionLoad({rpe,durationSeconds}={}){
+  const effort=Number(rpe),duration=Number(durationSeconds);
+  if(!Number.isFinite(effort)||effort<0||effort>10)throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
+  if(!Number.isFinite(duration)||duration<=0)throw new RangeError('A duração da sessão deve ser maior que zero.');
+  return {rpe:effort,durationMinutes:duration/60,load:effort*(duration/60)};
+ }
+ function dayKey(value){
+  const date=new Date(value);
+  if(!Number.isFinite(date.getTime()))return null;
+  return Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
+ }
+ function summarizeLoad(sessions,referenceDate=new Date()){
+  const reference=dayKey(referenceDate);
+  if(reference===null)throw new TypeError('Data de referência inválida.');
+  const daily=new Map();
+  for(const session of sessions||[]){
+   const day=dayKey(session.date||session.completedAt);
+   if(day===null||day>reference||day<reference-27*DAY_MS)continue;
+   let calculated;
+   try{calculated=calculateSessionLoad(session)}catch{continue}
+   daily.set(day,(daily.get(day)||0)+calculated.load);
+  }
+  let acuteLoad=0,total28DayLoad=0;
+  const weekly=[];
+  for(let offset=0;offset<28;offset++){
+   const day=reference-offset,load=daily.get(day)||0;
+   total28DayLoad+=load;
+   if(offset<7)acuteLoad+=load;
+  }
+  for(let week=0;week<4;week++){
+   let load=0;
+   for(let offset=week*7;offset<(week+1)*7;offset++)load+=daily.get(reference-offset)||0;
+   weekly.push({daysAgo:week*7,load});
+  }
+  const chronicWeeklyAverage=total28DayLoad/4;
+  return {acuteLoad,chronicWeeklyAverage,acuteToChronicRatio:chronicWeeklyAverage>0?acuteLoad/chronicWeeklyAverage:null,total28DayLoad,weekly};
+ }
+ return Object.freeze({calculateSessionLoad,summarizeLoad});
+});
