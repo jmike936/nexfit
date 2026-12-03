@@ -57,7 +57,7 @@
    }
    const start=mondayOf(activityDate);
    counts.set(start,(counts.get(start)||0)+1);
-   if(activityDate>=currentWeekStart&&activityDate<=todaySerial)currentWeekCount++;
+   if(activityDate>=Math.max(currentWeekStart,createdSerial)&&activityDate<=todaySerial)currentWeekCount++;
   }
   const weeks=[];
   for(let start=firstEligibleWeek;start<=lastClosedWeek&&weeks.length<2600;start+=7){
