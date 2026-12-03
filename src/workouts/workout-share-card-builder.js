@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
  function numberLabel(value){
-  return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0}).format(Math.max(0,Number(value)||0));
+  return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2}).format(Math.max(0,Number(value)||0));
  }
  function truncate(value,max=42){
   const text=String(value||'').replace(/\s+/g,' ').trim();
@@ -14,6 +14,7 @@
  }
  function durationLabel(seconds){
   const total=Math.max(0,Math.floor(Number(seconds)||0));
+  if(total<60)return total+'s';
   const hours=Math.floor(total/3600),minutes=Math.floor((total%3600)/60);
   return hours?hours+'h '+String(minutes).padStart(2,'0')+'min':minutes+' min';
  }
