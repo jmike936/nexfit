@@ -84,7 +84,7 @@
   visible.forEach((text,index)=>ctx.fillText(text,x,y+index*lineHeight));
   return visible.length;
  }
- function drawWorkoutShareCard(ctx,model){
+ function drawWorkoutShareCard(ctx,model,logo){
   const width=1080,height=1350;
   const background=ctx.createLinearGradient(0,0,width,height);
   background.addColorStop(0,'#101a14');background.addColorStop(1,'#1b2920');
@@ -92,11 +92,12 @@
   ctx.fillStyle='#b7f34a';ctx.fillRect(0,0,width,14);
   ctx.globalAlpha=.08;ctx.fillStyle='#b7f34a';ctx.beginPath();ctx.arc(1000,180,230,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
 
-  ctx.fillStyle='#b7f34a';ctx.font='800 38px Arial,sans-serif';ctx.fillText('NEXFIT',76,106);
-  ctx.fillStyle='#a0a99c';ctx.font='700 22px Arial,sans-serif';ctx.fillText('TREINO CONCLUÍDO',76,160);
+  const logoWidth=210,logoHeight=140;
+  ctx.drawImage(logo,(width-logoWidth)/2,18,logoWidth,logoHeight);
+  ctx.fillStyle='#a0a99c';ctx.font='700 22px Arial,sans-serif';ctx.textAlign='center';ctx.fillText('TREINO CONCLUÍDO',width/2,190);ctx.textAlign='left';
   ctx.fillStyle='#f4f7fa';ctx.font='800 54px Arial,sans-serif';
-  drawWrappedText(ctx,model.title,76,238,920,64,2);
-  ctx.fillStyle='#a0a99c';ctx.font='24px Arial,sans-serif';ctx.fillText(model.dateLabel,76,318);
+  drawWrappedText(ctx,model.title,76,270,920,64,2);
+  ctx.fillStyle='#a0a99c';ctx.font='24px Arial,sans-serif';ctx.fillText(model.dateLabel,76,350);
 
   const stats=[
    {label:'TEMPO DE TREINO',value:model.durationLabel},
@@ -105,7 +106,7 @@
    {label:'EXERCÍCIOS CONCLUÍDOS',value:model.exercisesLabel}
   ];
   stats.forEach((item,index)=>{
-   const x=76+(index%2)*474,y=362+Math.floor(index/2)*164;
+   const x=76+(index%2)*474,y=390+Math.floor(index/2)*164;
    roundedRect(ctx,x,y,448,140,22);ctx.fillStyle='#1d2b22';ctx.fill();
    ctx.strokeStyle='#354b37';ctx.lineWidth=2;ctx.stroke();
    ctx.fillStyle='#a0a99c';ctx.font='700 18px Arial,sans-serif';ctx.fillText(item.label,x+26,y+42);
@@ -145,14 +146,25 @@
   ctx.fillStyle='#b7f34a';ctx.font='700 18px Arial,sans-serif';ctx.fillText(model.syncedLabel,76,1290);
   ctx.fillStyle='#a0a99c';ctx.font='18px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('Evolua no seu ritmo.',1004,1290);ctx.textAlign='left';
  }
- function createWorkoutShareImageFile(summary,environment=globalThis){
+ function loadShareCardLogo(environment){
+  const ImageCtor=environment.Image||globalThis.Image;
+  if(typeof ImageCtor!=='function')return Promise.reject(new Error('A logomarca não está disponível neste dispositivo.'));
+  return new Promise((resolve,reject)=>{
+   const logo=new ImageCtor();
+   logo.onload=()=>resolve(logo);
+   logo.onerror=()=>reject(new Error('Não foi possível carregar a logomarca para o compartilhamento.'));
+   logo.src=environment.logoUrl||'/assets/nexfit-neon-logo.svg';
+  });
+ }
+ async function createWorkoutShareImageFile(summary,environment=globalThis){
   const doc=environment.document;
   if(!doc?.createElement)throw new Error('A geração de imagem não está disponível neste dispositivo.');
   const model=buildWorkoutShareCardModel(summary);
+  const logo=await loadShareCardLogo(environment);
   const canvas=doc.createElement('canvas');canvas.width=1080;canvas.height=1350;
   const context=canvas.getContext('2d');
   if(!context)throw new Error('Não foi possível preparar a imagem do treino.');
-  drawWorkoutShareCard(context,model);
+  drawWorkoutShareCard(context,model,logo);
   const dataUrl=canvas.toDataURL('image/png');
   const base64=dataUrl.split(',')[1]||'';
   const binary=environment.atob?environment.atob(base64):atob(base64);
