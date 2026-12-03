@@ -109,3 +109,11 @@ test('loads the adherence engine as an offline app-shell asset',()=>{
  assert.ok(serviceWorker.includes(asset));
  assert.match(serviceWorker,/nexfit-app-shell-v226/);
 });
+
+test('validates date-only calendar keys without timezone drift',()=>{
+ const {parseDateOnly}=require('../../src/goals/weekly-program-adherence.js');
+ assert.ok(parseDateOnly('2026-12-03'));
+ assert.equal(parseDateOnly('2026-02-31'),null);
+ assert.equal(parseDateOnly('2026-13-01'),null);
+ assert.equal(parseDateOnly('2026-12-03-extra'),null);
+});
