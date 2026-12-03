@@ -11,17 +11,21 @@
   if(!Number.isFinite(duration)||duration<=0)throw new RangeError('A duração da sessão deve ser maior que zero.');
   return {rpe:effort,durationMinutes:duration/60,load:effort*(duration/60)};
  }
- function dayKey(value){
+ function dayKey(value,timeZone){
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return null;
-  return Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate());
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  const calendar=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+  return Date.UTC(Number(calendar.year),Number(calendar.month)-1,Number(calendar.day));
  }
- function summarizeLoad(sessions,referenceDate=new Date()){
-  const reference=dayKey(referenceDate);
+ function summarizeLoad(sessions,referenceDate=new Date(),timeZone='UTC'){
+  if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Fuso horário inválido.');
+  try{new Intl.DateTimeFormat('en-US',{timeZone}).format(new Date(0))}catch{throw new TypeError('Fuso horário inválido.')}
+  const reference=dayKey(referenceDate,timeZone);
   if(reference===null)throw new TypeError('Data de referência inválida.');
   const daily=new Map();
   for(const session of sessions||[]){
-   const day=dayKey(session.date||session.completedAt);
+   const day=dayKey(session.date||session.completedAt,timeZone);
    if(day===null||day>reference||day<reference-27*DAY_MS)continue;
    let calculated;
    try{calculated=calculateSessionLoad(session)}catch{continue}
