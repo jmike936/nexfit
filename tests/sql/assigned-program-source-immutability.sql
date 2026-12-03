@@ -68,7 +68,7 @@ SET ROLE authenticated;
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000031';
 DO $$
 BEGIN
-  IF NOT public.nexfit_can_manage_program('a4000000-0000-4000-8000-000000000031') THEN
+  IF public.nexfit_can_manage_program('a4000000-0000-4000-8000-000000000031') THEN
     RAISE EXCEPTION 'assigned source incorrectly appears manageable to athlete';
   END IF;
   PERFORM public.nexfit_confirm_program_version('c4000000-0000-4000-8000-000000000032');
