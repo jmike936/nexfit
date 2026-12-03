@@ -28,6 +28,7 @@
     completedSets:logs.length,
     totalSets:(exercise.sets||[]).length,
     totalVolumeKg:Math.round(volume*100)/100,
+    totalTimedSeconds:logs.reduce((sum,row)=>sum+Math.max(0,Number(row.duration_seconds)||0),0),
     bestLoadKg:loads.length?Math.max(...loads):0
    };
   }).filter(Boolean);
