@@ -148,7 +148,7 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.match(index,/profile-goal-consistency/);
  assert.match(index,/profile-goal-week-history/);
  assert.match(index,/consistency\.weeks\.slice\(-4\)/);
- assert.match(index,/buildWeeklyConsistency/);
+ assert.match(index,/buildWeeklyConsistency/);\n assert.match(index,/start=created>weekStart\\?created:weekStart/);\n assert.match(serviceWorker,/nexfit-app-shell-v215/);\n assert.match(index,/20261203\\.087/);
 });
 
 test('supports legacy targetPerWeek goals without a creation date conservatively',()=>{
@@ -172,4 +172,18 @@ test('does not start a consistency history for a future-created goal',()=>{
  assert.equal(result.eligible,false);
  assert.equal(result.reason,'invalid-goal');
  assert.equal(result.eligibleWeeks,0);
+});
+
+test('counts current-week progress only from the goal creation date',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-12-02',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-12-03',
+  activities:[
+   activity('before-goal','Musculação','2026-12-01'),
+   activity('after-goal','Musculação','2026-12-03')
+  ]
+ });
+ assert.equal(result.eligibleWeeks,0);
+ assert.equal(result.currentWeekCount,1);
+ assert.equal(result.currentWeekPercent,50);
 });
