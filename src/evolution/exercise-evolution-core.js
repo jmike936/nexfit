@@ -121,5 +121,5 @@
   const weeks=[...weekSet].sort();
   return {weeks,groups:[...groups.values()].sort((a,b)=>b.totalSets-a.totalSets||a.muscle.localeCompare(b.muscle,'pt-BR'))};
  }
- return {canonicalMuscle,weekStartKey,aggregateWeeklyActivity,aggregateWeeklyVolume,estimateOneRepMax};
+ return {canonicalMuscle,weekStartKey,aggregateWeeklyActivity,aggregateWeeklyVolume,estimateOneRepMax,compareCalendarActivity};
 });
