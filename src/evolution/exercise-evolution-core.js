@@ -29,10 +29,9 @@
   return null;
  }
  function weekStartKey(value){
-  const raw=String(value??'').slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(raw))return '';
+  const raw=parseCalendarDate(value);
+  if(!raw)return '';
   const date=new Date(raw+'T12:00:00Z');
-  if(Number.isNaN(date.getTime()))return '';
   date.setUTCDate(date.getUTCDate()-((date.getUTCDay()+6)%7));
   return date.toISOString().slice(0,10);
  }
