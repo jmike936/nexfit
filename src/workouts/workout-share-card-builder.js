@@ -153,7 +153,7 @@
    const logo=new ImageCtor();
    logo.onload=()=>resolve(logo);
    logo.onerror=()=>reject(new Error('Não foi possível carregar a logomarca para o compartilhamento.'));
-   logo.src=environment.logoUrl||'./assets/nexfit-neon-logo.svg';
+   logo.src=environment.logoUrl||'/assets/nexfit-neon-logo.svg';
   });
  }
  async function createWorkoutShareImageFile(summary,environment=globalThis){
