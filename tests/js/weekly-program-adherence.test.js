@@ -98,3 +98,14 @@ test('does not count sessions outside the selected local week',()=>{
 test('rejects invalid timezones',()=>{
  assert.throws(()=>summarizeWeeklyAdherence({plannedSessions:plan,referenceDate:'2026-12-03',timeZone:'Invalid/Timezone'}),TypeError);
 });
+
+test('loads the adherence engine as an offline app-shell asset',()=>{
+ const fs=require('node:fs');
+ const index=fs.readFileSync('index.html','utf8');
+ const serviceWorker=fs.readFileSync('sw.js','utf8');
+ const release=JSON.parse(fs.readFileSync('version.json','utf8'));
+ const asset='./src/goals/weekly-program-adherence.js?v='+release.build;
+ assert.ok(index.includes('src="'+asset+'"'));
+ assert.ok(serviceWorker.includes(asset));
+ assert.match(serviceWorker,/nexfit-app-shell-v226/);
+});
