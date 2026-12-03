@@ -46,3 +46,12 @@ test('weekly muscle heatmap visualizes registered sets and explains its estimati
  assert.match(evolution,/não uma medida clínica de estímulo muscular/);
  assert.match(evolution,/renderMuscleHeatmapPanel\(cache\.weeklyVolume\)/);
 });
+
+test('weekly progress insights use conservative plateau thresholds and explain insufficient history',()=>{
+ assert.match(evolution,/function renderWeeklyProgressInsights\(data\)/);
+ assert.match(evolution,/plateau\.analyze\(item\.points,item\.metricType\)/);
+ assert.match(evolution,/pelo menos 5 sessões distribuídas por 28 dias/);
+ assert.match(evolution,/variações menores que 5%/);
+ assert.match(evolution,/renderWeeklyProgressInsights\(cache\)/);
+ assert.match(evolution,/não diagnosticam platô, fadiga ou necessidade de deload/);
+});
