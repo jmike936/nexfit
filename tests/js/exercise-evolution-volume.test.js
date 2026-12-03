@@ -14,6 +14,9 @@ test('weekly buckets start on Monday',()=>{
  assert.equal(core.weekStartKey('2026-11-24'),'2026-11-23');
  assert.equal(core.weekStartKey('2026-11-22'),'2026-11-16');
  assert.equal(core.weekStartKey('invalid'),'');
+ assert.equal(core.weekStartKey('2026-02-31'),'');
+ assert.equal(core.weekStartKey('2026-13-01'),'');
+ assert.equal(core.weekStartKey('2024-02-29'),'2024-02-26');
 });
 
 test('weekly sets are split across multiple primary muscles without using load times repetitions',()=>{
