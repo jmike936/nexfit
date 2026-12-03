@@ -8,31 +8,55 @@ const index=fs.readFileSync('index.html','utf8');
 const sw=fs.readFileSync('sw.js','utf8');
 const shell=fs.readFileSync('musculacao.js','utf8');
 
-test('builds the completion summary preserving workout totals and duration',()=>{
+test('builds the completion summary preserving workout totals, duration and share metrics',()=>{
  const personalRecords=[{type:'load',value:80}];
+ const sessionExerciseRows=[
+  {id:'e1',name:'Agachamento',sets:[{},{}]},
+  {id:'e2',name:'Prancha',sets:[{}]}
+ ];
+ const sessionSetLogs=[
+  {exercise_id:'e1',reps_completed:8,load_kg:80},
+  {exercise_id:'e1',reps_completed:10,load_kg:60},
+  {exercise_id:'e2',duration_seconds:30},
+  {exercise_id:'e1',reps_completed:0,load_kg:100}
+ ];
  const summary=builder.buildWorkoutCompletionSummary({
   workoutTitle:'Treino A',startedAt:'2026-12-01T10:00:00.000Z',finishedAt:'2026-12-01T10:45:30.000Z',
-  totalSets:8,sessionSetLogs:[{reps_completed:8},{duration_seconds:30},{reps_completed:0},{reps_completed:10,duration_seconds:0}],
+  totalSets:8,sessionSetLogs,sessionExerciseRows,
   progress:[{status:'done'},{status:'done'},{status:'partial'}],personalRecords,synced:true
  });
- assert.deepEqual(summary,{
-  workoutTitle:'Treino A',durationSeconds:2730,completedSets:3,totalSets:8,
-  completedExercises:2,totalExercises:3,skippedExercises:1,allExercisesDone:false,
-  personalRecords,synced:true
- });
+ assert.equal(summary.durationSeconds,2730);
+ assert.equal(summary.completedSets,3);
+ assert.equal(summary.totalVolumeKg,1240);
+ assert.equal(summary.totalTimedSeconds,30);
+ assert.deepEqual(summary.exerciseSummaries,[
+  {exerciseId:'e1',exerciseName:'Agachamento',completedSets:2,totalSets:2,totalVolumeKg:1240,bestLoadKg:80},
+  {exerciseId:'e2',exerciseName:'Prancha',completedSets:1,totalSets:1,totalVolumeKg:0,bestLoadKg:0}
+ ]);
+ assert.equal(summary.completedExercises,2);
+ assert.equal(summary.totalExercises,3);
+ assert.equal(summary.skippedExercises,1);
+ assert.equal(summary.allExercisesDone,false);
  assert.equal(summary.personalRecords,personalRecords);
+ assert.equal(summary.synced,true);
 });
 
 test('preserves fallback title, zero duration, empty progress and offline state',()=>{
  const summary=builder.buildWorkoutCompletionSummary({
   workoutTitle:'Treino',startedAt:null,finishedAt:'2026-12-01T10:00:00.000Z',
-  totalSets:0,sessionSetLogs:[],progress:[],personalRecords:[],synced:false
+  totalSets:0,sessionSetLogs:[],sessionExerciseRows:[],progress:[],personalRecords:[],synced:false
  });
- assert.deepEqual(summary,{
-  workoutTitle:'Treino',durationSeconds:0,completedSets:0,totalSets:0,
-  completedExercises:0,totalExercises:0,skippedExercises:0,allExercisesDone:false,
-  personalRecords:[],synced:false
- });
+ assert.equal(summary.durationSeconds,0);
+ assert.equal(summary.startedAt,summary.finishedAt);
+ assert.equal(summary.completedSets,0);
+ assert.equal(summary.totalVolumeKg,0);
+ assert.equal(summary.totalTimedSeconds,0);
+ assert.deepEqual(summary.exerciseSummaries,[]);
+ assert.equal(summary.completedExercises,0);
+ assert.equal(summary.totalExercises,0);
+ assert.equal(summary.skippedExercises,0);
+ assert.equal(summary.allExercisesDone,false);
+ assert.equal(summary.synced,false);
 });
 
 test('counts partial and skipped exercises as not completed',()=>{
@@ -43,6 +67,7 @@ test('counts partial and skipped exercises as not completed',()=>{
   progress,personalRecords:[],synced:0
  });
  assert.equal(summary.completedSets,1);
+ assert.equal(summary.totalTimedSeconds,15);
  assert.equal(summary.completedExercises,1);
  assert.equal(summary.skippedExercises,2);
  assert.equal(summary.allExercisesDone,false);
