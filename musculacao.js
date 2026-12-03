@@ -18,6 +18,9 @@
  const workoutCompletionSummaryBuilder=window.NexfitWorkoutCompletionSummaryBuilder;
  if(!workoutCompletionSummaryBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o resumo de conclusão do treino.';return}
  const {buildWorkoutCompletionSummary}=workoutCompletionSummaryBuilder;
+ const workoutShareCardBuilder=window.NexfitWorkoutShareCardBuilder;
+ if(!workoutShareCardBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o compartilhamento do treino.';return}
+ const {createWorkoutShareImageFile}=workoutShareCardBuilder;
  const workoutPreviousLoadsBuilder=window.NexfitWorkoutPreviousLoadsBuilder;
  if(!workoutPreviousLoadsBuilder){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar as cargas anteriores.';return}
  const {buildPreviousLoadsByExercise}=workoutPreviousLoadsBuilder;
@@ -2104,9 +2107,34 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return api.detectNewRecords({currentLogs,currentExercises:exercises,historicalLogs,historicalExercises:exercisesQ.data||[]});
   }catch(error){console.warn('Não foi possível comparar recordes pessoais',error);return []}
  }
+ function downloadWorkoutShareImage(blob,filename){
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+ function shareWorkoutCompletion(summary){
+  let artifact;
+  try{artifact=createWorkoutShareImageFile(summary)}catch(error){
+   showWorkoutDialog({title:'Não foi possível gerar a imagem',message:error?.message||'Tente novamente em alguns instantes.',confirmLabel:'Entendi'});return;
+  }
+  const file=artifact.file;
+  let canShareFile=false;
+  try{canShareFile=!!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch(_){}
+  if(canShareFile){
+   navigator.share({files:[file],title:'Treino NEXFIT',text:'Treino concluído no NEXFIT.'}).catch(error=>{
+    if(error?.name==='AbortError')return;
+    downloadWorkoutShareImage(artifact.blob,artifact.filename);
+    showWorkoutDialog({title:'Imagem do treino salva',message:'Não foi possível abrir o compartilhamento. A imagem foi baixada para você compartilhar manualmente.',confirmLabel:'Entendi'});
+   });
+   return;
+  }
+  downloadWorkoutShareImage(artifact.blob,artifact.filename);
+  showWorkoutDialog({title:'Imagem pronta para compartilhar',message:'A imagem do seu treino foi baixada. Agora você pode compartilhá-la pelo WhatsApp ou outra rede social.',confirmLabel:'Entendi'});
+ }
  function renderWorkoutCompletion(summary){
   section.classList.remove('training-gallery');
   section.innerHTML=renderWorkoutCompletionMarkup(summary,{formatWorkoutTime,escapeHtml:esc,normalizeHumanText});
+  $('completionShareWorkout').onclick=()=>shareWorkoutCompletion(summary);
   $('completionBackToWorkouts').onclick=()=>home();
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
  }
@@ -2134,7 +2162,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const summary=buildWorkoutCompletionSummary({
    workoutTitle:subworkouts.find(item=>String(item.id)===String(session.subworkout_id))?.title||'Treino',
    finishedAt,startedAt:session.started_at,totalSets:sessionPlan.length,
-   sessionSetLogs,progress,personalRecords,synced:!!synced
+   sessionSetLogs,sessionExerciseRows,progress,personalRecords,synced:!!synced
   });
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
