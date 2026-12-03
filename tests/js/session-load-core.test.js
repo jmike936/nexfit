@@ -43,3 +43,18 @@ test('ignores invalid, future and older-than-28-day records',()=>{
 test('rejects invalid reference dates',()=>{
  assert.throws(()=>summarizeLoad([],'not-a-date'),TypeError);
 });
+
+test('groups session load by the athlete local calendar day when a timezone is supplied',()=>{
+ const result=summarizeLoad([
+  {date:'2026-12-03T23:00:00-03:00',rpe:5,durationSeconds:3600},
+  {date:'2026-11-27T23:00:00-03:00',rpe:5,durationSeconds:3600},
+  {date:'2026-11-26T23:00:00-03:00',rpe:5,durationSeconds:3600}
+ ],'2026-12-04T02:00:00Z','America/Fortaleza');
+ assert.equal(result.acuteLoad,600);
+ assert.equal(result.total28DayLoad,900);
+ assert.equal(result.weekly[0].load,600);
+ assert.equal(result.weekly[1].load,300);
+});
+test('rejects an invalid timezone instead of silently shifting dates',()=>{
+ assert.throws(()=>summarizeLoad([],'2026-12-03T12:00:00Z','Invalid/Timezone'),TypeError);
+});
