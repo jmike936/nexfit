@@ -117,7 +117,7 @@ test('completed activity has a deterministic session marker and duration',()=>{
  }),payload);
 });
 
-test('workout duration uses the first and last completed sets instead of idle session time',()=>{
+test('workout duration uses the recorded session start and finish, not the first and last set timestamps',()=>{
  const pendingSession={id:'s-duration',started_at:'2026-11-23T08:00:00.000Z',finished_at:'2026-11-23T14:17:00.000Z'};
  const logs=[
   {exercise_id:'e1',set_number:1,completed_at:'2026-11-23T10:05:00.000Z'},
@@ -126,8 +126,8 @@ test('workout duration uses the first and last completed sets instead of idle se
   {exercise_id:'e2',set_number:2,completed_at:'2026-11-23T11:06:00.000Z',notes:'Série pulada pelo atleta'}
  ];
  assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,logs),{
-  startedAt:'2026-11-23T10:05:00.000Z',
-  finishedAt:'2026-11-23T11:05:00.000Z'
+  startedAt:'2026-11-23T08:00:00.000Z',
+  finishedAt:'2026-11-23T14:17:00.000Z'
  });
  const payload=sync.buildCompletedActivityPayload({
   pendingSession,
@@ -135,12 +135,33 @@ test('workout duration uses the first and last completed sets instead of idle se
   userId:'athlete-a',
   finishedAt:pendingSession.finished_at
  });
- assert.equal(payload.duration_minutes,60);
+ assert.equal(payload.duration_minutes,377);
  assert.equal(payload.activity_date,'2026-11-23');
 });
-test('workout duration retains session bounds when fewer than two completed sets have timestamps',()=>{
+test('reported 18:01–18:49 workout keeps the full 48-minute session even when first set is logged at 18:40',()=>{
+ const pendingSession={id:'s-reported-duration',started_at:'2026-12-02T18:01:00.000Z',finished_at:'2026-12-02T18:49:00.000Z'};
+ const logs=[
+  {exercise_id:'e1',set_number:1,completed_at:'2026-12-02T18:40:00.000Z'},
+  {exercise_id:'e2',set_number:1,completed_at:'2026-12-02T18:49:00.000Z'}
+ ];
+ assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,logs),{
+  startedAt:'2026-12-02T18:01:00.000Z',
+  finishedAt:'2026-12-02T18:49:00.000Z'
+ });
+ const payload=sync.buildCompletedActivityPayload({
+  pendingSession,
+  saved:{userId:'athlete-a',sessionId:'s-reported-duration',subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'},sessionSetLogs:logs},
+  userId:'athlete-a',
+  finishedAt:pendingSession.finished_at
+ });
+ assert.equal(payload.duration_minutes,48);
+});
+test('workout duration uses session bounds even with only one completed set timestamp',()=>{
  const pendingSession={id:'s-one',started_at:'2026-11-23T10:00:00.000Z',finished_at:'2026-11-23T10:42:00.000Z'};
- assert.equal(sync.resolveWorkoutActivityPeriod(pendingSession,[{completed_at:'2026-11-23T10:30:00.000Z'}]),null);
+ assert.deepEqual(sync.resolveWorkoutActivityPeriod(pendingSession,[{completed_at:'2026-11-23T10:30:00.000Z'}]),{
+  startedAt:'2026-11-23T10:00:00.000Z',
+  finishedAt:'2026-11-23T10:42:00.000Z'
+ });
  const payload=sync.buildCompletedActivityPayload({
   pendingSession,
   saved:{userId:'athlete-a',sessionId:'s-one',subworkoutId:'w1',subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Hipertrofia'},sessionSetLogs:[{completed_at:'2026-11-23T10:30:00.000Z'}]},
@@ -148,7 +169,7 @@ test('workout duration retains session bounds when fewer than two completed sets
  });
  assert.equal(payload.duration_minutes,42);
 });
-test('offline sync normalizes completed session timestamps to the active set interval',async()=>{
+test('offline sync preserves the original session bounds when reconciling completed workouts',async()=>{
  const saved=completedSnapshot(),db=makeSyncAdapter();
  saved.session.started_at='2026-11-23T08:00:00.000Z';
  saved.session.finished_at='2026-11-23T14:17:00.000Z';
@@ -158,9 +179,9 @@ test('offline sync normalizes completed session timestamps to the active set int
  ];
  const result=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true});
  assert.equal(result.ok,true);
- assert.equal(db.state.sessions.get(saved.sessionId).started_at,'2026-11-23T10:05:00.000Z');
- assert.equal(db.state.sessions.get(saved.sessionId).finished_at,'2026-11-23T11:05:00.000Z');
- assert.equal(result.activityPayload.duration_minutes,60);
+ assert.equal(db.state.sessions.get(saved.sessionId).started_at,'2026-11-23T08:00:00.000Z');
+ assert.equal(db.state.sessions.get(saved.sessionId).finished_at,'2026-11-23T14:17:00.000Z');
+ assert.equal(result.activityPayload.duration_minutes,377);
 });
 test('cancellation queue accepts only valid UUID sessions owned by the current account',()=>{
  const sessionA='95b1d343-ec80-421c-9d12-c68528deba21';

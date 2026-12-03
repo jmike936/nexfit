@@ -62,9 +62,14 @@
   }));
  }
  function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
-  const completed=(Array.isArray(logs)?logs:[]).filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at))).map(row=>({value:row.completed_at,time:Date.parse(row.completed_at)})).sort((a,b)=>a.time-b.time);
-  if(completed.length<2||completed[completed.length-1].time<=completed[0].time)return null;
-  return {startedAt:new Date(completed[0].time).toISOString(),finishedAt:new Date(completed[completed.length-1].time).toISOString()};
+  if(pendingSession?.status==='in_progress'&&!pendingSession?.finished_at)return null;
+  const completed=(Array.isArray(logs)?logs:[]).filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at))).map(row=>Date.parse(row.completed_at)).sort((a,b)=>a-b);
+  const sessionStarted=Date.parse(pendingSession?.started_at);
+  const sessionFinished=Date.parse(pendingSession?.finished_at);
+  const started=Number.isFinite(sessionStarted)?sessionStarted:completed[0];
+  const finished=Number.isFinite(sessionFinished)?sessionFinished:completed[completed.length-1];
+  if(!Number.isFinite(started)||!Number.isFinite(finished)||finished<=started)return null;
+  return {startedAt:new Date(started).toISOString(),finishedAt:new Date(finished).toISOString()};
  }
  function buildCompletedActivityPayload({pendingSession,saved,userId,finishedAt}){
   if(!pendingSession?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==pendingSession.id||(pendingSession.athlete_id&&pendingSession.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para criar a atividade.');
