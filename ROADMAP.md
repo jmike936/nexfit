@@ -438,6 +438,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Detectar e destacar PRs automaticamente (carga, repetições, 1RM estimado, duração), com aviso de comemoração ao concluir o treino. Corrigido o repasse dos recordes para a tela de conclusão e a detecção no primeiro treino, sem histórico anterior.
   - [x] Calcular e destacar recordes pessoais de carga, repetições, 1RM estimado (Epley) e duração na tela Evolução, identificando as séries que estabeleceram cada recorde.
   - [x] Exibir aviso de comemoração ao concluir o treino quando uma nova melhor marca de carga, repetições, 1RM estimado (Epley) ou duração superar o histórico de sessões concluídas; a comparação só ocorre após sincronização confirmada e usa identidade estável do exercício.
+  - [ ] Detectar recorde pessoal de volume por exercício em uma única sessão, somando carga × repetições válidas e comparando contra o melhor treino anterior.
 - [x] Exibir resumo semanal por grupo muscular, contando séries registradas (sem multiplicar carga × repetições), aproveitando os músculos principais do catálogo e distribuindo as séries igualmente quando houver mais de um músculo principal no exercício (PR #293).
 - [ ] Gráfico de tendência por exercício (carga, volume, 1RM estimado), comparando blocos/meses.
   - [x] Incluir gráficos por sessão para carga, volume total por sessão e 1RM estimado, mantendo a evolução de duração separada.
