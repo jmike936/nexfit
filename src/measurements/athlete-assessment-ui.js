@@ -325,7 +325,7 @@
   const rows=state.assessments.map(assessment=>{
    const values=state.measurements.filter(item=>item.assessment_id===assessment.id);
    const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(metricLabel(item.metric_key))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
-   const photos=state.photos.filter(photo=>photo.assessment_id===assessment.id).map(photo=>'<img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso do atleta" src="'+esc(photo.signedUrl)+'">').join('');
+   const photos=state.photos.filter(photo=>photo.assessment_id===assessment.id).map(photo=>{const position=({front:'Frente',side:'Lado',back:'Costas'}[photo.view_position]||'Posição não informada');return '<figure class="assessment-progress-photo-card"><img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso · '+esc(position)+'" src="'+esc(photo.signedUrl)+'"><figcaption>'+esc(position)+' · '+esc(dateLabel(photo.captured_at))+'</figcaption><div class="assessment-progress-photo-actions"><button type="button" class="secondary" data-download-progress-photo="'+esc(photo.id)+'">Baixar</button><button type="button" class="secondary" data-delete-progress-photo="'+esc(photo.id)+'">Excluir</button></div></figure>'}).join('');
    const actions='<div class="assessment-history-actions"><button type="button" class="secondary" data-edit-assessment="'+esc(assessment.id)+'">Editar</button><button type="button" class="secondary" data-delete-assessment="'+esc(assessment.id)+'">Excluir</button></div>';
    return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+actions+'</article>';
   }).join('');
@@ -378,6 +378,47 @@
   if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='As fotos já anexadas serão mantidas. Para adicionar novas fotos, crie uma nova avaliação.';
   message('assessmentFormFeedback','Editando avaliação de '+dateLabel(assessment.measured_at)+'.');
   $('athleteAssessmentForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+ async function downloadProgressPhoto(photoId){
+  if(!current())return;
+  const photo=state.photos.find(row=>row.id===photoId);if(!photo)return;
+  const db=state.db,userId=state.userId;let fallbackUrl=null;
+  try{
+   const signed=await db.storage.from('athlete-progress-photos').createSignedUrl(photo.object_path,300);
+   if(signed.error)throw signed.error;
+   fallbackUrl=signed.data.signedUrl;
+   if(!current()||state.userId!==userId||state.db!==db)return;
+   const response=await root.fetch(fallbackUrl,{credentials:'omit'});
+   if(!response.ok)throw new Error('Não foi possível baixar a imagem.');
+   const blob=await response.blob();
+   if(!current()||state.userId!==userId||state.db!==db)return;
+   const url=root.URL.createObjectURL(blob),anchor=document.createElement('a');
+   const extension=blob.type==='image/png'?'png':blob.type==='image/jpeg'?'jpg':'webp';
+   const position=photo.view_position||'sem-posicao';
+   anchor.href=url;anchor.download='nexfit-progresso-'+dateInputValue(photo.captured_at)+'-'+position+'.'+extension;
+   document.body.appendChild(anchor);anchor.click();anchor.remove();
+   root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);
+   message('assessmentFormFeedback','Foto exportada.');
+  }catch(error){if(current()&&state.userId===userId){if(fallbackUrl)root.open(fallbackUrl,'_blank','noopener,noreferrer');message('assessmentFormFeedback',fallbackUrl?'A foto foi aberta em uma nova aba; use o menu do navegador para salvá-la.':'Não foi possível exportar a foto. '+(error.message||''),!fallbackUrl)}}
+ }
+ async function deleteProgressPhoto(photoId){
+  if(!current())return;
+  const photo=state.photos.find(row=>row.id===photoId);if(!photo)return;
+  const confirmed=typeof root.openAppDialog==='function'
+   ?await root.openAppDialog({title:'Excluir foto de progresso?',message:'A imagem e seu registro serão removidos. Esta ação não pode ser desfeita.',confirmText:'Excluir foto',cancelText:'Manter'})
+   :root.confirm('Excluir esta foto de progresso?');
+  if(!confirmed||!current())return;
+  const db=state.db,userId=state.userId;
+  try{
+   const deleted=await db.from('athlete_assessment_photos').delete().eq('id',photo.id).eq('athlete_id',userId).select('id');
+   if(deleted.error)throw deleted.error;
+   if(!deleted.data?.length)throw new Error('A foto não foi encontrada ou não pertence a esta conta.');
+   const removed=await db.storage.from('athlete-progress-photos').remove([photo.object_path]);
+   if(!current()||state.userId!==userId||state.db!==db)return;
+   state.photos=state.photos.filter(row=>row.id!==photo.id);
+   renderOwner();
+   message('assessmentFormFeedback',removed.error?'O registro foi removido, mas a limpeza do arquivo precisa ser repetida.':'Foto de progresso excluída com segurança.',!!removed.error);
+  }catch(error){if(current()&&state.userId===userId)message('assessmentFormFeedback','Não foi possível excluir a foto. '+(error.message||''),true)}
  }
  async function deleteAssessment(id){
   if(!current())return;
@@ -609,6 +650,9 @@
   $('assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison);
   $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
+   const photoDownload=event.target.closest?.('[data-download-progress-photo]'),photoDelete=event.target.closest?.('[data-delete-progress-photo]');
+   if(photoDownload){downloadProgressPhoto(photoDownload.getAttribute('data-download-progress-photo'));return}
+   if(photoDelete){deleteProgressPhoto(photoDelete.getAttribute('data-delete-progress-photo'));return}
    const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
    if(edit)startEditAssessment(edit.getAttribute('data-edit-assessment'));
    else if(remove)deleteAssessment(remove.getAttribute('data-delete-assessment'));
