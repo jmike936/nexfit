@@ -6,13 +6,15 @@ INSERT INTO auth.users(id,email) VALUES
  ('52000000-0000-4000-8000-000000000001','assessment-owner-a@nexfit.test'),
  ('52000000-0000-4000-8000-000000000002','assessment-owner-b@nexfit.test'),
  ('52000000-0000-4000-8000-000000000003','assessment-professional-a@nexfit.test'),
- ('52000000-0000-4000-8000-000000000004','assessment-professional-b@nexfit.test');
+ ('52000000-0000-4000-8000-000000000004','assessment-professional-b@nexfit.test'),
+ ('52000000-0000-4000-8000-000000000005','assessment-professional-photos@nexfit.test');
 
 INSERT INTO public.athlete_professional_access
  (athlete_id,professional_id,can_view_history,can_manage_programs,status)
 VALUES
  ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000003',false,false,'active'),
- ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000004',true,true,'active');
+ ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000004',true,true,'active'),
+ ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000005',false,false,'active');
 
 -- Athlete A creates two distinct assessment categories and their measurements.
 SET ROLE authenticated;
@@ -30,13 +32,16 @@ INSERT INTO public.athlete_assessment_consents
  (athlete_id,professional_id,category,purpose_key,policy_version,granted_by)
 VALUES
  ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000003','body_measurements','progress_tracking','v1','52000000-0000-4000-8000-000000000001'),
- ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000003','progress_photos','progress_tracking','v1','52000000-0000-4000-8000-000000000001');
+ ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000005','progress_photos','progress_tracking','v1','52000000-0000-4000-8000-000000000001');
+INSERT INTO public.athlete_assessment_photos(assessment_id,athlete_id,object_path)
+VALUES ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000001/52000000-0000-4000-8000-000000000011/front.webp');
 INSERT INTO storage.objects(bucket_id,name)
 VALUES ('athlete-progress-photos','52000000-0000-4000-8000-000000000001/52000000-0000-4000-8000-000000000011/front.webp');
 DO $$
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>2 THEN RAISE EXCEPTION 'Owner cannot read both assessments'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>3 THEN RAISE EXCEPTION 'Owner cannot read all measurements'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_photos)<>1 THEN RAISE EXCEPTION 'Owner cannot read photo metadata'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>1 THEN RAISE EXCEPTION 'Owner cannot read progress photo'; END IF;
 END $$;
 RESET ROLE;
@@ -61,7 +66,7 @@ BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>1 THEN RAISE EXCEPTION 'Professional saw unconsented assessment category'; END IF;
  IF (SELECT category FROM public.athlete_assessments)<>'body_measurements' THEN RAISE EXCEPTION 'Professional saw wrong category'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>2 THEN RAISE EXCEPTION 'Professional saw measurements outside consent scope'; END IF;
- IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>1 THEN RAISE EXCEPTION 'Professional with photo consent cannot read progress photo'; END IF;
+ IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>0 THEN RAISE EXCEPTION 'Body-measurement consent incorrectly grants photo access'; END IF;
  UPDATE public.athlete_assessment_measurements SET value=1;
  GET DIAGNOSTICS changed_rows=ROW_COUNT;
  IF changed_rows<>0 THEN RAISE EXCEPTION 'Professional modified athlete measurements'; END IF;
@@ -77,6 +82,18 @@ BEGIN
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>0 THEN RAISE EXCEPTION 'Linked professional without consent read measurements'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>0 THEN RAISE EXCEPTION 'Linked professional without photo consent read photos'; END IF;
 END $$;
+RESET ROLE;
+
+-- Professional C has photo-only consent: it exposes the photo, never body measurements.
+SET ROLE authenticated;
+SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000005';
+DO $
+BEGIN
+ IF (SELECT count(*) FROM public.athlete_assessments)<>0 THEN RAISE EXCEPTION 'Photo-only consent exposed assessment details'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>0 THEN RAISE EXCEPTION 'Photo-only consent exposed measurements'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_photos)<>1 THEN RAISE EXCEPTION 'Photo-only consent did not expose photo metadata'; END IF;
+ IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>1 THEN RAISE EXCEPTION 'Photo-only consent did not expose photo object'; END IF;
+END $;
 RESET ROLE;
 
 -- Athlete A revokes both grants. Professional A immediately loses table and Storage access.
@@ -105,6 +122,15 @@ BEGIN
 END $$;
 RESET ROLE;
 
+SET ROLE authenticated;
+SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000005';
+DO $
+BEGIN
+ IF (SELECT count(*) FROM public.athlete_assessment_photos)<>0 THEN RAISE EXCEPTION 'Revoked photo consent still exposes photo metadata'; END IF;
+ IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>0 THEN RAISE EXCEPTION 'Revoked photo consent still exposes photo object'; END IF;
+END $;
+RESET ROLE;
+
 -- A new consent is a new row. Revoking the professional relationship also blocks access.
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000001';
@@ -129,8 +155,9 @@ SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000001';
 DO $$
 BEGIN
- IF (SELECT count(*) FROM public.athlete_assessment_audit_events WHERE event_type='consent_granted')<>2 THEN RAISE EXCEPTION 'Consent grant audit events missing'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_audit_events WHERE event_type='consent_granted')<>3 THEN RAISE EXCEPTION 'Consent grant audit events missing'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_audit_events WHERE event_type='consent_revoked')<>2 THEN RAISE EXCEPTION 'Consent revocation audit events missing'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_audit_events WHERE event_type='photo_registered')<>1 THEN RAISE EXCEPTION 'Photo audit event missing'; END IF;
 END $$;
 RESET ROLE;
 
