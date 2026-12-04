@@ -211,16 +211,15 @@ END $$;
 RESET ROLE;
 
 SET ROLE anon;
-DO $$
-DECLARE denied boolean:=false;
+DO $
+DECLARE denied_assessments boolean:=false; denied_tests boolean:=false;
 BEGIN
- BEGIN
-  PERFORM count(*) FROM public.athlete_assessments;
-  PERFORM count(*) FROM public.athlete_assessment_performance_tests;
- EXCEPTION WHEN insufficient_privilege THEN denied:=true;
- END;
- IF NOT denied THEN RAISE EXCEPTION 'anon unexpectedly accessed athlete assessments'; END IF;
-END $$;
+ BEGIN PERFORM count(*) FROM public.athlete_assessments;
+ EXCEPTION WHEN insufficient_privilege THEN denied_assessments:=true; END;
+ BEGIN PERFORM count(*) FROM public.athlete_assessment_performance_tests;
+ EXCEPTION WHEN insufficient_privilege THEN denied_tests:=true; END;
+ IF NOT denied_assessments OR NOT denied_tests THEN RAISE EXCEPTION 'anon unexpectedly accessed assessment data'; END IF;
+END $;
 RESET ROLE;
 
 ROLLBACK;
