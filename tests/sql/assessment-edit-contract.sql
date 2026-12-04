@@ -32,7 +32,7 @@ SELECT public.nexfit_update_assessment(
  '1',
  'Jackson-Pollock 7 pontos',
  'Registro corrigido',
- '[{"metric_key":"body_mass","value":78.5,"unit":"kg"},{"metric_key":"waist","value":88,"unit":"cm"},{"metric_key":"skinfold_triceps","value":12.5,"unit":"mm"}]'::jsonb
+ '[{"metric_key":"body_mass","value":78.5,"unit":"kg"},{"metric_key":"waist","value":88,"unit":"cm"},{"metric_key":"skinfold_triceps","value":12.5,"unit":"mm"},{"metric_key":"forearm_left","value":28,"unit":"cm"},{"metric_key":"forearm_right","value":27.5,"unit":"cm"}]'::jsonb
 );
 DO $$
 BEGIN
@@ -40,10 +40,14 @@ BEGIN
  THEN RAISE EXCEPTION 'Owner edit did not update assessment notes'; END IF;
  IF (SELECT protocol_key FROM public.athlete_assessments WHERE id='54000000-0000-4000-8000-000000000011')<>'jackson_pollock_7'
  THEN RAISE EXCEPTION 'Owner edit did not update protocol'; END IF;
- IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>3
+ IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>5
  THEN RAISE EXCEPTION 'Owner edit did not replace metric set'; END IF;
  IF (SELECT value FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011' AND metric_key='body_mass')<>78.5
  THEN RAISE EXCEPTION 'Owner edit did not update metric value'; END IF;
+ IF (SELECT value FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011' AND metric_key='forearm_left')<>28
+ THEN RAISE EXCEPTION 'Left forearm measurement was not accepted'; END IF;
+ IF (SELECT value FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011' AND metric_key='forearm_right')<>27.5
+ THEN RAISE EXCEPTION 'Right forearm measurement was not accepted'; END IF;
 END $$;
 
 -- A constraint failure after DELETE/UPDATE must roll back the entire function call.
