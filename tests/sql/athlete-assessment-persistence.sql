@@ -35,16 +35,16 @@ VALUES
  ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000005','progress_photos','progress_tracking','v1','52000000-0000-4000-8000-000000000001');
 INSERT INTO public.athlete_assessment_photos(assessment_id,athlete_id,object_path,view_position)
 VALUES ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000001/52000000-0000-4000-8000-000000000011/front/front.webp','front');
-DO $
+DO $photo_position$
 DECLARE rejected boolean:=false;
 BEGIN
  BEGIN
   INSERT INTO public.athlete_assessment_photos(assessment_id,athlete_id,object_path,view_position)
-  VALUES ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000001/52000000-0000-4000-8000-000000000011/diagonal.webp','diagonal');
+  VALUES ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000011/diagonal.webp','diagonal');
  EXCEPTION WHEN check_violation THEN rejected:=true;
  END;
  IF NOT rejected THEN RAISE EXCEPTION 'Unsupported photo position was accepted'; END IF;
-END $;
+END $photo_position$;
 INSERT INTO storage.objects(bucket_id,name)
 VALUES ('athlete-progress-photos','52000000-0000-4000-8000-000000000001/52000000-0000-4000-8000-000000000011/front/front.webp');
 DO $$
