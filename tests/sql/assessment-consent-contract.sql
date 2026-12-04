@@ -106,6 +106,7 @@ CREATE POLICY assessment_records_delete_owner
 GRANT SELECT,INSERT ON assessment_consent_fixture.consents TO authenticated;
 GRANT UPDATE (revoked_at,revoked_by,revocation_reason) ON assessment_consent_fixture.consents TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON assessment_consent_fixture.records TO authenticated;
+GRANT SELECT ON public.athlete_professional_access TO authenticated;
 
 INSERT INTO auth.users(id,email) VALUES
  ('51000000-0000-4000-8000-000000000001','consent-athlete-a@nexfit.test'),
