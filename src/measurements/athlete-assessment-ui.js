@@ -698,8 +698,11 @@
    if(!current()||state.token!==token||state.db!==db)return;
    if(assessments.error)throw assessments.error;
    const records=assessments.data||[],ids=records.map(row=>row.id);
-   let metrics=[];
-   if(ids.length){const result=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);if(result.error)throw result.error;metrics=result.data||[]}
+   let metrics=[],performanceTests=[];
+   if(ids.length){
+    const result=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);if(result.error)throw result.error;metrics=result.data||[];
+    const tests=await db.from('athlete_assessment_performance_tests').select('assessment_id,test_key,exercise_name,result_value,unit,protocol_label').in('assessment_id',ids);if(tests.error)throw tests.error;performanceTests=tests.data||[];
+   }
    if(!current()||state.token!==token||state.db!==db)return;
    if($('professionalAssessmentSummaryCount'))$('professionalAssessmentSummaryCount').textContent=String(records.length);
    const photosConsent=activeConsents.some(row=>row.category==='progress_photos'&&row.purpose_key==='progress_tracking');
@@ -718,7 +721,9 @@
    host.innerHTML=[...grouped.entries()].map(([athleteId,items])=>{
     const body=items.map(row=>{
      const values=metrics.filter(metric=>metric.assessment_id===row.id);
-     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+'</div></article>';
+     const tests=performanceTests.filter(test=>test.assessment_id===row.id);
+     const testValues=tests.map(test=>'<span class="assessment-history-metric"><strong>'+esc(performanceTestLabel(test.test_key))+(test.exercise_name?' · '+esc(test.exercise_name):'')+'</strong> '+esc(Number(test.result_value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(test.unit)+'</span>').join('');
+     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas · '+tests.length+' testes</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+testValues+'</div></article>';
     }).join('');
     const athletePhotos=photoUrls.filter(photo=>photo.athlete_id===athleteId).map(photo=>'<figure class="assessment-progress-photo-card"><img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso · '+esc(({front:'frente',side:'lado',back:'costas'}[photo.view_position]||'posição não informada'))+'" src="'+esc(photo.url)+'"><figcaption>'+esc(({front:'Frente',side:'Lado',back:'Costas'}[photo.view_position]||'Posição não informada'))+' · '+esc(dateLabel(photo.captured_at))+'</figcaption></figure>').join('');
     const categories=activeConsents.filter(row=>row.athlete_id===athleteId).map(row=>CATEGORIES.find(category=>category.key===row.category)?.label||row.category);
