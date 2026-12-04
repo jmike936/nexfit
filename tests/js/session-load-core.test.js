@@ -142,3 +142,12 @@ test('ignores null and non-object entries in session history',()=>{
  assert.equal(result.acuteLoad,300);
  assert.equal(result.total28DayLoad,300);
 });
+
+test('treats a malformed top-level session collection as empty',()=>{
+ for(const sessions of [null,undefined,{},'invalid',42]){
+  const result=summarizeLoad(sessions,'2026-12-03T12:00:00Z','UTC');
+  assert.equal(result.acuteLoad,0);
+  assert.equal(result.total28DayLoad,0);
+  assert.equal(result.acuteToChronicRatio,null);
+ }
+});
