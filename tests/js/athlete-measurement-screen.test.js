@@ -22,6 +22,34 @@ test('defines stable body measurement keys, units and sensible input bounds',()=
  }
 });
 
+test('includes seven individually recorded skinfold sites in millimeters',()=>{
+ const folds=catalog.METRICS.filter(metric=>metric.group==='Dobras cutâneas');
+ assert.deepEqual(folds.map(metric=>metric.key),[
+  'skinfold_biceps','skinfold_iliac_crest','skinfold_supraspinale','skinfold_medial_calf',
+  'skinfold_triceps','skinfold_subscapular','skinfold_chest',
+  'skinfold_midaxillary','skinfold_suprailiac','skinfold_abdominal','skinfold_thigh'
+ ]);
+ assert.ok(folds.every(metric=>metric.unit==='mm'&&metric.min===1&&metric.max===80));
+ const html=catalog.renderMetricFields();
+ assert.match(html,/Bíceps/);
+ assert.match(html,/Crista ilíaca/);
+ assert.match(html,/Supraespinal/);
+ assert.match(html,/Panturrilha medial/);
+ assert.match(html,/Tríceps/);
+ assert.match(html,/Subescapular/);
+ assert.match(html,/Axilar média/);
+ assert.match(html,/Supra-ilíaca/);
+ assert.match(html,/Abdominal/);
+ assert.match(html,/Coxa/);
+ assert.match(index,/Jackson-Pollock 3 pontos/);
+ assert.match(index,/Jackson-Pollock 7 pontos/);
+ assert.match(index,/Durnin-Womersley/);
+ assert.match(index,/Faulkner/);
+ assert.match(index,/ISAK/);
+ assert.match(index,/registradas individualmente em milímetros/);
+ assert.match(index,/não será calculada sem os dados e a equação específicos do protocolo/);
+});
+
 test('renders disabled measurement fields by default and keeps units visible',()=>{
  const html=catalog.renderMetricFields();
  assert.match(html,/name="body_mass"/);
@@ -34,6 +62,19 @@ test('renders disabled measurement fields by default and keeps units visible',()
  assert.match(html,/>\(cm\)</);
 });
 
+test('athlete privacy screen explains granular consent without enabling collection',()=>{
+ assert.match(index,/data-profile-action="assessmentPrivacy"/);
+ assert.match(index,/id="profileAssessmentPrivacy"/);
+ assert.match(index,/Medidas corporais/);
+ assert.match(index,/Testes de desempenho/);
+ assert.match(index,/Fotos de progresso/);
+ assert.match(index,/Saúde e frequência cardíaca/);
+ assert.match(index,/Não configurado/);
+ assert.match(index,/disabled>Configurar compartilhamento/);
+ assert.match(index,/privacyButton\.hidden=isProfessional/);
+ assert.match(index,/assessmentPrivacy:'profileAssessmentPrivacy'/);
+});
+ 
 test('professional assessment workspace is role-scoped and consent-first',()=>{
  assert.match(index,/data-profile-action="professionalMeasurements"/);
  assert.match(index,/id="profileProfessionalMeasurements"/);
