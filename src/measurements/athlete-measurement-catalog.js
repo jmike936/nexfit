@@ -7,6 +7,10 @@
  const METRICS=Object.freeze([
   {key:'body_mass',label:'Peso corporal',group:'Composição corporal',unit:'kg',min:20,max:500,step:0.1,placeholder:'Ex.: 75,5'},
   {key:'body_fat_percent',label:'Percentual de gordura',group:'Composição corporal',unit:'%',min:1,max:75,step:0.1,placeholder:'Ex.: 18,5'},
+  {'key':'skinfold_biceps','label':'Bíceps','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 7'},
+  {'key':'skinfold_iliac_crest','label':'Crista ilíaca','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 15'},
+  {'key':'skinfold_supraspinale','label':'Supraespinal','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 11'},
+  {'key':'skinfold_medial_calf','label':'Panturrilha medial','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 9'},
   {'key':'skinfold_triceps','label':'Tríceps','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 12,5'},
   {'key':'skinfold_subscapular','label':'Subescapular','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 14'},
   {'key':'skinfold_chest','label':'Peitoral (tórax)','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 8'},
