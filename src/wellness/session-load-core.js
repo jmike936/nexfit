@@ -5,6 +5,12 @@
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const DAY_MS=86400000;
+ function utcCalendarDay(year,month,day){
+  const date=new Date(0);
+  date.setUTCHours(0,0,0,0);
+  date.setUTCFullYear(year,month-1,day);
+  return date.getTime();
+ }
  function calculateSessionLoad({rpe,durationSeconds}={}){
   const missing=value=>value===null||value===undefined||(typeof value==='string'&&!value.trim());
   if(missing(rpe))throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
@@ -17,17 +23,17 @@
  function dayKey(value,timeZone){
   if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
    const [year,month,day]=value.split('-').map(Number);
-   const calendarDate=new Date(0);
-   calendarDate.setUTCHours(0,0,0,0);
-   calendarDate.setUTCFullYear(year,month-1,day);
+   const calendarDate=new Date(utcCalendarDay(year,month,day));
    if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
    return calendarDate.getTime();
   }
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return null;
-  const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',era:'short'}).formatToParts(date);
   const calendar=Object.fromEntries(parts.map(part=>[part.type,part.value]));
-  return Date.UTC(Number(calendar.year),Number(calendar.month)-1,Number(calendar.day));
+  const displayedYear=Number(calendar.year);
+  const astronomicalYear=calendar.era==='BC'?1-displayedYear:displayedYear;
+  return utcCalendarDay(astronomicalYear,Number(calendar.month),Number(calendar.day));
  }
  function summarizeLoad(sessions,referenceDate=new Date(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'){
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Fuso horário inválido.');
