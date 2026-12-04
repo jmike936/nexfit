@@ -160,3 +160,13 @@ test('treats a malformed top-level session collection as empty',()=>{
   assert.equal(result.acuteToChronicRatio,null);
  }
 });
+
+test('rejects impossible calendar dates inside ISO timestamps',()=>{
+ const result=summarizeLoad([
+  {date:'2026-02-31T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-13-01T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2024-02-29T09:00:00Z',rpe:5,durationSeconds:3600}
+ ],'2026-03-04T12:00:00Z','UTC');
+ assert.equal(result.total28DayLoad,300);
+ assert.equal(result.acuteLoad,0);
+});
