@@ -14,11 +14,11 @@
  function calculateSessionLoad({rpe,durationSeconds}={}){
   const missing=value=>value===null||value===undefined||(typeof value==='string'&&!value.trim());
   const numericInput=value=>typeof value==='number'||typeof value==='string';
-  if(missing(rpe))throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
-  if(missing(durationSeconds))throw new RangeError('A duração da sessão deve ser maior que zero.');
+  if(missing(rpe)||!numericInput(rpe))throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
+  if(missing(durationSeconds)||!numericInput(durationSeconds))throw new RangeError('A duração da sessão deve ser maior que zero.');
   const effort=Number(rpe),duration=Number(durationSeconds);
-  if(!numericInput(rpe)||!Number.isFinite(effort)||effort<0||effort>10)throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
-  if(!numericInput(durationSeconds)||!Number.isFinite(duration)||duration<=0)throw new RangeError('A duração da sessão deve ser maior que zero.');
+  if(!Number.isFinite(effort)||effort<0||effort>10)throw new RangeError('A percepção de esforço (sRPE) deve estar entre 0 e 10.');
+  if(!Number.isFinite(duration)||duration<=0)throw new RangeError('A duração da sessão deve ser maior que zero.');
   return {rpe:effort,durationMinutes:duration/60,load:effort*(duration/60)};
  }
  function dayKey(value,timeZone){
