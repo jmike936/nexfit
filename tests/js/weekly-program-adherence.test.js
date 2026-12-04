@@ -107,7 +107,16 @@ test('loads the adherence engine as an offline app-shell asset',()=>{
  const asset='./src/goals/weekly-program-adherence.js?v='+release.build;
  assert.ok(index.includes('src="'+asset+'"'));
  assert.ok(serviceWorker.includes(asset));
- assert.match(serviceWorker,/nexfit-app-shell-v226/);
+ assert.match(serviceWorker,/nexfit-app-shell-v232/);
+});
+
+test('preserves valid early calendar years without Date.UTC year coercion',()=>{
+ const {parseDateOnly}=require('../../src/goals/weekly-program-adherence.js');
+ for(const value of ['0000-01-01','0001-01-01','0099-12-30']){
+  const date=parseDateOnly(value);
+  assert.ok(date,value);
+  assert.equal(date.toISOString().slice(0,10),value);
+ }
 });
 
 test('validates date-only calendar keys without timezone drift',()=>{
