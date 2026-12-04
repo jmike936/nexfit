@@ -24,6 +24,12 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('assessment directory RPC resolves display names without exposing email', () => {
+  assert.ok(ui.includes("rpc('nexfit_assessment_parties')"));
+  assert.ok(ui.includes("row.display_name"));
+  assert.ok(!ui.includes("row.email"));
+});
+
 test('professional photos use a short-lived signed URL and separate consent scope', () => {
   assert.match(ui, /createSignedUrl\(photo\.object_path,300\)/);
   assert.ok(migration.includes("consent.category='progress_photos'"), 'photo access must use its own consent category');
