@@ -102,11 +102,14 @@ BEGIN
 END $$;
 RESET ROLE;
 
-DO $$
-DECLARE definer boolean;
+DO $
+DECLARE definer boolean; fixed_path boolean;
 BEGIN
- SELECT prosecdef INTO definer FROM pg_proc WHERE oid='public.nexfit_update_assessment(uuid,timestamptz,text,text,text,text,jsonb)'::regprocedure;
+ SELECT prosecdef,COALESCE(proconfig::text,'') LIKE '%search_path=%'
+ INTO definer,fixed_path FROM pg_proc
+ WHERE oid='public.nexfit_update_assessment(uuid,timestamptz,text,text,text,text,jsonb)'::regprocedure;
  IF definer THEN RAISE EXCEPTION 'Assessment update RPC must be SECURITY INVOKER'; END IF;
+ IF NOT fixed_path THEN RAISE EXCEPTION 'Assessment update RPC must pin search_path'; END IF;
  IF has_function_privilege('anon','public.nexfit_update_assessment(uuid,timestamptz,text,text,text,text,jsonb)','EXECUTE')
  THEN RAISE EXCEPTION 'anon can execute assessment update RPC'; END IF;
  IF has_function_privilege('service_role','public.nexfit_update_assessment(uuid,timestamptz,text,text,text,text,jsonb)','EXECUTE')
