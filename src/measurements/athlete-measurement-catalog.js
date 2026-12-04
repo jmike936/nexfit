@@ -31,12 +31,42 @@
   {key:'calf_left',label:'Panturrilha esquerda',group:'Circunferências',unit:'cm',min:10,max:80,step:0.1,placeholder:'Ex.: 38'},
   {key:'calf_right',label:'Panturrilha direita',group:'Circunferências',unit:'cm',min:10,max:80,step:0.1,placeholder:'Ex.: 38'}
  ]);
+ const GROUP_GUIDANCE=Object.freeze({
+  'Composição corporal':'Use balança nivelada, sem calçados e em condições semelhantes. Para percentual de gordura, transcreva o resultado do método/equipamento e registre o protocolo; o app não calcula esse percentual.',
+  'Dobras cutâneas':'Aferição com adipômetro calibrado e, preferencialmente, avaliador treinado. Marque os pontos e a orientação conforme o protocolo escolhido, repita as leituras e use a média prevista pelo método. Protocolos diferentes não devem ser misturados.',
+  'Circunferências':'Use fita antropométrica inextensível, nivelada e encostada sem comprimir a pele. Mantenha postura, lado, posição muscular e ponto anatômico constantes. Cintura e abdômen são medidas distintas.'
+ });
+ const METRIC_GUIDANCE=Object.freeze({
+  waist:'Use o marco anatômico definido pelo protocolo e mantenha o mesmo ponto nas reavaliações.',
+  abdomen:'Escolha um nível anatômico consistente, como o umbilical quando previsto pelo protocolo.',
+  hip:'Mantenha a fita horizontal no maior perímetro dos glúteos.',
+  chest:'Use o nível torácico estabelecido pelo protocolo, mantendo postura e respiração consistentes.',
+  arm_left:'Defina se o braço será medido relaxado ou flexionado e mantenha a mesma posição.',
+  arm_right:'Defina se o braço será medido relaxado ou flexionado e mantenha a mesma posição.',
+  forearm_left:'Use o ponto definido pelo protocolo (frequentemente o maior perímetro) e mantenha a posição do antebraço.',
+  forearm_right:'Use o ponto definido pelo protocolo (frequentemente o maior perímetro) e mantenha a posição do antebraço.',
+  thigh_left:'Use o ponto definido pelo protocolo, como o meio da coxa quando aplicável, e repita no mesmo lado.',
+  thigh_right:'Use o ponto definido pelo protocolo, como o meio da coxa quando aplicável, e repita no mesmo lado.',
+  calf_left:'Use o maior perímetro ou o ponto definido pelo protocolo, com o peso distribuído igualmente.',
+  calf_right:'Use o maior perímetro ou o ponto definido pelo protocolo, com o peso distribuído igualmente.',
+  skinfold_biceps:'Face anterior do braço; o ponto exato e a orientação dependem do protocolo.',
+  skinfold_triceps:'Face posterior do braço; o ponto exato e a orientação dependem do protocolo.',
+  skinfold_subscapular:'Região inferior à escápula; marque o ponto conforme o protocolo.',
+  skinfold_chest:'Região peitoral; o ponto e a orientação variam entre protocolos.',
+  skinfold_midaxillary:'Linha axilar média; a altura exata é definida pelo protocolo.',
+  skinfold_iliac_crest:'Região da crista ilíaca; siga o ponto e a orientação do protocolo.',
+  skinfold_supraspinale:'Ponto supraespinal do protocolo; não confundir com supra-ilíaca.',
+  skinfold_suprailiac:'Região supra-ilíaca conforme o protocolo; é distinta da crista ilíaca e da supraespinal.',
+  skinfold_abdominal:'Região abdominal; use o ponto e a orientação definidos pelo protocolo.',
+  skinfold_thigh:'Face anterior da coxa; o ponto exato depende do protocolo.',
+  skinfold_medial_calf:'Face medial da panturrilha; use o ponto definido pelo protocolo.'
+ });
  function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
  function renderMetricFields(options={}){
   const disabled=options.disabled!==false,groups=[...new Set(METRICS.map(metric=>metric.group))];
   return groups.map(group=>{
-   const fields=METRICS.filter(metric=>metric.group===group).map(metric=>'<div class="field assessment-metric"><label for="assessment-'+escapeHtml(metric.key)+'">'+escapeHtml(metric.label)+' <span class="assessment-unit">('+escapeHtml(metric.unit)+')</span></label><input id="assessment-'+escapeHtml(metric.key)+'" name="'+escapeHtml(metric.key)+'" type="number" inputmode="decimal" min="'+metric.min+'" max="'+metric.max+'" step="'+metric.step+'" placeholder="'+escapeHtml(metric.placeholder)+'"'+(disabled?' disabled aria-disabled="true"':'')+'></div>').join('');
-   return '<section class="assessment-metric-group"><h3>'+escapeHtml(group)+'</h3><div class="assessment-metric-grid">'+fields+'</div></section>';
+   const fields=METRICS.filter(metric=>metric.group===group).map(metric=>'<div class="field assessment-metric"><label for="assessment-'+escapeHtml(metric.key)+'">'+escapeHtml(metric.label)+' <span class="assessment-unit">('+escapeHtml(metric.unit)+')</span></label><input id="assessment-'+escapeHtml(metric.key)+'" name="'+escapeHtml(metric.key)+'" type="number" inputmode="decimal" min="'+metric.min+'" max="'+metric.max+'" step="'+metric.step+'" placeholder="'+escapeHtml(metric.placeholder)+'"'+(disabled?' disabled aria-disabled="true"':'')+'>'+(METRIC_GUIDANCE[metric.key]?'<small class="assessment-metric-help">'+escapeHtml(METRIC_GUIDANCE[metric.key])+'</small>':'')+'</div>').join('');
+   return '<section class="assessment-metric-group"><h3>'+escapeHtml(group)+'</h3><details class="assessment-measurement-guide"><summary>Orientações para '+escapeHtml(group.toLowerCase())+'</summary><p>'+escapeHtml(GROUP_GUIDANCE[group]||'Siga o protocolo definido para esta medida e mantenha a mesma técnica nas reavaliações.')+'</p></details><div class="assessment-metric-grid">'+fields+'</div></section>';
   }).join('');
  }
  return Object.freeze({METRICS,renderMetricFields});
