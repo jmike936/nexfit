@@ -24,6 +24,8 @@
   {key:'chest',label:'Tórax',group:'Circunferências',unit:'cm',min:20,max:250,step:0.1,placeholder:'Ex.: 100'},
   {key:'arm_left',label:'Braço esquerdo',group:'Circunferências',unit:'cm',min:5,max:100,step:0.1,placeholder:'Ex.: 34'},
   {key:'arm_right',label:'Braço direito',group:'Circunferências',unit:'cm',min:5,max:100,step:0.1,placeholder:'Ex.: 35'},
+  {key:'forearm_left',label:'Antebraço esquerdo',group:'Circunferências',unit:'cm',min:5,max:100,step:0.1,placeholder:'Ex.: 28'},
+  {key:'forearm_right',label:'Antebraço direito',group:'Circunferências',unit:'cm',min:5,max:100,step:0.1,placeholder:'Ex.: 28'},
   {key:'thigh_left',label:'Coxa esquerda',group:'Circunferências',unit:'cm',min:10,max:150,step:0.1,placeholder:'Ex.: 56'},
   {key:'thigh_right',label:'Coxa direita',group:'Circunferências',unit:'cm',min:10,max:150,step:0.1,placeholder:'Ex.: 57'},
   {key:'calf_left',label:'Panturrilha esquerda',group:'Circunferências',unit:'cm',min:10,max:80,step:0.1,placeholder:'Ex.: 38'},
