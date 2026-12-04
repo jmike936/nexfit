@@ -64,12 +64,12 @@ CREATE TABLE IF NOT EXISTS public.athlete_assessment_measurements (
  unit text NOT NULL CHECK (
   (metric_key='body_mass' AND unit='kg') OR
   (metric_key='body_fat_percent' AND unit='%') OR
-  (metric_key LIKE 'skinfold\\_%' AND unit='mm') OR
-  (metric_key NOT IN ('body_mass','body_fat_percent') AND metric_key NOT LIKE 'skinfold\\_%' AND unit='cm')
+  (metric_key LIKE 'skinfold\_%' AND unit='mm') OR
+  (metric_key NOT IN ('body_mass','body_fat_percent') AND metric_key NOT LIKE 'skinfold\_%' AND unit='cm')
  ),
  CHECK (
   (metric_key<>'body_fat_percent' OR value<=75) AND
-  (metric_key NOT LIKE 'skinfold\\_%' OR value<=80) AND
+  (metric_key NOT LIKE 'skinfold\_%' OR value<=80) AND
   (metric_key IN ('body_mass','body_fat_percent','skinfold_biceps','skinfold_triceps','skinfold_subscapular',
    'skinfold_chest','skinfold_midaxillary','skinfold_iliac_crest','skinfold_supraspinale',
    'skinfold_suprailiac','skinfold_abdominal','skinfold_thigh','skinfold_medial_calf') OR value<=250)
