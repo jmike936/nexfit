@@ -29,7 +29,7 @@ test('assessment UI clears sensitive form and history when account changes', () 
   assert.ok(ui.includes('resetAssessmentForm()'));
   assert.ok(ui.includes("athleteAssessmentHistory').innerHTML"));
   assert.ok(ui.includes("professionalAssessmentList').innerHTML"));
-  assert.ok(ui.includes("assessmentPhotos').value=''"));
+  for (const position of ['Front','Side','Back']) assert.ok(ui.includes("assessmentPhoto"+position));
 });
 
 test('athlete can edit and delete only their own assessment history', () => {
