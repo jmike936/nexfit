@@ -281,6 +281,7 @@ CREATE POLICY athlete_assessment_audit_events_select_owner ON public.athlete_ass
 
 REVOKE ALL ON public.athlete_assessment_consents,public.athlete_assessments,
  public.athlete_assessment_measurements,public.athlete_assessment_photos,public.athlete_assessment_audit_events FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.athlete_professional_access TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.athlete_assessments,public.athlete_assessment_measurements TO authenticated;
 GRANT SELECT,INSERT,DELETE ON public.athlete_assessment_photos TO authenticated;
 GRANT SELECT,INSERT ON public.athlete_assessment_consents TO authenticated;
