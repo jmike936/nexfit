@@ -1,6 +1,7 @@
 'use strict';
 (function(root){
  const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[]};
+ let bound=false;
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
   {key:'body_measurements',purpose:'progress_tracking',label:'Medidas corporais'},
@@ -219,10 +220,17 @@
   }catch(error){message('professionalAssessmentFeedback','Não foi possível carregar as avaliações autorizadas. '+(error.message||''),true)}
  }
  function bind(){
+  if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('athleteAssessmentForm')?.addEventListener('submit',event=>{event.preventDefault();saveAssessment()});
   $('saveAssessmentConsents')?.addEventListener('click',saveConsents);
   $('assessmentConsentProfessional')?.addEventListener('change',applySelectedConsents);
+  document.addEventListener('visibilitychange',()=>{
+   if(document.hidden||!current())return;
+   const professional=state.user?.user_metadata?.account_type==='professional';
+   const panelVisible=professional?!$('profileProfessionalMeasurements')?.hidden:(!$('profileMeasurements')?.hidden||!$('profileAssessmentPrivacy')?.hidden);
+   if(panelVisible)root.NexfitAthleteAssessmentUI?.refresh();
+  });
  }
  async function initialize(options){
   const db=options?.db,user=options?.user;if(!db||!user?.id)return;
