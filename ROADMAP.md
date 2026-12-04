@@ -448,6 +448,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [ ] Resumo semanal: o que melhorou, o que estagnou, aderência ao programa.
   - [x] Exibir tendências recentes por exercício (melhora, possível estabilidade e queda) no resumo semanal, reutilizando o critério conservador de no mínimo 5 sessões em 28 dias e variação superior a 5%. Não inferir aderência nem recomendar deload automaticamente.
   - [x] Criar núcleo puro para calcular aderência por data local e identidade estável do treino, deduplicar sessões e excluir dias futuros do denominador; sem agenda explícita, retorna “sem planejamento”, nunca 0% (PR #581).
+  - [x] Corrigir a validação de datas da agenda para preservar anos ISO `0000`–`0099`, sem a coerção histórica de `Date.UTC`; regressões cobrem `0000`, `0001` e `0099`.
   - [x] Especificar persistência de agenda por datas concretas, vínculo imutável à versão do programa, RLS e regras de edição de datas futuras. Proposta: `docs/propostas/agenda-semanal-aderencia.md`.
   - [ ] Implementar agenda visual e persistência após aprovação e validação da migration/RLS no ambiente alvo.
 
