@@ -89,11 +89,12 @@
  }
  function renderConsentControls(){
   const select=$('assessmentConsentProfessional');if(!select)return;
-  const previous=select.value;
-  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+state.links.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':'encerrado')+'</option>').join('');
-  if(state.links.some(link=>link.professional_id===previous))select.value=previous;
-  else if(state.links.length===1)select.value=state.links[0].professional_id;
-  const hasLinks=state.links.length>0,hasActive=state.links.some(link=>link.status==='active');
+  const previous=select.value,options=[...state.links];
+  state.consents.forEach(consent=>{if(!options.some(link=>link.professional_id===consent.professional_id))options.push({professional_id:consent.professional_id,status:'missing'})});
+  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+options.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':link.status==='missing'?'sem vínculo':'encerrado')+'</option>').join('');
+  if(options.some(link=>link.professional_id===previous))select.value=previous;
+  else if(options.length===1)select.value=options[0].professional_id;
+  const hasLinks=options.length>0,hasActive=state.links.some(link=>link.status==='active');
   select.disabled=!hasLinks;
   const save=$('saveAssessmentConsents');if(save)save.disabled=!hasLinks;
   const hint=$('assessmentConsentProfessionalHint');
@@ -117,14 +118,14 @@
   if(!current())return;
   const professionalId=$('assessmentConsentProfessional')?.value;
   const selectedLink=state.links.find(link=>link.professional_id===professionalId);
-  if(!professionalId||!selectedLink){message('assessmentConsentFeedback','Selecione um profissional vinculado.',true);return}
+  if(!professionalId||(!selectedLink&&!state.consents.some(row=>row.professional_id===professionalId&&!row.revoked_at))){message('assessmentConsentFeedback','Selecione um profissional vinculado ou com permissão anterior para revogar.',true);return}
   const button=$('saveAssessmentConsents');if(button)button.disabled=true;
   try{
    for(const category of CATEGORIES){
     const checkbox=document.querySelector('[data-assessment-consent="'+category.key+'"]');
     const active=state.consents.find(row=>row.professional_id===professionalId&&row.category===category.key&&row.purpose_key===category.purpose&&!row.revoked_at);
     if(checkbox?.checked&&!active){
-     if(selectedLink.status!=='active')throw new Error('Só é possível conceder novas permissões a um profissional com vínculo ativo.');
+     if(selectedLink?.status!=='active')throw new Error('Só é possível conceder novas permissões a um profissional com vínculo ativo.');
      const {error}=await state.db.from('athlete_assessment_consents').insert({athlete_id:state.userId,professional_id:professionalId,category:category.key,purpose_key:category.purpose,policy_version:'nexfit-assessment-consent-v1',granted_by:state.userId});
      if(error)throw error;
     }else if(!checkbox?.checked&&active){
@@ -204,7 +205,8 @@
    if(!current()||state.token!==token||state.db!==db)return;
    const host=$('professionalAssessmentList');if(!host)return;
    const grouped=new Map();
-   records.forEach(row=>{if(!grouped.has(row.athlete_id))grouped.set(row.athlete_id,[]);grouped.get(row.athlete_id).push(row)});
+   [...new Set([...records.map(row=>row.athlete_id),...photoUrls.map(photo=>photo.athlete_id)])].forEach(athleteId=>grouped.set(athleteId,[]));
+   records.forEach(row=>grouped.get(row.athlete_id)?.push(row));
    host.innerHTML=[...grouped.entries()].map(([athleteId,items])=>{
     const body=items.map(row=>{
      const values=metrics.filter(metric=>metric.assessment_id===row.id);
