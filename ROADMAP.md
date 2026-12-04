@@ -51,17 +51,17 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 ### Prioridade alta
 
 - [ ] **Registro de peso corporal:** lançamento rápido com data e histórico; gráfico com média móvel de 7 dias para contextualizar oscilações diárias, sem ocultar o valor medido.
-- [ ] **Medidas corporais:** registrar peitoral, cintura, abdômen, quadril, braço direito/esquerdo, antebraço, coxa direita/esquerda e panturrilha direita/esquerda. Exibir histórico por medida e variação em relação à medição anterior e ao início do acompanhamento; fornecer orientações consistentes de medição.
+- [ ] **Medidas corporais:** base inicial disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, coxas, panturrilhas e 11 dobras cutâneas. Ainda incluir antebraço, comparativos automáticos por medida e orientações consistentes de medição.
 - [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
 - [ ] **Comparador visual de fotos:** comparar duas datas lado a lado ou por slider sobreposto e apresentar, quando disponíveis, as variações de peso e medidas entre os registros.
-- [ ] **Privacidade e proteção das fotos:** fotos privadas por padrão; compartilhamento somente mediante escolha explícita, inicialmente limitado ao personal/profissional vinculado e autorizado. Definir armazenamento protegido, consentimento explícito, exportação e exclusão definitiva a pedido do usuário, com fluxo compatível com a LGPD. Este item é requisito bloqueador para disponibilizar fotos ou compartilhamento profissional.
+- [ ] **Privacidade e proteção das fotos:** infraestrutura inicial entregue: bucket privado separado, consentimento independente, URLs assinadas de 5 minutos e remoção de EXIF antes do upload. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
 
 ### Prioridade média
 
-- [ ] **Composição corporal:** registrar percentual de gordura, massa magra e massa gorda, manualmente ou por importação futura de bioimpedância/balança inteligente. Exibir histórico e comparação entre avaliações, identificando a origem do dado e evitando falsa precisão.
+- [ ] **Composição corporal:** percentual de gordura pode ser registrado manualmente, com protocolo identificado; massa magra e massa gorda, importação de bioimpedância/balança e comparativos ainda pendentes.
 - [ ] **Metas corporais:** metas opcionais de peso, medida ou composição, com prazo e barra de progresso. Projeções de ritmo devem ser apresentadas como estimativas incertas, sem prometer data de alcance nem incentivar mudanças inadequadas.
 - [ ] **Lembretes de check-in:** notificações semanais ou quinzenais para pesagem, medidas ou fotos, em dia/horário escolhidos pelo usuário, com controles para pausar e cancelar.
-- [ ] **Avaliações físicas periódicas:** fluxo de avaliação completa que reúna peso, medidas, fotos e composição corporal em um único registro datado, adequado a acompanhamentos mensais ou trimestrais. Permitir avaliações parciais quando o usuário não quiser registrar todos os dados.
+- [ ] **Avaliações físicas periódicas:** primeira etapa reúne medidas, protocolo, observações e fotos em registro datado; fluxo de testes de desempenho e avaliações parciais/agendamento mensal ou trimestral ainda pendentes.
 - [ ] **Relatório de evolução:** exportação em PDF/imagem com comparação entre períodos, incluindo peso, medidas, fotos e desempenho nos treinos. Compartilhamento sempre iniciado pelo usuário e com prévia dos dados incluídos.
 
 ### Prioridade baixa / futuro
@@ -69,7 +69,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 - [ ] **Correlação treino × corpo:** cruzar frequência/volume dos treinos com tendências de peso e medidas, deixando explícito que associação temporal não comprova causalidade.
 - [ ] **Integração com balanças e plataformas de saúde:** avaliar Apple Health, Google Health Connect e balanças inteligentes para importação de peso/composição. Manter como etapa futura distante, alinhada ao backlog de integrações com wearables; exige consentimento, escopo mínimo, origem/rastreabilidade dos dados e permissões claras.
 - [ ] **Indicadores complementares:** avaliar IMC, relação cintura-quadril e taxa metabólica estimada, com fórmulas, limitações e contexto informativo explícitos. Não apresentar como diagnóstico nem substituir avaliação profissional.
-- [ ] **Acompanhamento por profissional:** painel para personal/nutricionista visualizar dados dos alunos somente com autorização explícita e revogável; permitir comentários em avaliações e acompanhamento de metas, respeitando permissões e isolamento por atleta.
+- [ ] **Acompanhamento por profissional:** painel conectado com nomes de exibição e consulta somente leitura condicionada a vínculo ativo e consentimento explícito/revogável. Comentários e acompanhamento de metas ainda pendentes.
 - [ ] **Registros complementares:** avaliar hidratação, sono, alimentação simplificada e nível de energia diário. Manter o registro opcional e de baixo atrito, sem transformar o app em diário obrigatório.
 
 Princípios de produto e segurança:
@@ -495,7 +495,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] **Auditoria da linha de base e implantação:** análise das policies, grants, funções SECURITY DEFINER e Storage; migration aditiva aplicada ao projeto NEXFIT Supabase em 04/12/2026, com RLS nas cinco tabelas, bucket privado e grants restritos. Nenhum dado real de atleta foi inserido.
 - [x] **Aprovação para persistência:** autorização explícita do usuário recebida em 04/12/2026; migrations de persistência e campos de protocolo/observações aplicadas ao Supabase real após CI completo aprovado. Coleta habilitada no aplicativo somente por ação do atleta; não houve backfill nem coleta automática.
 
-- [ ] **Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.** A primeira etapa de medidas corporais e histórico está disponível; testes de desempenho, upload/gestão de fotos e agendamento ainda pendentes.
+- [ ] **Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.** Medidas, histórico e upload privado de fotos estão disponíveis; testes de desempenho, gestão/remoção de fotos e agendamento ainda pendentes.
 - [ ] Registro de velocidade da barra (VBT): velocidade média/pico por repetição, perfil carga-velocidade e perda de velocidade por série.
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
