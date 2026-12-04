@@ -35,6 +35,9 @@
   state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
   state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
   resetAssessmentForm();resetWeightForm();
+  if($('assessmentPhotoComparePanel'))$('assessmentPhotoComparePanel').hidden=true;
+  ['assessmentPhotoCompareBase','assessmentPhotoCompareOverlay'].forEach(id=>$(id)?.removeAttribute('src'));
+  ['assessmentPhotoCompareBefore','assessmentPhotoCompareAfter'].forEach(id=>{if($(id))$(id).innerHTML=''});
   if($('assessmentWeightHistory'))$('assessmentWeightHistory').innerHTML='';
   if($('assessmentWeightChart'))$('assessmentWeightChart').innerHTML='';
   ['assessmentWeightLatest','assessmentWeightAverage','assessmentWeightCount'].forEach(id=>{if($(id))$(id).textContent='—'});
@@ -173,10 +176,44 @@
    message('assessmentWeightFeedback','Não foi possível registrar o peso. '+(error.message||''),true);
   }finally{if(button)button.disabled=false}
  }
+ function updatePhotoComparePosition(){
+  const slider=$('assessmentPhotoCompareSlider'),overlay=$('assessmentPhotoCompareOverlay'),divider=$('assessmentPhotoCompareDivider');
+  const value=Math.max(0,Math.min(100,Number(slider?.value??50)));
+  if(overlay)overlay.style.clipPath='inset(0 0 0 '+value+'%)';
+  if(divider)divider.style.left=value+'%';
+ }
+ function renderPhotoComparison(){
+  const panel=$('assessmentPhotoComparePanel'),beforeSelect=$('assessmentPhotoCompareBefore'),afterSelect=$('assessmentPhotoCompareAfter');
+  if(!panel||!beforeSelect||!afterSelect)return;
+  const photos=state.photos.map(photo=>({...photo,assessment:state.assessments.find(row=>row.id===photo.assessment_id)}))
+   .filter(photo=>photo.signedUrl&&photo.assessment)
+   .sort((a,b)=>String(a.captured_at||a.assessment.measured_at).localeCompare(String(b.captured_at||b.assessment.measured_at))||String(a.id).localeCompare(String(b.id)));
+  if(photos.length<2){
+   panel.hidden=true;
+   ['assessmentPhotoCompareBase','assessmentPhotoCompareOverlay'].forEach(id=>$(id)?.removeAttribute('src'));
+   return;
+  }
+  const previousBefore=beforeSelect.value,previousAfter=afterSelect.value,ids=new Set(photos.map(photo=>photo.id));
+  let beforeId=ids.has(previousBefore)?previousBefore:photos[0].id;
+  let afterId=ids.has(previousAfter)&&previousAfter!==beforeId?previousAfter:photos[photos.length-1].id;
+  if(afterId===beforeId)afterId=photos.find(photo=>photo.id!==beforeId)?.id||'';
+  const options=photos.map(photo=>'<option value="'+esc(photo.id)+'">'+esc(dateLabel(photo.captured_at||photo.assessment.measured_at))+' · '+esc(shortId(photo.id))+'</option>').join('');
+  beforeSelect.innerHTML=options;afterSelect.innerHTML=options;
+  beforeSelect.value=beforeId;afterSelect.value=afterId;
+  const before=photos.find(photo=>photo.id===beforeId),after=photos.find(photo=>photo.id===afterId);
+  const base=$('assessmentPhotoCompareBase'),overlay=$('assessmentPhotoCompareOverlay'),stage=$('assessmentPhotoCompareStage');
+  if(!before||!after||!base||!overlay)return;
+  base.src=before.signedUrl;overlay.src=after.signedUrl;
+  base.alt='Foto anterior de '+dateLabel(before.assessment.measured_at);
+  overlay.alt='Foto posterior de '+dateLabel(after.assessment.measured_at);
+  if(stage)stage.setAttribute('aria-label','Comparando '+dateLabel(before.assessment.measured_at)+' com '+dateLabel(after.assessment.measured_at));
+  panel.hidden=false;updatePhotoComparePosition();
+ }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
   const latest=state.assessments[0];
   renderWeightTracker();
+  renderPhotoComparison();
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
   if(trend)trend.textContent=state.assessments.length?String(state.assessments.length):'0';
@@ -469,6 +506,9 @@
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('assessmentWeightForm')?.addEventListener('submit',saveQuickWeight);
+  $('assessmentPhotoCompareBefore')?.addEventListener('change',renderPhotoComparison);
+  $('assessmentPhotoCompareAfter')?.addEventListener('change',renderPhotoComparison);
+  $('assessmentPhotoCompareSlider')?.addEventListener('input',updatePhotoComparePosition);
   $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
    const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
