@@ -488,7 +488,8 @@ Evolução planejada da Biblioteca NEXFIT:
 ## Prioridade 11 — Medição avançada
 
 - [x] Elaborar proposta de modelo de dados aditivo para avaliações, VBT, resistência/FC, fotos e integrações, com RLS, consentimento e sincronização offline. Documento: `docs/propostas/modelo-medicao-avancada.md`.
-- [ ] Aguardar aprovação do modelo e das permissões antes de criar migrations ou implementar coleta de dados.
+- [x] Preparar a primeira interface de avaliações físicas no Perfil: formulário estruturado por composição corporal e circunferências, identificação de data/protocolo, visão de histórico e áreas planejadas para testes e fotos. Catálogo de métricas tipado em `src/measurements/athlete-measurement-catalog.js`; campos e ação de gravação permanecem desabilitados, sem coleta, armazenamento ou envio de valores nesta etapa.
+- [ ] Aprovar o modelo e as permissões/consentimentos antes de habilitar coleta, persistência, sincronização ou migrations.
 
 - [ ] Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.
 - [ ] Registro de velocidade da barra (VBT): velocidade média/pico por repetição, perfil carga-velocidade e perda de velocidade por série.
