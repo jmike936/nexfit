@@ -240,7 +240,7 @@ BEGIN
   THEN RAISE EXCEPTION 'Previously revoked consent was reactivated'; END IF;
   IF (SELECT count(*) FROM assessment_consent_fixture.consents WHERE revoked_at IS NOT NULL) <> 1
   THEN RAISE EXCEPTION 'Athlete could not revoke consent'; END IF;
-END $;
+END $$;
 RESET ROLE;
 
 SET ROLE authenticated;
