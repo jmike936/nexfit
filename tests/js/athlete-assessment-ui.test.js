@@ -40,6 +40,25 @@ test('athlete can edit and delete only their own assessment history', () => {
   assert.ok(ui.includes("storage.from('athlete-progress-photos').remove(paths)"));
 });
 
+test('quick weight check-in saves a single private body-mass measurement', () => {
+  assert.ok(index.includes('id="assessmentWeightForm"'));
+  assert.ok(index.includes('id="assessmentWeightDate"'));
+  assert.ok(index.includes('id="assessmentWeightValue"'));
+  assert.ok(index.includes('id="assessmentWeightAverage"'));
+  assert.ok(ui.includes('async function saveQuickWeight'));
+  assert.ok(ui.includes("metric_key:'body_mass',value,unit:'kg'"));
+  assert.ok(ui.includes("protocol_label:'Pesagem rápida'"));
+  assert.ok(ui.includes("assessmentWeightForm')?.addEventListener('submit',saveQuickWeight)"));
+});
+
+test('weight trend reports a seven-day rolling average without imputing missing days', () => {
+  assert.ok(ui.includes('function renderWeightTracker()'));
+  assert.ok(ui.includes('dailyAverages'));
+  assert.ok(ui.includes('Média de 7 dias com pesagem'));
+  assert.ok(ui.includes('Últimos 14 dias'));
+  assert.ok(ui.includes('sem preencher dias sem registro'));
+});
+
 test('assessment history compares matching metrics without assigning improvement labels', () => {
   assert.ok(index.includes('id="assessmentComparison"'));
   assert.ok(ui.includes('Variação desde a avaliação anterior'));
