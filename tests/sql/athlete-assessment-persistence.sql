@@ -107,7 +107,7 @@ RESET ROLE;
 -- Professional B has performance-only consent; body measurements and photos remain hidden.
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000004';
-DO $
+DO $performance_pro_b$
 DECLARE changed_rows integer;
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>1 THEN RAISE EXCEPTION 'Performance consent did not expose its assessment'; END IF;
@@ -118,7 +118,7 @@ BEGIN
  UPDATE public.athlete_assessment_performance_tests SET result_value=1;
  GET DIAGNOSTICS changed_rows=ROW_COUNT;
  IF changed_rows<>0 THEN RAISE EXCEPTION 'Professional modified athlete performance tests'; END IF;
-END $;
+END $performance_pro_b$;
 RESET ROLE;
 
 -- Professional C has photo-only consent: it exposes the photo, never body measurements.
@@ -163,11 +163,11 @@ RESET ROLE;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000004';
-DO $
+DO $revoked_performance$
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>0 THEN RAISE EXCEPTION 'Revoked performance consent still exposes assessments'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_performance_tests)<>0 THEN RAISE EXCEPTION 'Revoked performance consent still exposes test results'; END IF;
-END $;
+END $revoked_performance$;
 RESET ROLE;
 
 SET ROLE authenticated;
@@ -211,7 +211,7 @@ END $$;
 RESET ROLE;
 
 SET ROLE anon;
-DO $
+DO $anon_assessment$
 DECLARE denied_assessments boolean:=false; denied_tests boolean:=false;
 BEGIN
  BEGIN PERFORM count(*) FROM public.athlete_assessments;
@@ -219,7 +219,7 @@ BEGIN
  BEGIN PERFORM count(*) FROM public.athlete_assessment_performance_tests;
  EXCEPTION WHEN insufficient_privilege THEN denied_tests:=true; END;
  IF NOT denied_assessments OR NOT denied_tests THEN RAISE EXCEPTION 'anon unexpectedly accessed assessment data'; END IF;
-END $;
+END $anon_assessment$;
 RESET ROLE;
 
 ROLLBACK;
