@@ -124,3 +124,112 @@ Tokens OAuth ficam em cofre/secret manager ou mecanismo seguro do backend, nunca
 - Aprovar consentimento granular por categoria e permissões profissionais separadas das permissões de treino.
 
 **Não implementar tabelas, migrations, coleta de dados ou integrações até a aprovação deste modelo.**
+
+
+## 8. Complemento obrigatório para avaliações antropométricas e dobras cutâneas
+
+### Catálogo de pontos
+
+O catálogo inicial da interface contém onze campos independentes em milímetros:
+
+- Bíceps;
+- Tríceps;
+- Subescapular;
+- Peitoral;
+- Axilar média;
+- Crista ilíaca;
+- Supraespinal;
+- Supra-ilíaca;
+- Abdominal;
+- Coxa anterior;
+- Panturrilha medial.
+
+Os nomes representam locais anatômicos distintos. **Crista ilíaca, supraespinal e supra-ilíaca não devem ser tratados como sinônimos**, nem reutilizar a mesma chave de métrica. O rótulo “coxa anterior” explicita o local previsto em protocolos como ISAK. O catálogo deve continuar com chaves estáveis e unidade `mm`.
+
+### Identificação do protocolo e validade de cálculos
+
+O cabeçalho da avaliação deve preservar, além do nome legível:
+
+- `protocol_key` e versão da equação/tabela;
+- sexo fisiológico ou parâmetro exigido pela equação, somente quando necessário ao cálculo e informado com finalidade explícita;
+- idade na data da avaliação, derivada de data de nascimento apenas no momento do cálculo ou registrada como faixa/valor mínimo necessário;
+- lado corporal e condições de coleta, quando exigidos pelo protocolo;
+- responsável pela coleta e qualificação/método de avaliação, quando aplicável.
+
+Jackson-Pollock 3 e 7 pontos possuem equações específicas e não devem ser selecionados como se fossem fórmulas universais sem os parâmetros exigidos. Durnin-Womersley, Faulkner e ISAK também devem preservar o conjunto de pontos, a convenção de coleta e a equação aplicável. O aplicativo não deve inferir sexo, idade, lado, protocolo ou equação ausentes. Se qualquer requisito estiver ausente, mostrar as medidas brutas e não produzir percentual calculado.
+
+O percentual informado por balança ou profissional deve ser armazenado como resultado independente, com origem/método identificados; não deve ser sobrescrito por percentual estimado a partir das dobras.
+
+### Granularidade e integridade
+
+- Cada dobra é uma linha de medida vinculada a uma avaliação, com chave anatômica, valor, unidade, lado e, opcionalmente, repetição.
+- Não usar um único JSON sem validação para todas as medidas.
+- O banco deve validar unidade permitida por chave, valor positivo e limites plausíveis conservadores; limites de alerta não substituem avaliação profissional.
+- Repetições (por exemplo, 1ª, 2ª e 3ª leitura) devem ser preservadas quando o protocolo exigir, sem calcular média silenciosamente.
+- Comparações e gráficos devem exigir mesma chave anatômica, unidade, lado e método comparável. Se protocolos ou condições diferirem, exibir a diferença e evitar comparativo direto.
+- O registro deve distinguir `measured_at`, `created_at` e `synced_at`.
+
+## 9. Especificação do consentimento granular e revogável
+
+O consentimento não é uma propriedade implícita do vínculo atleta-profissional. O vínculo atual em `athlete_professional_access` continua servindo para gestão de treinos e histórico conforme suas flags existentes; ele **não** autoriza medidas, testes, fotos ou dados de saúde.
+
+### Escopo mínimo de cada autorização
+
+Cada concessão deve ser vinculada a:
+- atleta (`athlete_id`);
+- profissional específico (`professional_id`), nunca “qualquer profissional”;
+- categoria (`body_measurements`, `performance_tests`, `progress_photos` ou `health_metrics`);
+- finalidade específica e versionada (`purpose_key`, `policy_version`);
+- instante de concessão, ator autenticado e origem;
+- estado/revogação, com instante, ator e motivo opcional.
+
+O atleta é o único ator que pode conceder ou revogar o acesso do profissional aos seus dados sensíveis. O profissional pode solicitar acesso, mas não criar consentimento em nome do atleta. A autorização deve expirar/revogar se o vínculo profissional for encerrado, sem reativação automática quando um vínculo for recriado.
+
+### Modelo aditivo recomendado
+
+Manter `athlete_data_consents` como registro de concessões individuais (não sobrescrever o histórico). Recomenda-se incluir `professional_id`, `category`, `purpose_key`, `policy_version`, `granted_at`, `granted_by`, `revoked_at`, `revoked_by`, `revocation_reason`, `created_at` e `updated_at`. Uma restrição/índice parcial deve impedir concessões ativas duplicadas para o mesmo atleta, profissional, categoria e finalidade.
+
+Criar uma trilha append-only `athlete_data_access_events` para concessão, revogação, leitura/exportação profissional e exclusão. Registrar ator, atleta, profissional, categoria, ação, referência do registro e timestamp; não copiar valores corporais, notas clínicas, URLs assinadas ou conteúdo de fotos para a auditoria. Eventos de leitura em massa podem ser agregados por operação, mantendo rastreabilidade sem gravar cada pixel/valor.
+
+### Autorização em todas as camadas
+
+- RLS de cada tabela sensível deve permitir o atleta proprietário e o profissional somente quando coexistirem vínculo `status='active'` e consentimento ativo para aquele profissional, categoria e finalidade.
+- Não reutilizar `can_view_history` nem `can_manage_programs` como substituto do consentimento.
+- Não criar policies permissivas paralelas que ampliem acesso por OR. Revisar a coleção completa de policies da tabela em cada migration.
+- Funções `SECURITY DEFINER` devem validar `auth.uid()`, identidade do atleta, vínculo, consentimento e categoria internamente; revogar EXECUTE de `PUBLIC`/anon e conceder somente aos papéis necessários.
+- O profissional nunca pode consultar por UUID arbitrário e confiar no filtro da interface. Toda consulta, RPC e Storage deve repetir a autorização no servidor.
+- Fotos devem usar bucket privado separado de avatares, paths não previsíveis, policies por atleta/consentimento e URLs assinadas de curta duração. Não guardar URL assinada no banco nem em cache offline.
+- Revogação deve bloquear imediatamente novas leituras/URLs e novas sincronizações. URLs já emitidas devem ter validade curta; não é possível “recolher” um arquivo que já foi baixado pelo destinatário, fato que deve ser explicado ao atleta.
+- Não colocar medidas/fotos/FC em notificações, logs de analytics, mensagens de erro ou caches compartilhados.
+- O app deve particionar filas offline por conta e não manter cópias locais acessíveis ao profissional após revogação/troca de conta.
+
+### Testes de segurança obrigatórios antes de habilitar gravação
+
+Fixtures PostgreSQL efêmeras devem cobrir no mínimo:
+1. atleta A lê/escreve suas avaliações; atleta B não lê nem altera A;
+2. profissional sem vínculo não lê, mesmo conhecendo UUID;
+3. vínculo ativo sem consentimento não lê;
+4. consentimento de medidas não autoriza testes, fotos ou saúde;
+5. consentimento concedido ao profissional A não autoriza profissional B;
+6. profissional com `can_view_history=false` e consentimento sensível ativo ainda depende da política explícita definida para a categoria; não herdar permissões de histórico;
+7. profissional com consentimento revogado perde SELECT/RPC/Storage imediatamente;
+8. vínculo revogado bloqueia acesso mesmo com registro de consentimento ainda presente;
+9. profissional não consegue conceder consentimento nem alterar `athlete_id`/ `professional_id`;
+10. atleta pode revogar sem participação do profissional;
+11. papel `anon` não executa RPC privilegiada nem lê Storage;
+12. duas sessões/contas e retries offline não cruzam proprietários nem duplicam registros.
+
+Além dos testes RLS, executar verificação de grants/ACL, policies completas (incluindo policies antigas permissivas), bucket privado e URLs assinadas. Testes unitários isolados não substituem essas verificações.
+
+## 10. Sequência segura de entrega
+
+1. Aprovar categorias, finalidades, retenção, exportação e exclusão.
+2. Fechar o dicionário de métricas, protocolos e requisitos de cálculo com profissional habilitado.
+3. Implementar testes SQL de isolamento e consentimento no PostgreSQL efêmero, antes da migration.
+4. Preparar migrations aditivas e políticas/RPCs mínimas; revisar todas as policies existentes e grants.
+5. Aplicar primeiro em ambiente Supabase descartável/homologação com usuários sintéticos e Storage de teste.
+6. Validar revogação, URLs assinadas, troca de conta, sincronização offline, exportação e exclusão.
+7. Fazer backup verificável e obter aprovação explícita antes de qualquer alteração no Supabase real.
+8. Somente após confirmação de schema e RLS no ambiente alvo, habilitar UI de gravação e sincronização.
+
+**Estado permanece documental:** este complemento não cria migration, tabela, policy, bucket, grant, consentimento ou dado; não executa consulta nem alteração no Supabase.
