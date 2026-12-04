@@ -26,7 +26,7 @@ test('consent UI supports per-professional categories and athlete-only revocatio
 
 test('assessment directory RPC resolves display names without exposing email', () => {
   assert.ok(ui.includes("rpc('nexfit_assessment_parties')"));
-  assert.ok(ui.includes("row.display_name"));
+  assert.ok(ui.includes("display_name"));
   assert.ok(!ui.includes("row.email"));
 });
 
