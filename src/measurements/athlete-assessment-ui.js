@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
  const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[],parties:[],photos:[]};
- let bound=false;
+ let bound=false,editingAssessmentId=null;
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
   {key:'body_measurements',purpose:'progress_tracking',label:'Medidas corporais'},
@@ -31,7 +31,18 @@
  function protocolLabel(row){return row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||'Método não informado'}
  function metricLabel(key){return root.NexfitAthleteMeasurementCatalog?.METRICS?.find(metric=>metric.key===key)?.label||String(key).replaceAll('_',' ')}
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
- function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[]}
+ function reset(){
+  state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
+  state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
+  resetAssessmentForm();
+  if($('athleteAssessmentHistory'))$('athleteAssessmentHistory').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação registrada</strong></div>';
+  if($('professionalAssessmentList'))$('professionalAssessmentList').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação compartilhada</strong></div>';
+  ['assessmentSummaryCount','assessmentSummaryTrend','assessmentSummaryMetrics','professionalAssessmentSummaryAthletes','professionalAssessmentSummaryCount'].forEach(id=>{if($(id))$(id).textContent='—'});
+  if($('assessmentComparison'))$('assessmentComparison').innerHTML='<strong>Variação desde a avaliação anterior</strong><p>O comparativo aparecerá depois de uma segunda avaliação com medidas registradas.</p>';
+  if($('assessmentConsentProfessional'))$('assessmentConsentProfessional').innerHTML='<option value="">Selecione um profissional vinculado</option>';
+  if($('assessmentConsentControls'))$('assessmentConsentControls').innerHTML='';
+  message('assessmentFormFeedback','');message('assessmentConsentFeedback','');
+ }
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
@@ -113,9 +124,75 @@
    const values=state.measurements.filter(item=>item.assessment_id===assessment.id);
    const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(metricLabel(item.metric_key))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
    const photos=state.photos.filter(photo=>photo.assessment_id===assessment.id).map(photo=>'<img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso do atleta" src="'+esc(photo.signedUrl)+'">').join('');
-   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+'</article>';
+   const actions='<div class="assessment-history-actions"><button type="button" class="secondary" data-edit-assessment="'+esc(assessment.id)+'">Editar</button><button type="button" class="secondary" data-delete-assessment="'+esc(assessment.id)+'">Excluir</button></div>';
+   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+actions+'</article>';
   }).join('');
   host.innerHTML=rows;
+ }
+ function dateInputValue(value){
+  const date=new Date(value);if(Number.isNaN(date.getTime()))return localDate();
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+ }
+ function resetAssessmentForm(){
+  editingAssessmentId=null;
+  if($('assessmentFormTitle'))$('assessmentFormTitle').textContent='Nova avaliação';
+  if($('saveAthleteAssessment'))$('saveAthleteAssessment').textContent='Salvar avaliação';
+  if($('cancelAssessmentEdit'))$('cancelAssessmentEdit').hidden=true;
+  if($('assessmentDate'))$('assessmentDate').value=localDate();
+  if($('assessmentProtocol'))$('assessmentProtocol').value='';
+  if($('assessmentNotes'))$('assessmentNotes').value='';
+  $('athleteAssessmentMetrics')?.querySelectorAll('input[name]').forEach(input=>{input.value=''});
+  if($('assessmentPhotos')){$('assessmentPhotos').value='';$('assessmentPhotos').disabled=false}
+  if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='Até 5 fotos por avaliação, 20 MB cada. As imagens serão redimensionadas e terão metadados EXIF removidos.';
+ }
+ function startEditAssessment(id){
+  if(!current())return;
+  const assessment=state.assessments.find(row=>row.id===id);if(!assessment)return;
+  editingAssessmentId=id;
+  if($('assessmentFormTitle'))$('assessmentFormTitle').textContent='Editar avaliação';
+  if($('saveAthleteAssessment'))$('saveAthleteAssessment').textContent='Salvar alterações';
+  if($('cancelAssessmentEdit'))$('cancelAssessmentEdit').hidden=false;
+  if($('assessmentDate'))$('assessmentDate').value=dateInputValue(assessment.measured_at);
+  const protocol=$('assessmentProtocol');
+  if(protocol){
+   const keyEntry=Object.entries(PROTOCOL_KEYS).find(([,key])=>key===assessment.protocol_key);
+   if(keyEntry)protocol.value=keyEntry[0];
+   else{
+    const option=[...protocol.options].find(item=>item.textContent.trim()===assessment.protocol_label);
+    protocol.value=option?.value||'';
+   }
+  }
+  if($('assessmentNotes'))$('assessmentNotes').value=assessment.notes||'';
+  const values=state.measurements.filter(row=>row.assessment_id===id);
+  $('athleteAssessmentMetrics')?.querySelectorAll('input[name]').forEach(input=>{
+   const value=values.find(row=>row.metric_key===input.name);input.value=value?String(value.value):'';
+  });
+  if($('assessmentPhotos')){$('assessmentPhotos').value='';$('assessmentPhotos').disabled=true}
+  if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='As fotos já anexadas serão mantidas. Para adicionar novas fotos, crie uma nova avaliação.';
+  message('assessmentFormFeedback','Editando avaliação de '+dateLabel(assessment.measured_at)+'.');
+  $('athleteAssessmentForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+ async function deleteAssessment(id){
+  if(!current())return;
+  const assessment=state.assessments.find(row=>row.id===id);if(!assessment)return;
+  const confirmed=typeof root.openAppDialog==='function'
+   ?await root.openAppDialog({title:'Excluir avaliação?',message:'A avaliação, suas medidas e os vínculos com fotos serão removidos. Esta ação não pode ser desfeita.',confirmText:'Excluir avaliação',cancelText:'Manter'})
+   :root.confirm('Excluir esta avaliação e suas medidas?');
+  if(!confirmed)return;
+  const db=state.db,userId=state.userId;
+  const photos=await db.from('athlete_assessment_photos').select('object_path').eq('assessment_id',id).eq('athlete_id',userId);
+  if(photos.error){message('assessmentFormFeedback','Não foi possível preparar a exclusão. '+(photos.error.message||''),true);return}
+  const deleted=await db.from('athlete_assessments').delete().eq('id',id).eq('athlete_id',userId);
+  if(deleted.error){message('assessmentFormFeedback','Não foi possível excluir a avaliação. '+(deleted.error.message||''),true);return}
+  let warning='';
+  const paths=(photos.data||[]).map(row=>row.object_path);
+  if(paths.length){
+   const removed=await db.storage.from('athlete-progress-photos').remove(paths);
+   if(removed.error)warning=' A avaliação foi excluída, mas algumas imagens podem exigir limpeza posterior.';
+  }
+  if(editingAssessmentId===id)resetAssessmentForm();
+  message('assessmentFormFeedback',warning||'Avaliação excluída com segurança.',!!warning);
+  await loadOwner();
  }
  function renderConsentControls(){
   const select=$('assessmentConsentProfessional');if(!select)return;
@@ -213,7 +290,7 @@
   if(!current())return;
   const date=$('assessmentDate')?.value,protocolValue=$('assessmentProtocol')?.value||'',protocolKey=PROTOCOL_KEYS[protocolValue]||null;
   if(!date||Number.isNaN(new Date(date+'T12:00:00').getTime())){message('assessmentFormFeedback','Informe uma data válida.',true);return}
-  const host=$('athleteAssessmentMetrics'),photoFiles=[...($('assessmentPhotos')?.files||[])];
+  const host=$('athleteAssessmentMetrics'),editingId=editingAssessmentId,photoFiles=editingId?[]:[...($('assessmentPhotos')?.files||[])];
   const measurements=[...(host?.querySelectorAll('input[name]')||[])].filter(input=>input.value.trim()!=='').map(input=>({metric_key:input.name,value:Number(input.value),unit:input.closest('.assessment-metric')?.querySelector('.assessment-unit')?.textContent?.replace(/[()]/g,'').trim()||''}));
   if(photoFiles.length>5){message('assessmentFormFeedback','Selecione no máximo 5 fotos por avaliação.',true);return}
   if(!measurements.length||measurements.some(item=>!Number.isFinite(item.value)||item.value<=0)){message('assessmentFormFeedback','Informe ao menos uma medida válida.',true);return}
@@ -227,6 +304,18 @@
   const button=$('saveAthleteAssessment');if(button)button.disabled=true;
   const db=state.db,userId=state.userId;let assessmentId=null;
   try{
+   if(editingId){
+    const updated=await db.rpc('nexfit_update_assessment',{
+     p_assessment_id:editingId,p_measured_at:payload.measured_at,p_protocol_key:payload.protocol_key,
+     p_protocol_version:payload.protocol_version,p_protocol_label:payload.protocol_label,p_notes:payload.notes,
+     p_measurements:measurements
+    });
+    if(updated.error)throw updated.error;
+    resetAssessmentForm();
+    message('assessmentFormFeedback','Avaliação atualizada com segurança.');
+    await loadOwner();
+    return;
+   }
    const created=await db.from('athlete_assessments').insert(payload).select('id').single();
    if(created.error)throw created.error;
    assessmentId=created.data.id;
@@ -234,12 +323,7 @@
    const saved=await db.from('athlete_assessment_measurements').insert(rows);
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
-   host?.querySelectorAll('input[name]').forEach(input=>{input.value=''});
-   if($('assessmentNotes'))$('assessmentNotes').value='';
-   if($('assessmentProtocol'))$('assessmentProtocol').value='';
-   if($('assessmentDate'))$('assessmentDate').value=localDate();
-   if($('assessmentPhotos'))$('assessmentPhotos').value='';
-   if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='Fotos opcionais; o acesso profissional é sempre separado.';
+   resetAssessmentForm();
    message('assessmentFormFeedback',photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.');
    await loadOwner();
   }catch(error){
@@ -301,6 +385,12 @@
  function bind(){
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
+  $('athleteAssessmentHistory')?.addEventListener('click',event=>{
+   const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
+   if(edit)startEditAssessment(edit.getAttribute('data-edit-assessment'));
+   else if(remove)deleteAssessment(remove.getAttribute('data-delete-assessment'));
+  });
   $('athleteAssessmentForm')?.addEventListener('submit',event=>{event.preventDefault();saveAssessment()});
   $('saveAssessmentConsents')?.addEventListener('click',saveConsents);
   $('assessmentConsentProfessional')?.addEventListener('change',applySelectedConsents);

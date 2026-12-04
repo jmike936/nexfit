@@ -24,6 +24,22 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('assessment UI clears sensitive form and history when account changes', () => {
+  assert.ok(ui.includes('resetAssessmentForm()'));
+  assert.ok(ui.includes("athleteAssessmentHistory').innerHTML"));
+  assert.ok(ui.includes("professionalAssessmentList').innerHTML"));
+  assert.ok(ui.includes("assessmentPhotos').value=''"));
+});
+
+test('athlete can edit and delete only their own assessment history', () => {
+  assert.ok(index.includes('id="assessmentFormTitle"'));
+  assert.ok(index.includes('id="cancelAssessmentEdit"'));
+  assert.ok(ui.includes("rpc('nexfit_update_assessment'"));
+  assert.ok(ui.includes('data-edit-assessment'));
+  assert.ok(ui.includes('data-delete-assessment'));
+  assert.ok(ui.includes("storage.from('athlete-progress-photos').remove(paths)"));
+});
+
 test('assessment history compares matching metrics without assigning improvement labels', () => {
   assert.ok(index.includes('id="assessmentComparison"'));
   assert.ok(ui.includes('Variação desde a avaliação anterior'));
@@ -63,6 +79,6 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.115/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.115/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.116/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.116/);
 });

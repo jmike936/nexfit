@@ -80,6 +80,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/athlete-assessment-persistence.sql
       - name: Verify consent-scoped assessment party directory RPC
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/assessment-party-directory.sql
+      - name: Verify atomic athlete assessment editing contract
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/assessment-edit-contract.sql
       - name: Verify schema objects and activity RLS isolation
         shell: bash
         run: |
