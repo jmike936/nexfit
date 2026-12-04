@@ -28,6 +28,7 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 ## Migração de avaliações físicas (proposta em PR #599)
 
 - `20261204190000_athlete_assessment_persistence.sql` (PR #599): adiciona tabelas próprias para avaliações, medidas, consentimentos e metadados de fotos; RLS exige vínculo ativo e consentimento granular para leitura profissional; Storage privado separado e auditoria sem valores. Migration aditiva; validar revogação, categoria/finalidade, bucket e inventário completo de policies no projeto-alvo antes da aplicação.
+- `20261204191500_assessment_notes_protocol_label.sql` (PR #600): acrescenta observações e rótulo legível do protocolo à avaliação; colunas cobertas pelo RLS já existente, com limites de tamanho. Aplicar depois da migration base.
 
 ## Dependências relevantes
 
