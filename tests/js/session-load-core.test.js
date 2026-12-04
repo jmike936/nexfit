@@ -109,7 +109,7 @@ test('keeps date-only session values on their calendar day in the athlete timezo
 test('rejects impossible date-only session values',()=>{
  const result=summarizeLoad([
   {date:'2026-02-31',rpe:5,durationSeconds:3600}
- ],'2026-03-04T12:00:00Z','America/Fortaleza');
+ ],'2026-03-10T12:00:00Z','America/Fortaleza');
  assert.equal(result.total28DayLoad,0);
 });
 
@@ -159,4 +159,14 @@ test('treats a malformed top-level session collection as empty',()=>{
   assert.equal(result.total28DayLoad,0);
   assert.equal(result.acuteToChronicRatio,null);
  }
+});
+
+test('rejects impossible calendar dates inside ISO timestamps',()=>{
+ const result=summarizeLoad([
+  {date:'2026-02-31T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-13-01T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-02-28T09:00:00Z',rpe:5,durationSeconds:3600}
+ ],'2026-03-10T12:00:00Z','UTC');
+ assert.equal(result.total28DayLoad,300);
+ assert.equal(result.acuteLoad,0);
 });

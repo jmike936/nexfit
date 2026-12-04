@@ -21,12 +21,20 @@
   if(!Number.isFinite(duration)||duration<=0)throw new RangeError('A duração da sessão deve ser maior que zero.');
   return {rpe:effort,durationMinutes:duration/60,load:effort*(duration/60)};
  }
+ function isValidCalendarDate(year,month,day){
+  const calendarDate=new Date(utcCalendarDay(year,month,day));
+  return calendarDate.getUTCFullYear()===year&&calendarDate.getUTCMonth()===month-1&&calendarDate.getUTCDate()===day;
+ }
  function dayKey(value,timeZone){
-  if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
-   const [year,month,day]=value.split('-').map(Number);
-   const calendarDate=new Date(utcCalendarDay(year,month,day));
-   if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
-   return calendarDate.getTime();
+  if(typeof value==='string'){
+   const dateOnly=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+   const isoTimestamp=value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
+   const calendarMatch=dateOnly||isoTimestamp;
+   if(calendarMatch){
+    const year=Number(calendarMatch[1]),month=Number(calendarMatch[2]),day=Number(calendarMatch[3]);
+    if(!isValidCalendarDate(year,month,day))return null;
+    if(dateOnly)return utcCalendarDay(year,month,day);
+   }
   }
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return null;
