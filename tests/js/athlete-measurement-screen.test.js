@@ -22,7 +22,7 @@ test('defines stable body measurement keys, units and sensible input bounds',()=
  }
 });
 
-test('includes seven individually recorded skinfold sites in millimeters',()=>{
+test('includes eleven individually recorded skinfold sites in millimeters',()=>{
  const folds=catalog.METRICS.filter(metric=>metric.group==='Dobras cutâneas');
  assert.deepEqual(folds.map(metric=>metric.key),[
   'skinfold_biceps','skinfold_iliac_crest','skinfold_supraspinale','skinfold_medial_calf',
@@ -40,14 +40,14 @@ test('includes seven individually recorded skinfold sites in millimeters',()=>{
  assert.match(html,/Axilar média/);
  assert.match(html,/Supra-ilíaca/);
  assert.match(html,/Abdominal/);
- assert.match(html,/Coxa/);
+ assert.match(html,/Coxa anterior/);
  assert.match(index,/Jackson-Pollock 3 pontos/);
  assert.match(index,/Jackson-Pollock 7 pontos/);
  assert.match(index,/Durnin-Womersley/);
  assert.match(index,/Faulkner/);
  assert.match(index,/ISAK/);
  assert.match(index,/registradas individualmente em milímetros/);
- assert.match(index,/não será calculada sem os dados e a equação específicos do protocolo/);
+ assert.match(index,/sem todos os requisitos, o app não estima percentual de gordura/);
 });
 
 test('renders disabled measurement fields by default and keeps units visible',()=>{

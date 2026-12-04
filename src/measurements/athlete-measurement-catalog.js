@@ -17,7 +17,7 @@
   {'key':'skinfold_midaxillary','label':'Axilar média','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 10'},
   {'key':'skinfold_suprailiac','label':'Supra-ilíaca','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 13'},
   {'key':'skinfold_abdominal','label':'Abdominal','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 18'},
-  {'key':'skinfold_thigh','label':'Coxa','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 16'},
+  {'key':'skinfold_thigh','label':'Coxa anterior','group':'Dobras cutâneas','unit':'mm','min':1,'max':80,'step':0.1,'placeholder':'Ex.: 16'},
   {key:'waist',label:'Cintura',group:'Circunferências',unit:'cm',min:20,max:250,step:0.1,placeholder:'Ex.: 82'},
   {key:'abdomen',label:'Abdômen',group:'Circunferências',unit:'cm',min:20,max:250,step:0.1,placeholder:'Ex.: 88'},
   {key:'hip',label:'Quadril',group:'Circunferências',unit:'cm',min:20,max:250,step:0.1,placeholder:'Ex.: 98'},
