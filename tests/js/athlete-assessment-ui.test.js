@@ -68,6 +68,20 @@ test('weight trend reports a seven-day rolling average without imputing missing 
   assert.ok(ui.includes('sem preencher dias sem registro'));
 });
 
+test('progress photo comparison is private, date-selectable and supports a reveal slider', () => {
+  assert.ok(index.includes('id="assessmentPhotoComparePanel"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareBefore"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareAfter"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareSlider"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareOverlay"'));
+  assert.ok(ui.includes('function renderPhotoComparison()'));
+  assert.ok(ui.includes('if(photos.length<2)'));
+  assert.ok(ui.includes('photo.signedUrl&&photo.assessment'));
+  assert.ok(ui.includes("overlay.style.clipPath='inset(0 0 0 '+value+'%)'"));
+  assert.ok(ui.includes("assessmentPhotoCompareSlider')?.addEventListener('input',updatePhotoComparePosition)"));
+  assert.ok(ui.includes("assessmentPhotoComparePanel').hidden=true"));
+});
+
 test('assessment history compares matching metrics without assigning improvement labels', () => {
   assert.ok(index.includes('id="assessmentComparison"'));
   assert.ok(ui.includes('Variação desde a avaliação anterior'));
