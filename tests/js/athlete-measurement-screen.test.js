@@ -34,6 +34,16 @@ test('renders disabled measurement fields by default and keeps units visible',()
  assert.match(html,/>\(cm\)</);
 });
 
+test('professional assessment workspace is role-scoped and consent-first',()=>{
+ assert.match(index,/data-profile-action="professionalMeasurements"/);
+ assert.match(index,/id="profileProfessionalMeasurements"/);
+ assert.match(index,/Acesso controlado pelo atleta/);
+ assert.match(index,/nenhuma conta ou avaliação é consultada/);
+ assert.match(index,/professionalMeasurements:'profileProfessionalMeasurements'/);
+ assert.match(index,/professionalMeasurementButton\.hidden=!isProfessional/);
+ assert.match(index,/measurementButton\.hidden=isProfessional/);
+});
+ 
 test('measurement workspace is reachable from athlete profile and does not persist data yet',()=>{
  assert.match(index,/data-profile-action="measurements"/);
  assert.match(index,/id="profileMeasurements"/);
