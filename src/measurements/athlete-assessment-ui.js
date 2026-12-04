@@ -78,7 +78,7 @@
   const latest=state.assessments[0];
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
-  if(trend)trend.textContent=state.assessments.length>1?'Comparação disponível':'Aguardando nova avaliação';
+  if(trend)trend.textContent=state.assessments.length?String(state.assessments.length):'0';
   const host=$('athleteAssessmentHistory');if(!host)return;
   if(!state.assessments.length){host.innerHTML='<div class="assessment-empty-state"><span class="assessment-empty-icon">↗</span><strong>Seu histórico começa na primeira avaliação</strong><p>As avaliações salvas aparecerão aqui com seus protocolos e medidas originais.</p></div>';return}
   const rows=state.assessments.map(assessment=>{
