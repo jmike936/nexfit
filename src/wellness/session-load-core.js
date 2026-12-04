@@ -15,6 +15,12 @@
   return {rpe:effort,durationMinutes:duration/60,load:effort*(duration/60)};
  }
  function dayKey(value,timeZone){
+  if(typeof value==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){
+   const [year,month,day]=value.split('-').map(Number);
+   const calendarDate=new Date(Date.UTC(year,month-1,day));
+   if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
+   return calendarDate.getTime();
+  }
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return null;
   const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
