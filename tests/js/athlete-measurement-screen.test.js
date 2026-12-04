@@ -54,6 +54,19 @@ test('includes eleven individually recorded skinfold sites in millimeters',()=>{
  assert.match(index,/sem todos os requisitos, o app não estima percentual de gordura/);
 });
 
+test('renders consistent measurement guidance without mixing anthropometry protocols',()=>{
+ const html=catalog.renderMetricFields({disabled:false});
+ assert.match(html,/Orientações para composição corporal/);
+ assert.match(html,/Orientações para dobras cutâneas/);
+ assert.match(html,/adipômetro calibrado/);
+ assert.match(html,/Protocolos diferentes não devem ser misturados/);
+ assert.match(html,/fita antropométrica inextensível/);
+ assert.match(html,/Cintura e abdômen são medidas distintas/);
+ assert.match(html,/não confundir com supra-ilíaca/);
+ assert.match(html,/distinta da crista ilíaca e da supraespinal/);
+ assert.match(html,/maior perímetro dos glúteos/);
+});
+
 test('renders disabled measurement fields by default and keeps units visible',()=>{
  const html=catalog.renderMetricFields();
  assert.match(html,/name="body_mass"/);
