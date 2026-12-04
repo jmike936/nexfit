@@ -107,6 +107,6 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.118/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.118/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.119/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.119/);
 });
