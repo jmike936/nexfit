@@ -73,3 +73,18 @@ test('uses the runtime local timezone when no timezone argument is provided',()=
   if(previous===undefined)delete process.env.TZ;else process.env.TZ=previous;
  }
 });
+
+test('rejects missing or blank effort instead of silently treating it as zero',()=>{
+ for(const rpe of [null,undefined,'','   ']){
+  assert.throws(()=>calculateSessionLoad({rpe,durationSeconds:3600}),RangeError);
+ }
+});
+test('rejects missing or blank duration',()=>{
+ for(const durationSeconds of [null,undefined,'','   ']){
+  assert.throws(()=>calculateSessionLoad({rpe:5,durationSeconds}),RangeError);
+ }
+});
+test('accepts explicit numeric strings from form payloads',()=>{
+ const result=calculateSessionLoad({rpe:'7',durationSeconds:'1800'});
+ assert.equal(result.load,210);
+});
