@@ -1581,7 +1581,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   const adapter={
    upsertSession:payload=>syncDb.from('training_sessions').upsert(payload,{onConflict:'id',ignoreDuplicates:true}),
    upsertSetLogs:rows=>syncDb.from('training_set_logs').upsert(rows,{onConflict:'session_id,exercise_id,set_number',ignoreDuplicates:true}),
-   completeSession:payload=>syncDb.from('training_sessions').update({status:payload.status,finished_at:payload.finished_at}).eq('id',payload.id).eq('athlete_id',payload.athlete_id),
+   completeSession:payload=>syncDb.from('training_sessions').update({status:payload.status,finished_at:payload.finished_at,session_rpe:payload.session_rpe??null}).eq('id',payload.id).eq('athlete_id',payload.athlete_id),
    findActivityByMarker:(userId,notes)=>syncDb.from('activities').select('id').eq('user_id',userId).eq('notes',notes).maybeSingle(),
    insertActivity:payload=>syncDb.from('activities').insert(payload).select('id').single(),
    findActivityByIdAndMarker:(id,userId,notes)=>syncDb.from('activities').select('id').eq('id',id).eq('user_id',userId).eq('notes',notes).maybeSingle()
@@ -2138,7 +2138,28 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   $('completionBackToWorkouts').onclick=()=>home();
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
  }
- async function finishSession(){
+ function askSessionRpe(){
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');
+  overlay.className='session-rpe-overlay';
+  overlay.innerHTML='<section class="session-rpe-dialog" role="dialog" aria-modal="true" aria-labelledby="sessionRpeTitle" aria-describedby="sessionRpeDescription"><p class="session-rpe-eyebrow">FEEDBACK DO TREINO</p><h2 id="sessionRpeTitle">Como foi o esforço geral desta sessão?</h2><p id="sessionRpeDescription">Considere o treino inteiro, não apenas a série mais difícil. A resposta é opcional e pode ser editada depois.</p><div class="session-rpe-scale" role="group" aria-label="Esforço percebido de 1 a 10">'+Array.from({length:10},(_,index)=>{const value=index+1;return '<button type="button" data-session-rpe="'+value+'" aria-label="RPE '+value+'" aria-pressed="false">'+value+'</button>'}).join('')+'</div><div class="session-rpe-anchors"><span>1 · Muito leve</span><span>10 · Máximo</span></div><div class="session-rpe-actions"><button type="button" class="secondary" id="sessionRpeSkip">Pular por agora</button><button type="button" class="primary" id="sessionRpeSave" disabled>Salvar esforço</button></div></section>';
+  let selected=null,closed=false;
+  const cleanup=value=>{if(closed)return;closed=true;document.removeEventListener('keydown',onKey);overlay.remove();resolve(value)};
+  const onKey=event=>{if(event.key==='Escape')cleanup(null)};
+  overlay.addEventListener('click',event=>{if(event.target===overlay)cleanup(null)});
+  overlay.querySelectorAll('[data-session-rpe]').forEach(button=>button.addEventListener('click',()=>{
+   selected=Number(button.dataset.sessionRpe);
+   overlay.querySelectorAll('[data-session-rpe]').forEach(item=>{const active=item===button;item.classList.toggle('selected',active);item.setAttribute('aria-pressed',active?'true':'false')});
+   overlay.querySelector('#sessionRpeSave').disabled=false;
+  }));
+  overlay.querySelector('#sessionRpeSkip').addEventListener('click',()=>cleanup(null));
+  overlay.querySelector('#sessionRpeSave').addEventListener('click',()=>{if(selected!==null)cleanup(selected)});
+  document.addEventListener('keydown',onKey);
+  document.body.appendChild(overlay);
+  overlay.querySelector('#sessionRpeSkip').focus();
+ });
+}
+async function finishSession(){
   if(actionLocks.has('savingSet')){await showWorkoutDialog({title:'Aguarde o registro',message:'Ainda estamos salvando uma série. Assim que terminar, você poderá finalizar o treino.',confirmLabel:'Entendi'});return}
   if(!session||actionLocks.has('finishingSession'))return;
   const sessionId=session.id,userId=userRef()?.id,isCurrent=()=>userRef()?.id===userId&&session?.id===sessionId;
@@ -2155,15 +2176,25 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    if(finishButton)finishButton.disabled=false;
    await showWorkoutDialog({title:'Não foi possível finalizar',message:'Não foi possível guardar a conclusão neste aparelho. Libere espaço no armazenamento e tente novamente.',confirmLabel:'Entendi',danger:true});return
   }
+  const sessionRpe=await askSessionRpe();
+  if(!isCurrent())return;
+  session.session_rpe=sessionRpe;
+  if(!persistWorkoutState()){
+   session.session_rpe=null;
+   await showWorkoutDialog({title:'Nota não salva',message:'O treino será finalizado sem a nota de esforço. Você poderá informá-la depois no histórico.',confirmLabel:'Continuar'});
+  }
   const synced=await syncPendingWorkout();
   if(!isCurrent())return;
   const personalRecords=await findNewWorkoutPersonalRecords(userId,sessionId,sessionExerciseRows,sessionSetLogs,synced);
   if(!isCurrent())return;
   const progress=sessionExerciseRows.map((_,i)=>exerciseProgress(i,sessionExerciseRows,sessionSetLogs,skippedSetKeys));
+  const durationSeconds=Math.max(0,Math.round((Date.parse(finishedAt)-Date.parse(session.started_at))/1000));
+  const sessionLoadResult=session.session_rpe!=null?window.NexfitSessionLoadCore?.calculateSessionLoad({rpe:session.session_rpe,durationSeconds}):null;
   const summary=buildWorkoutCompletionSummary({
    workoutTitle:subworkouts.find(item=>String(item.id)===String(session.subworkout_id))?.title||'Treino',
    finishedAt,startedAt:session.started_at,totalSets:sessionPlan.length,
-   sessionSetLogs,sessionExerciseRows,progress,personalRecords,synced:!!synced
+   sessionSetLogs,sessionExerciseRows,progress,personalRecords,synced:!!synced,
+   sessionRpe:session.session_rpe??null,sessionLoad:sessionLoadResult?.load??null
   });
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
