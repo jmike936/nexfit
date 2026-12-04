@@ -93,11 +93,11 @@
   select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+state.links.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':'encerrado')+'</option>').join('');
   if(state.links.some(link=>link.professional_id===previous))select.value=previous;
   else if(state.links.length===1)select.value=state.links[0].professional_id;
-  const hasLinks=state.links.length>0;
+  const hasLinks=state.links.length>0,hasActive=state.links.some(link=>link.status==='active');
   select.disabled=!hasLinks;
   const save=$('saveAssessmentConsents');if(save)save.disabled=!hasLinks;
   const hint=$('assessmentConsentProfessionalHint');
-  if(hint)hint.textContent=hasLinks?'As permissões são separadas por profissional e categoria.':'Você ainda não possui um vínculo profissional ativo.';
+  if(hint)hint.textContent=hasActive?'As permissões são separadas por profissional e categoria. Vínculos encerrados permanecem disponíveis para revogação.':'Não há vínculo ativo. Você ainda pode revogar permissões anteriores.';
   applySelectedConsents();
  }
  function applySelectedConsents(){
@@ -218,6 +218,7 @@
  }
  function bind(){
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('athleteAssessmentForm')?.addEventListener('submit',event=>{event.preventDefault();saveAssessment()});
   $('saveAssessmentConsents')?.addEventListener('click',saveConsents);
   $('assessmentConsentProfessional')?.addEventListener('change',applySelectedConsents);
  }
