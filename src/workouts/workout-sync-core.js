@@ -23,6 +23,7 @@
   if(saved.session!==undefined&&saved.session!==null){
    if(typeof saved.session!=='object'||Array.isArray(saved.session)||saved.session.id!==saved.sessionId)return false;
    if(saved.session.athlete_id!=null&&saved.session.athlete_id!==userId)return false;
+   if(saved.session.session_rpe!==undefined&&saved.session.session_rpe!==null&&(typeof saved.session.session_rpe!=='number'||!Number.isFinite(saved.session.session_rpe)||saved.session.session_rpe<1||saved.session.session_rpe>10))return false;
   }
   for(const key of ['sessionSetLogs','sessionExerciseRows','skippedSetKeys','skippedExerciseIndices','subworkouts']){
    if(saved[key]!==undefined&&!Array.isArray(saved[key]))return false;
@@ -45,10 +46,12 @@
  }
  function buildSessionPayload(session,saved,userId){
   if(!session?.id||!saved||!userId||saved.userId!==userId||saved.sessionId!==session.id||(session.athlete_id&&session.athlete_id!==userId))throw new Error('Dados insuficientes ou identidade inconsistente para sincronizar a sessão.');
+  const sessionRpe=session.session_rpe??null;
+  if(sessionRpe!==null&&(typeof sessionRpe!=='number'||!Number.isFinite(sessionRpe)||sessionRpe<1||sessionRpe>10))throw new Error('RPE da sessão deve estar entre 1 e 10.');
   return {
    id:session.id,athlete_id:userId,program_id:saved.programId,
    version_id:saved.versionId,subworkout_id:saved.subworkoutId,
-   started_at:session.started_at,status:'in_progress'
+   started_at:session.started_at,status:'in_progress',session_rpe:sessionRpe
   };
  }
  function buildSetLogPayloads(sessionId,logs=[],fallbackCompletedAt){
@@ -193,7 +196,7 @@
   }
   if(!(pendingSession.status==='completed'||pendingSession.finished_at))return {ok:true,completed:false};
   const finishedAt=pendingSession.finished_at||now();
-  const updated=await db.completeSession({id:pendingSession.id,athlete_id:userId,status:'completed',finished_at:finishedAt});
+  const updated=await db.completeSession({id:pendingSession.id,athlete_id:userId,status:'completed',finished_at:finishedAt,session_rpe:pendingSession.session_rpe??null});
   if(updated?.error)return {ok:false,reason:'session_complete',error:updated.error};
   if(!current())return {ok:false,reason:'account_changed'};
   const activityPayload=buildCompletedActivityPayload({pendingSession,saved:normalizedSaved,userId,finishedAt});
