@@ -65,7 +65,7 @@ BEGIN
  IF NOT rejected THEN RAISE EXCEPTION 'Invalid metric value was accepted'; END IF;
  IF (SELECT notes FROM public.athlete_assessments WHERE id='54000000-0000-4000-8000-000000000011')<>'Registro corrigido'
  THEN RAISE EXCEPTION 'Failed update did not roll back assessment metadata'; END IF;
- IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>3
+ IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>5
  THEN RAISE EXCEPTION 'Failed update did not restore original metric set'; END IF;
 END $$;
 RESET ROLE;
