@@ -102,7 +102,7 @@ BEGIN
 END $$;
 RESET ROLE;
 
-DO $
+DO $$
 DECLARE definer boolean; fixed_path boolean;
 BEGIN
  SELECT prosecdef,COALESCE(proconfig::text,'') LIKE '%search_path=%'
