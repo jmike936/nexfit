@@ -34,6 +34,19 @@ test('renders disabled measurement fields by default and keeps units visible',()
  assert.match(html,/>\(cm\)</);
 });
 
+test('athlete privacy screen explains granular consent without enabling collection',()=>{
+ assert.match(index,/data-profile-action="assessmentPrivacy"/);
+ assert.match(index,/id="profileAssessmentPrivacy"/);
+ assert.match(index,/Medidas corporais/);
+ assert.match(index,/Testes de desempenho/);
+ assert.match(index,/Fotos de progresso/);
+ assert.match(index,/Saúde e frequência cardíaca/);
+ assert.match(index,/Não configurado/);
+ assert.match(index,/Configurar compartilhamento" disabled/);
+ assert.match(index,/privacyButton\.hidden=isProfessional/);
+ assert.match(index,/assessmentPrivacy:'profileAssessmentPrivacy'/);
+});
+ 
 test('professional assessment workspace is role-scoped and consent-first',()=>{
  assert.match(index,/data-profile-action="professionalMeasurements"/);
  assert.match(index,/id="profileProfessionalMeasurements"/);
