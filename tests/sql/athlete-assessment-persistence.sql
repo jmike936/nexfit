@@ -162,6 +162,15 @@ END $$;
 RESET ROLE;
 
 SET ROLE authenticated;
+SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000004';
+DO $
+BEGIN
+ IF (SELECT count(*) FROM public.athlete_assessments)<>0 THEN RAISE EXCEPTION 'Revoked performance consent still exposes assessments'; END IF;
+ IF (SELECT count(*) FROM public.athlete_assessment_performance_tests)<>0 THEN RAISE EXCEPTION 'Revoked performance consent still exposes test results'; END IF;
+END $;
+RESET ROLE;
+
+SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000005';
 DO $$
 BEGIN
