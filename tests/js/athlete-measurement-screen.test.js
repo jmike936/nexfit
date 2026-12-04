@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const catalog=require('../../src/measurements/athlete-measurement-catalog.js');
 const index=fs.readFileSync('index.html','utf8');
+const assessmentUi=fs.readFileSync('src/measurements/athlete-assessment-ui.js','utf8');
 
 test('defines stable body measurement keys, units and sensible input bounds',()=>{
  const keys=catalog.METRICS.map(metric=>metric.key);
@@ -84,7 +85,7 @@ test('professional assessment workspace is role-scoped and consent-first',()=>{
  assert.match(index,/Acesso controlado pelo atleta/);
  assert.match(index,/id="professionalAssessmentList"/);
  assert.match(index,/professionalAssessmentSummaryAthletes/);
- assert.match(index,/createSignedUrl\(photo\.object_path,300\)/);
+ assert.match(assessmentUi,/createSignedUrl\(photo\.object_path,300\)/);
  assert.match(index,/professionalMeasurements:'profileProfessionalMeasurements'/);
  assert.match(index,/professionalMeasurementButton\.hidden=!isProfessional/);
  assert.match(index,/measurementButton\.hidden=isProfessional/);
@@ -96,7 +97,7 @@ test('measurement workspace is connected to private persistence and history',()=
  assert.match(index,/id="athleteAssessmentMetrics"/);
  assert.match(index,/id="saveAthleteAssessment"/);
  assert.match(index,/id="athleteAssessmentHistory"/);
- assert.match(index,/athlete_assessment_measurements/);
- assert.match(index,/protocol_label:/);
+ assert.match(assessmentUi,/from\('athlete_assessment_measurements'\)/);
+ assert.match(assessmentUi,/protocol_label:/);
  assert.match(index,/NexfitAthleteMeasurementCatalog/);
 });
