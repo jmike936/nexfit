@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
- const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[],parties:[],photos:[]};
+ const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],performanceAssessments:[],performanceTests:[],links:[],consents:[],parties:[],photos:[]};
  let bound=false,editingAssessmentId=null,photoCompareMode='slider';
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
@@ -9,6 +9,16 @@
   {key:'progress_photos',purpose:'progress_tracking',label:'Fotos de progresso'},
   {key:'health_metrics',purpose:'health_monitoring',label:'Saúde e frequência cardíaca'}
  ];
+ const PERFORMANCE_TESTS=Object.freeze([
+  {key:'one_rep_max',label:'Força máxima (1RM)',unit:'kg',min:1,max:1000,step:0.5,exercise:true,placeholder:'Ex.: 120'},
+  {key:'vertical_jump',label:'Salto vertical',unit:'cm',min:1,max:200,step:0.1,placeholder:'Ex.: 42'},
+  {key:'horizontal_jump',label:'Salto horizontal',unit:'cm',min:1,max:500,step:0.1,placeholder:'Ex.: 220'},
+  {key:'sprint_10m',label:'Velocidade · 10 m',unit:'s',min:0.1,max:120,step:0.01,placeholder:'Ex.: 1,85'},
+  {key:'sprint_20m',label:'Velocidade · 20 m',unit:'s',min:0.1,max:120,step:0.01,placeholder:'Ex.: 3,20'},
+  {key:'cooper_12min',label:'Cooper · 12 minutos',unit:'m',min:100,max:5000,step:1,placeholder:'Ex.: 2400'},
+  {key:'plank_hold',label:'Prancha isométrica',unit:'s',min:1,max:3600,step:1,placeholder:'Ex.: 90'},
+  {key:'pushups_1min',label:'Flexões · 1 minuto',unit:'reps',min:1,max:500,step:1,placeholder:'Ex.: 35'}
+ ]);
  const PROTOCOL_KEYS={
   'skinfold-jackson-pollock-3':'jackson_pollock_3',
   'skinfold-jackson-pollock-7':'jackson_pollock_7',
@@ -33,8 +43,8 @@
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
  function reset(){
   state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
-  state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
-  resetAssessmentForm();resetWeightForm();
+  state.assessments=[];state.measurements=[];state.performanceAssessments=[];state.performanceTests=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
+  resetAssessmentForm();resetWeightForm();resetPerformanceTestForm();
   if($('assessmentPhotoComparePanel'))$('assessmentPhotoComparePanel').hidden=true;
   ['assessmentPhotoCompareBase','assessmentPhotoCompareOverlay','assessmentPhotoCompareSideBefore','assessmentPhotoCompareSideAfter'].forEach(id=>$(id)?.removeAttribute('src'));
   ['assessmentPhotoCompareBefore','assessmentPhotoCompareAfter'].forEach(id=>{if($(id))$(id).innerHTML=''});
@@ -50,6 +60,7 @@
   if($('assessmentWeightLatestDate'))$('assessmentWeightLatestDate').textContent='Sem pesagens';
   if($('assessmentWeightAverageCount'))$('assessmentWeightAverageCount').textContent='Aguardando registros';
   if($('athleteAssessmentHistory'))$('athleteAssessmentHistory').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação registrada</strong></div>';
+  if($('athletePerformanceTestHistory'))$('athletePerformanceTestHistory').innerHTML='<div class="assessment-empty-state"><strong>Nenhum teste de desempenho registrado</strong></div>';
   if($('professionalAssessmentList'))$('professionalAssessmentList').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação compartilhada</strong></div>';
   ['assessmentSummaryCount','assessmentSummaryTrend','assessmentSummaryMetrics','professionalAssessmentSummaryAthletes','professionalAssessmentSummaryCount'].forEach(id=>{if($(id))$(id).textContent='—'});
   if($('assessmentComparison'))$('assessmentComparison').innerHTML='<strong>Variação desde a avaliação anterior</strong><p>O comparativo aparecerá depois de uma segunda avaliação com medidas registradas.</p>';
@@ -59,8 +70,18 @@
  }
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
-  ['assessmentWeightDate','assessmentWeightValue','saveAssessmentWeight','assessmentPhotoFront','assessmentPhotoSide','assessmentPhotoBack'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
+  ['assessmentWeightDate','assessmentWeightValue','saveAssessmentWeight','assessmentPhotoFront','assessmentPhotoSide','assessmentPhotoBack','performanceTestDate','performanceTestProtocol','saveAthletePerformanceTests'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
+  $('athletePerformanceTestFields')?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
+ }
+ function renderPerformanceTestFields(){
+  return PERFORMANCE_TESTS.map(test=>'<div class="field performance-test-field">'+(test.exercise?'<label for="performance-'+esc(test.key)+'-exercise">Exercício</label><input id="performance-'+esc(test.key)+'-exercise" type="text" maxlength="80" placeholder="Ex.: Agachamento livre">':'')+'<label for="performance-'+esc(test.key)+'">'+esc(test.label)+' <span class="assessment-unit">('+esc(test.unit)+')</span></label><input id="performance-'+esc(test.key)+'" type="number" inputmode="decimal" min="'+test.min+'" max="'+test.max+'" step="'+test.step+'" placeholder="'+esc(test.placeholder)+'"></div>').join('');
+ }
+ function resetPerformanceTestForm(){
+  if($('performanceTestDate'))$('performanceTestDate').value=localDate();
+  if($('performanceTestProtocol'))$('performanceTestProtocol').value='';
+  $('athletePerformanceTestFields')?.querySelectorAll('input').forEach(input=>{input.value=''});
+  message('performanceTestFeedback','');
  }
  function initializeMetrics(){
   const host=$('athleteAssessmentMetrics'),catalog=root.NexfitAthleteMeasurementCatalog;
@@ -68,25 +89,30 @@
    host.innerHTML=catalog.renderMetricFields({disabled:false});host.dataset.ready='true';
   }
   if($('assessmentDate')&&!$('assessmentDate').value)$('assessmentDate').value=localDate();
+  const performanceHost=$('athletePerformanceTestFields');
+  if(performanceHost&&!performanceHost.dataset.ready){performanceHost.innerHTML=renderPerformanceTestFields();performanceHost.dataset.ready='true'}
   if($('assessmentWeightDate')&&!$('assessmentWeightDate').value)$('assessmentWeightDate').value=localDate();
+  if($('performanceTestDate')&&!$('performanceTestDate').value)$('performanceTestDate').value=localDate();
   setOwnerFormEnabled(true);
  }
  async function loadOwner(){
   if(!current()||state.loading)return;
   state.loading=true;const token=++state.token,db=state.db,userId=state.userId;
   try{
-   const [assessments,links,consents,parties]=await Promise.all([
+   const [assessments,performanceAssessments,links,consents,parties]=await Promise.all([
     db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}).order('created_at',{ascending:false}),
+    db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_label,created_at').eq('athlete_id',userId).eq('category','performance_tests').order('measured_at',{ascending:false}).order('created_at',{ascending:false}),
     db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId),
     db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId),
     db.rpc('nexfit_assessment_parties')
    ]);
    if(!current()||state.token!==token||state.db!==db)return;
    if(assessments.error)throw assessments.error;
+   if(performanceAssessments.error)throw performanceAssessments.error;
    if(links.error)throw links.error;
    if(consents.error)throw consents.error;
    if(parties.error)throw parties.error;
-   state.assessments=assessments.data||[];state.links=links.data||[];state.consents=consents.data||[];state.parties=parties.data||[];
+   state.assessments=assessments.data||[];state.performanceAssessments=performanceAssessments.data||[];state.links=links.data||[];state.consents=consents.data||[];state.parties=parties.data||[];
    const ids=state.assessments.map(row=>row.id);
    if(ids.length){
     const rows=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);
@@ -94,6 +120,13 @@
     if(rows.error)throw rows.error;
     state.measurements=rows.data||[];
    }else state.measurements=[];
+   const performanceIds=state.performanceAssessments.map(row=>row.id);
+   if(performanceIds.length){
+    const results=await db.from('athlete_assessment_performance_tests').select('id,assessment_id,test_key,exercise_name,result_value,unit,protocol_label,created_at').in('assessment_id',performanceIds).order('created_at',{ascending:false});
+    if(!current()||state.token!==token||state.db!==db)return;
+    if(results.error)throw results.error;
+    state.performanceTests=results.data||[];
+   }else state.performanceTests=[];
    const photoRows=await db.from('athlete_assessment_photos').select('id,assessment_id,object_path,captured_at,view_position').eq('athlete_id',userId).order('captured_at',{ascending:false});
    if(!current()||state.token!==token||state.db!==db)return;
    if(photoRows.error)throw photoRows.error;
@@ -295,11 +328,22 @@
   renderPhotoComparisonMetrics(before.assessment,after.assessment);
   panel.hidden=false;updatePhotoCompareMode(photoCompareMode);updatePhotoComparePosition();
  }
+ function performanceTestLabel(key){return PERFORMANCE_TESTS.find(test=>test.key===key)?.label||String(key||'Teste').replaceAll('_',' ')}
+ function renderPerformanceTestHistory(){
+  const host=$('athletePerformanceTestHistory');if(!host)return;
+  if(!state.performanceAssessments.length){host.innerHTML='<div class="assessment-empty-state"><strong>Nenhum teste de desempenho registrado</strong><p>Os resultados salvos aparecerão aqui, separados das medidas corporais.</p></div>';return}
+  host.innerHTML=state.performanceAssessments.map(assessment=>{
+   const results=state.performanceTests.filter(row=>row.assessment_id===assessment.id);
+   const values=results.map(row=>'<span class="assessment-history-metric"><strong>'+esc(performanceTestLabel(row.test_key))+(row.exercise_name?' · '+esc(row.exercise_name):'')+'</strong> '+esc(Number(row.result_value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(row.unit)+'</span>').join('');
+   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(assessment.protocol_label||'Protocolo não informado')+'</small></div><span>'+results.length+' testes</span></div><div class="assessment-history-metrics">'+(values||'<span class="muted">Nenhum resultado registrado.</span>')+'</div><div class="assessment-history-actions"><button type="button" class="secondary" data-delete-performance-assessment="'+esc(assessment.id)+'">Excluir testes</button></div></article>';
+  }).join('');
+ }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
   const latest=state.assessments[0];
   renderWeightTracker();
   renderPhotoComparison();
+  renderPerformanceTestHistory();
   renderAssessmentPeriodComparison();
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
@@ -536,6 +580,53 @@
    throw error;
   }
  }
+ async function savePerformanceTestAssessment(){
+  if(!current())return;
+  const date=$('performanceTestDate')?.value,protocol=$('performanceTestProtocol')?.value.trim()||'';
+  if(!date||Number.isNaN(new Date(date+'T12:00:00').getTime())){message('performanceTestFeedback','Informe uma data válida.',true);return}
+  const results=[];
+  for(const test of PERFORMANCE_TESTS){
+   const raw=$('performance-'+test.key)?.value.trim()||'';
+   if(!raw)continue;
+   const value=Number(raw);
+   if(!Number.isFinite(value)||value<test.min||value>test.max){message('performanceTestFeedback','Confira o resultado de '+test.label+' ('+test.min+' a '+test.max+' '+test.unit+').',true);return}
+   const exerciseName=test.exercise?$('performance-'+test.key+'-exercise')?.value.trim()||'':null;
+   if(test.exercise&&(!exerciseName||exerciseName.length<2)){message('performanceTestFeedback','Informe o exercício para o resultado de 1RM.',true);return}
+   results.push({test_key:test.key,exercise_name:exerciseName||null,result_value:value,unit:test.unit,protocol_label:protocol||null});
+  }
+  if(!results.length){message('performanceTestFeedback','Informe ao menos um resultado de desempenho.',true);return}
+  const button=$('saveAthletePerformanceTests');if(button)button.disabled=true;
+  const db=state.db,userId=state.userId;let assessmentId=null;
+  try{
+   const created=await db.from('athlete_assessments').insert({
+    athlete_id:userId,category:'performance_tests',purpose_key:'performance_evaluation',
+    measured_at:new Date(date+'T12:00:00').toISOString(),protocol_label:protocol||null
+   }).select('id').single();
+   if(created.error)throw created.error;
+   assessmentId=created.data.id;
+   const saved=await db.from('athlete_assessment_performance_tests').insert(results.map(row=>({...row,assessment_id:assessmentId,athlete_id:userId,created_by:userId})));
+   if(saved.error)throw saved.error;
+   resetPerformanceTestForm();
+   message('performanceTestFeedback','Testes de desempenho salvos com segurança.');
+   await loadOwner();
+  }catch(error){
+   if(assessmentId)await db.from('athlete_assessments').delete().eq('id',assessmentId).eq('athlete_id',userId);
+   message('performanceTestFeedback','Não foi possível salvar os testes. '+(error.message||''),true);
+  }finally{if(button)button.disabled=false}
+ }
+ async function deletePerformanceTestAssessment(id){
+  if(!current())return;
+  const assessment=state.performanceAssessments.find(row=>row.id===id);if(!assessment)return;
+  const confirmed=typeof root.openAppDialog==='function'
+   ?await root.openAppDialog({title:'Excluir resultados?',message:'Os resultados de desempenho desta data serão removidos. Esta ação não pode ser desfeita.',confirmText:'Excluir resultados',cancelText:'Manter'})
+   :root.confirm('Excluir estes resultados de desempenho?');
+  if(!confirmed||!current())return;
+  const db=state.db,userId=state.userId;
+  const deleted=await db.from('athlete_assessments').delete().eq('id',id).eq('athlete_id',userId);
+  if(deleted.error){message('performanceTestFeedback','Não foi possível excluir os testes. '+(deleted.error.message||''),true);return}
+  message('performanceTestFeedback','Resultados de desempenho excluídos.');
+  await loadOwner();
+ }
  async function saveAssessment(){
   if(!current())return;
   const date=$('assessmentDate')?.value,protocolValue=$('assessmentProtocol')?.value||'',protocolKey=PROTOCOL_KEYS[protocolValue]||null;
@@ -607,8 +698,11 @@
    if(!current()||state.token!==token||state.db!==db)return;
    if(assessments.error)throw assessments.error;
    const records=assessments.data||[],ids=records.map(row=>row.id);
-   let metrics=[];
-   if(ids.length){const result=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);if(result.error)throw result.error;metrics=result.data||[]}
+   let metrics=[],performanceTests=[];
+   if(ids.length){
+    const result=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);if(result.error)throw result.error;metrics=result.data||[];
+    const tests=await db.from('athlete_assessment_performance_tests').select('assessment_id,test_key,exercise_name,result_value,unit,protocol_label').in('assessment_id',ids);if(tests.error)throw tests.error;performanceTests=tests.data||[];
+   }
    if(!current()||state.token!==token||state.db!==db)return;
    if($('professionalAssessmentSummaryCount'))$('professionalAssessmentSummaryCount').textContent=String(records.length);
    const photosConsent=activeConsents.some(row=>row.category==='progress_photos'&&row.purpose_key==='progress_tracking');
@@ -627,7 +721,9 @@
    host.innerHTML=[...grouped.entries()].map(([athleteId,items])=>{
     const body=items.map(row=>{
      const values=metrics.filter(metric=>metric.assessment_id===row.id);
-     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+'</div></article>';
+     const tests=performanceTests.filter(test=>test.assessment_id===row.id);
+     const testValues=tests.map(test=>'<span class="assessment-history-metric"><strong>'+esc(performanceTestLabel(test.test_key))+(test.exercise_name?' · '+esc(test.exercise_name):'')+'</strong> '+esc(Number(test.result_value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(test.unit)+'</span>').join('');
+     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas · '+tests.length+' testes</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+testValues+'</div></article>';
     }).join('');
     const athletePhotos=photoUrls.filter(photo=>photo.athlete_id===athleteId).map(photo=>'<figure class="assessment-progress-photo-card"><img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso · '+esc(({front:'frente',side:'lado',back:'costas'}[photo.view_position]||'posição não informada'))+'" src="'+esc(photo.url)+'"><figcaption>'+esc(({front:'Frente',side:'Lado',back:'Costas'}[photo.view_position]||'Posição não informada'))+' · '+esc(dateLabel(photo.captured_at))+'</figcaption></figure>').join('');
     const categories=activeConsents.filter(row=>row.athlete_id===athleteId).map(row=>CATEGORIES.find(category=>category.key===row.category)?.label||row.category);
@@ -640,6 +736,8 @@
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('assessmentWeightForm')?.addEventListener('submit',saveQuickWeight);
+  $('athletePerformanceTestForm')?.addEventListener('submit',event=>{event.preventDefault();savePerformanceTestAssessment()});
+  $('athletePerformanceTestHistory')?.addEventListener('click',event=>{const remove=event.target.closest?.('[data-delete-performance-assessment]');if(remove)deletePerformanceTestAssessment(remove.getAttribute('data-delete-performance-assessment'))});
   $('assessmentPhotoCompareBefore')?.addEventListener('change',renderPhotoComparison);
   $('assessmentPhotoCompareAfter')?.addEventListener('change',renderPhotoComparison);
   $('assessmentPhotoComparePosition')?.addEventListener('change',renderPhotoComparison);

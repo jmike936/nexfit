@@ -8,6 +8,8 @@ const worker = fs.readFileSync('sw.js', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/20261204184250_athlete_assessment_persistence.sql', 'utf8');
 const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_assessment_notes_protocol_label.sql', 'utf8');
 const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204221502_progress_photo_view_positions.sql', 'utf8');
+const performanceTestMigration = fs.readFileSync('supabase/migrations/20261204223844_athlete_performance_test_results.sql', 'utf8');
+const performanceIndexMigration = fs.readFileSync('supabase/migrations/20261204224058_performance_test_fk_indexes.sql', 'utf8');
 
 test('assessment UI persists only through the dedicated private assessment tables', () => {
   for (const table of ['athlete_assessments', 'athlete_assessment_measurements', 'athlete_assessment_consents', 'athlete_assessment_photos']) {
@@ -83,6 +85,9 @@ test('progress photo comparison is private, date-selectable and supports a revea
   assert.ok(index.includes('id="assessmentPeriodBefore"'));
   assert.ok(index.includes('id="assessmentPeriodAfter"'));
   assert.ok(index.includes('id="assessmentPeriodMetrics"'));
+  assert.ok(index.includes('id="athletePerformanceTestForm"'));
+  assert.ok(index.includes('id="athletePerformanceTestFields"'));
+  assert.ok(index.includes('id="athletePerformanceTestHistory"'));
   assert.ok(ui.includes('function renderPhotoComparison()'));
   assert.ok(ui.includes('eligiblePositions'));
   assert.ok(ui.includes("photo.view_position||'unclassified'"));
@@ -134,8 +139,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.124/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.124/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.125/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.125/);
 });
 
 
@@ -185,4 +190,20 @@ test('athletes can export or delete an individual private progress photo', () =>
   assert.ok(ui.includes('data-download-progress-photo'));
   assert.ok(ui.includes('data-delete-progress-photo'));
   assert.ok(ui.includes('Foto de progresso excluída com segurança.'));
+});
+
+ 
+test('performance test results use their own consent category and measured values', () => {
+  assert.ok(ui.includes("category:'performance_tests',purpose_key:'performance_evaluation'"));
+  assert.ok(ui.includes("from('athlete_assessment_performance_tests').insert"));
+  assert.ok(ui.includes("from('athlete_assessment_performance_tests').select"));
+  assert.ok(ui.includes('performanceTestLabel(test.test_key)'));
+  assert.ok(ui.includes('state.performanceTests=results.data||[]'));
+  assert.ok(performanceTestMigration.includes('athlete_assessment_performance_tests_select_owner_or_consented_professional'));
+  assert.ok(performanceTestMigration.includes("consent.category='performance_tests'"));
+  assert.ok(performanceTestMigration.includes("'performance_test_created'"));
+  assert.ok(performanceIndexMigration.includes('ON public.athlete_assessment_performance_tests(assessment_id,athlete_id)'));
+  assert.ok(performanceIndexMigration.includes('ON public.athlete_assessment_performance_tests(created_by)'));
+  assert.ok(index.includes('Registre resultados medidos diretamente'));
+  assert.ok(index.includes('não estima 1RM'));
 });
