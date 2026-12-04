@@ -76,6 +76,9 @@ test('progress photo comparison is private, date-selectable and supports a revea
   assert.ok(index.includes('id="assessmentPhotoCompareAfter"'));
   assert.ok(index.includes('id="assessmentPhotoCompareSlider"'));
   assert.ok(index.includes('id="assessmentPhotoCompareOverlay"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareSideMode"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareSideBySide"'));
+  assert.ok(index.includes('id="assessmentPhotoCompareMetricsList"'));
   assert.ok(ui.includes('function renderPhotoComparison()'));
   assert.ok(ui.includes('eligiblePositions'));
   assert.ok(ui.includes("photo.view_position||'unclassified'"));
@@ -141,4 +144,16 @@ test('guided progress photos persist a nullable, constrained anatomical position
   assert.ok(index.includes('Corpo de frente'));
   assert.ok(index.includes('Perfil lateral'));
   assert.ok(index.includes('De costas'));
+});
+
+
+test('photo comparison supports side-by-side view and date-linked measurement differences', () => {
+  assert.ok(ui.includes("updatePhotoCompareMode('side')"));
+  assert.ok(ui.includes('assessmentPhotoCompareSideBefore'));
+  assert.ok(ui.includes('function renderPhotoComparisonMetrics(beforeAssessment,afterAssessment)'));
+  assert.ok(ui.includes('state.measurements.filter(row=>row.assessment_id===beforeAssessment.id)'));
+  assert.ok(ui.includes('state.measurements.filter(row=>row.assessment_id===afterAssessment.id)'));
+  assert.ok(ui.includes('previousMap.get(row.metric_key).unit===row.unit'));
+  assert.ok(ui.includes('Diferenças numéricas entre avaliações'));
+  assert.ok(index.includes('Medidas nas datas selecionadas'));
 });
