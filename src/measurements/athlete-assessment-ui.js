@@ -118,6 +118,71 @@
   }).join('');
   host.innerHTML=rows;
  }
+ function dateInputValue(value){
+  const date=new Date(value);if(Number.isNaN(date.getTime()))return localDate();
+  return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+ }
+ function resetAssessmentForm(){
+  editingAssessmentId=null;
+  if($('assessmentFormTitle'))$('assessmentFormTitle').textContent='Nova avaliação';
+  if($('saveAthleteAssessment'))$('saveAthleteAssessment').textContent='Salvar avaliação';
+  if($('cancelAssessmentEdit'))$('cancelAssessmentEdit').hidden=true;
+  if($('assessmentDate'))$('assessmentDate').value=localDate();
+  if($('assessmentProtocol'))$('assessmentProtocol').value='';
+  if($('assessmentNotes'))$('assessmentNotes').value='';
+  $('athleteAssessmentMetrics')?.querySelectorAll('input[name]').forEach(input=>{input.value=''});
+  if($('assessmentPhotos')){$('assessmentPhotos').value='';$('assessmentPhotos').disabled=false}
+  if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='Até 5 fotos por avaliação, 20 MB cada. As imagens serão redimensionadas e terão metadados EXIF removidos.';
+ }
+ function startEditAssessment(id){
+  if(!current())return;
+  const assessment=state.assessments.find(row=>row.id===id);if(!assessment)return;
+  editingAssessmentId=id;
+  if($('assessmentFormTitle'))$('assessmentFormTitle').textContent='Editar avaliação';
+  if($('saveAthleteAssessment'))$('saveAthleteAssessment').textContent='Salvar alterações';
+  if($('cancelAssessmentEdit'))$('cancelAssessmentEdit').hidden=false;
+  if($('assessmentDate'))$('assessmentDate').value=dateInputValue(assessment.measured_at);
+  const protocol=$('assessmentProtocol');
+  if(protocol){
+   const keyEntry=Object.entries(PROTOCOL_KEYS).find(([,key])=>key===assessment.protocol_key);
+   if(keyEntry)protocol.value=keyEntry[0];
+   else{
+    const option=[...protocol.options].find(item=>item.textContent.trim()===assessment.protocol_label);
+    protocol.value=option?.value||'';
+   }
+  }
+  if($('assessmentNotes'))$('assessmentNotes').value=assessment.notes||'';
+  const values=state.measurements.filter(row=>row.assessment_id===id);
+  $('athleteAssessmentMetrics')?.querySelectorAll('input[name]').forEach(input=>{
+   const value=values.find(row=>row.metric_key===input.name);input.value=value?String(value.value):'';
+  });
+  if($('assessmentPhotos')){$('assessmentPhotos').value='';$('assessmentPhotos').disabled=true}
+  if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='As fotos já anexadas serão mantidas. Para adicionar novas fotos, crie uma nova avaliação.';
+  message('assessmentFormFeedback','Editando avaliação de '+dateLabel(assessment.measured_at)+'.');
+  $('athleteAssessmentForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+ async function deleteAssessment(id){
+  if(!current())return;
+  const assessment=state.assessments.find(row=>row.id===id);if(!assessment)return;
+  const confirmed=typeof root.openAppDialog==='function'
+   ?await root.openAppDialog({title:'Excluir avaliação?',message:'A avaliação, suas medidas e os vínculos com fotos serão removidos. Esta ação não pode ser desfeita.',confirmText:'Excluir avaliação',cancelText:'Manter'})
+   :root.confirm('Excluir esta avaliação e suas medidas?');
+  if(!confirmed)return;
+  const db=state.db,userId=state.userId;
+  const photos=await db.from('athlete_assessment_photos').select('object_path').eq('assessment_id',id).eq('athlete_id',userId);
+  if(photos.error){message('assessmentFormFeedback','Não foi possível preparar a exclusão. '+(photos.error.message||''),true);return}
+  const deleted=await db.from('athlete_assessments').delete().eq('id',id).eq('athlete_id',userId);
+  if(deleted.error){message('assessmentFormFeedback','Não foi possível excluir a avaliação. '+(deleted.error.message||''),true);return}
+  let warning='';
+  const paths=(photos.data||[]).map(row=>row.object_path);
+  if(paths.length){
+   const removed=await db.storage.from('athlete-progress-photos').remove(paths);
+   if(removed.error)warning=' A avaliação foi excluída, mas algumas imagens podem exigir limpeza posterior.';
+  }
+  if(editingAssessmentId===id)resetAssessmentForm();
+  message('assessmentFormFeedback',warning||'Avaliação excluída com segurança.',!!warning);
+  await loadOwner();
+ }
  function renderConsentControls(){
   const select=$('assessmentConsentProfessional');if(!select)return;
   const previous=select.value,options=[...state.links];
