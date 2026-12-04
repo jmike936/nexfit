@@ -39,8 +39,8 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 21. `20261204184250_athlete_assessment_persistence.sql` — adiciona avaliações, métricas, consentimentos granulares, auditoria metadata-only e Storage privado de fotos de progresso, com RLS por proprietário/vínculo/consentimento.
 22. `20261204185940_assessment_notes_protocol_label.sql` — adiciona rótulo de protocolo e observações do atleta, protegidos pelo mesmo RLS da avaliação.
 23. `20261204191101_assessment_party_directory.sql` — RPC autenticada de nomes de exibição, com implementação SECURITY DEFINER isolada em `private`, wrapper público SECURITY INVOKER e retorno restrito por vínculo/consentimento.
-24. `20261204194000_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
-24. `20261204194000_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
+24. `20261204192754_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
+24. `20261204192754_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
 
 ### Observações importantes
 
