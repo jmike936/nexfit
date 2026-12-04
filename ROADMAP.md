@@ -492,6 +492,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] Preparar área do profissional para avaliações compartilhadas, com lista vazia segura, explicação de consentimento granular e separação de perfis; nenhuma conta ou medida é consultada antes da integração de permissões (PR em desenvolvimento).
 - [x] Preparar prévia da tela do atleta para compartilhamento granular (medidas, desempenho, fotos e saúde), com status não configurado e ações desabilitadas até existir persistência auditável de consentimento (PR em desenvolvimento).
 - [x] Detalhar a proposta de consentimento por atleta, profissional, categoria e finalidade; reforçar as regras de RLS, Storage privado, revogação imediata, trilha de auditoria e testes de isolamento. Atualizar `docs/propostas/modelo-medicao-avancada.md`.
+- [x] Auditar estaticamente a linha de base das migrations, vínculo atleta-profissional, policies, helpers SECURITY DEFINER, Storage e suíte PostgreSQL efêmera para orientar a implementação segura do consentimento. Documento: `docs/propostas/auditoria-base-avaliacoes-consentimento.md` (sem consulta ou alteração no Supabase real).
 - [ ] Aprovar o modelo e as permissões/consentimentos antes de habilitar coleta, persistência, sincronização ou migrations.
 
 - [ ] Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.
