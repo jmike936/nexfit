@@ -79,6 +79,10 @@ test('progress photo comparison is private, date-selectable and supports a revea
   assert.ok(index.includes('id="assessmentPhotoCompareSideMode"'));
   assert.ok(index.includes('id="assessmentPhotoCompareSideBySide"'));
   assert.ok(index.includes('id="assessmentPhotoCompareMetricsList"'));
+  assert.ok(index.includes('id="assessmentPeriodComparison"'));
+  assert.ok(index.includes('id="assessmentPeriodBefore"'));
+  assert.ok(index.includes('id="assessmentPeriodAfter"'));
+  assert.ok(index.includes('id="assessmentPeriodMetrics"'));
   assert.ok(ui.includes('function renderPhotoComparison()'));
   assert.ok(ui.includes('eligiblePositions'));
   assert.ok(ui.includes("photo.view_position||'unclassified'"));
@@ -156,4 +160,16 @@ test('photo comparison supports side-by-side view and date-linked measurement di
   assert.ok(ui.includes('previousMap.get(row.metric_key).unit===row.unit'));
   assert.ok(ui.includes('Diferenças numéricas entre avaliações'));
   assert.ok(index.includes('Medidas nas datas selecionadas'));
+});
+
+
+test('athletes can compare any two assessment dates using matching metric keys and units', () => {
+  assert.ok(ui.includes('function renderAssessmentPeriodComparison()'));
+  assert.ok(ui.includes('const distinctDates=new Set(ordered.map(row=>dateInputValue(row.measured_at)))'));
+  assert.ok(ui.includes('function buildAssessmentMetricDeltaTable(beforeAssessment,afterAssessment,emptyMessage)'));
+  assert.ok(ui.includes('beforeMap.get(row.metric_key).unit===row.unit'));
+  assert.ok(ui.includes("assessmentPeriodBefore')?.addEventListener('change',renderAssessmentPeriodComparison)"));
+  assert.ok(ui.includes("assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison)"));
+  assert.ok(index.includes('Escolha duas avaliações para comparar'));
+  assert.ok(ui.includes('Não há medidas em comum nas duas avaliações selecionadas.'));
 });
