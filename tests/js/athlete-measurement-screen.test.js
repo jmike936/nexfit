@@ -9,11 +9,14 @@ const assessmentUi=fs.readFileSync('src/measurements/athlete-assessment-ui.js','
 test('defines stable body measurement keys, units and sensible input bounds',()=>{
  const keys=catalog.METRICS.map(metric=>metric.key);
  assert.equal(new Set(keys).size,keys.length);
+ assert.equal(keys.length,25);
  assert.ok(keys.includes('body_mass'));
  assert.ok(keys.includes('body_fat_percent'));
  assert.ok(keys.includes('waist'));
  assert.ok(keys.includes('arm_left'));
  assert.ok(keys.includes('arm_right'));
+ assert.ok(keys.includes('forearm_left'));
+ assert.ok(keys.includes('forearm_right'));
  assert.ok(keys.includes('thigh_left'));
  assert.ok(keys.includes('thigh_right'));
  for(const metric of catalog.METRICS){
@@ -58,6 +61,8 @@ test('renders disabled measurement fields by default and keeps units visible',()
  assert.match(html,/name="waist"/);
  assert.match(html,/Braço esquerdo/);
  assert.match(html,/Braço direito/);
+ assert.match(html,/Antebraço esquerdo/);
+ assert.match(html,/Antebraço direito/);
  assert.match(html,/disabled aria-disabled="true"/);
  assert.match(html,/>\(kg\)</);
  assert.match(html,/>\(cm\)</);
