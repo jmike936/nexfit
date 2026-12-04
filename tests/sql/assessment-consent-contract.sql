@@ -227,7 +227,7 @@ SET revoked_at=now(),revoked_by=auth.uid(),revocation_reason='Teste de revoga√ß√
 WHERE professional_id='51000000-0000-4000-8000-000000000003'
   AND category='body_measurements' AND purpose_key='progress_tracking'
   AND revoked_at IS NULL;
-DO $
+DO $$
 DECLARE reactivation_denied boolean := false;
 BEGIN
   BEGIN
