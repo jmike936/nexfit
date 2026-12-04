@@ -29,6 +29,7 @@
  function message(id,value,error=false){const node=$(id);if(!node)return;node.textContent=value||'';node.dataset.state=error?'error':'success';node.hidden=!value}
  function dateLabel(value){if(!value)return '—';const d=new Date(value);return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('pt-BR')}
  function protocolLabel(row){return row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||'Método não informado'}
+ function metricLabel(key){return root.NexfitAthleteMeasurementCatalog?.METRICS?.find(metric=>metric.key===key)?.label||String(key).replaceAll('_',' ')}
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
  function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[]}
  function setOwnerFormEnabled(enabled){
@@ -83,7 +84,7 @@
   if(!state.assessments.length){host.innerHTML='<div class="assessment-empty-state"><span class="assessment-empty-icon">↗</span><strong>Seu histórico começa na primeira avaliação</strong><p>As avaliações salvas aparecerão aqui com seus protocolos e medidas originais.</p></div>';return}
   const rows=state.assessments.map(assessment=>{
    const values=state.measurements.filter(item=>item.assessment_id===assessment.id);
-   const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
+   const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(metricLabel(item.metric_key))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
    return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+'</article>';
   }).join('');
   host.innerHTML=rows;
