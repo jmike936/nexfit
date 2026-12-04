@@ -134,8 +134,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.123/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.123/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.124/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.124/);
 });
 
 
@@ -172,4 +172,17 @@ test('athletes can compare any two assessment dates using matching metric keys a
   assert.ok(ui.includes("assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison)"));
   assert.ok(index.includes('Escolha duas avaliações para comparar'));
   assert.ok(ui.includes('Não há medidas em comum nas duas avaliações selecionadas.'));
+});
+
+ 
+test('athletes can export or delete an individual private progress photo', () => {
+  assert.ok(ui.includes('async function downloadProgressPhoto(photoId)'));
+  assert.ok(ui.includes("createSignedUrl(photo.object_path,300)"));
+  assert.ok(ui.includes('anchor.download='));
+  assert.ok(ui.includes('async function deleteProgressPhoto(photoId)'));
+  assert.ok(ui.includes("from('athlete_assessment_photos').delete()"));
+  assert.ok(ui.includes("from('athlete-progress-photos').remove([photo.object_path])"));
+  assert.ok(ui.includes('data-download-progress-photo'));
+  assert.ok(ui.includes('data-delete-progress-photo'));
+  assert.ok(ui.includes('Foto de progresso excluída com segurança.'));
 });
