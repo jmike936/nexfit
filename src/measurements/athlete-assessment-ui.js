@@ -99,7 +99,7 @@
     const currentValues=state.measurements.filter(row=>row.assessment_id===latest.id);
     const previousValues=state.measurements.filter(row=>row.assessment_id===previous.id);
     const previousMap=new Map(previousValues.map(row=>[row.metric_key,row]));
-    const deltas=currentValues.filter(row=>previousMap.has(row.metric_key)).map(row=>{
+    const deltas=currentValues.filter(row=>previousMap.has(row.metric_key)&&previousMap.get(row.metric_key).unit===row.unit).map(row=>{
      const delta=Number(row.value)-Number(previousMap.get(row.metric_key).value);
      const sign=delta>0?'+':delta<0?'−':'';
      return '<span class="assessment-history-metric"><strong>'+esc(metricLabel(row.metric_key))+'</strong> '+sign+esc(Math.abs(delta).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(row.unit)+'</span>';
