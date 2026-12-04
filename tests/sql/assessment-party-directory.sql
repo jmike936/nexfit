@@ -21,11 +21,14 @@ VALUES
  ('53000000-0000-4000-8000-000000000001','53000000-0000-4000-8000-000000000003','progress_photos','progress_tracking','v1','53000000-0000-4000-8000-000000000001'),
  ('53000000-0000-4000-8000-000000000001','53000000-0000-4000-8000-000000000005','performance_tests','performance_evaluation','v1','53000000-0000-4000-8000-000000000001');
 
+SET ROLE authenticated;
+SET request.jwt.claim.sub='53000000-0000-4000-8000-000000000001';
 UPDATE public.athlete_assessment_consents
-SET revoked_at=now(),revoked_by='53000000-0000-4000-8000-000000000001',revocation_reason='directory test'
-WHERE athlete_id='53000000-0000-4000-8000-000000000001'
+SET revoked_at=now(),revoked_by=auth.uid(),revocation_reason='directory test'
+WHERE athlete_id=auth.uid()
  AND professional_id='53000000-0000-4000-8000-000000000003'
  AND category='progress_photos';
+RESET ROLE;
 
 -- Athlete sees all linked professionals and orphaned prior grants, but no email addresses.
 SET ROLE authenticated;
