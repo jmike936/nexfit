@@ -130,3 +130,15 @@ test('preserves timestamp buckets across the BCE/CE calendar boundary',()=>{
  assert.equal(result.acuteLoad,300);
  assert.equal(result.total28DayLoad,300);
 });
+
+test('ignores null and non-object entries in session history',()=>{
+ const result=summarizeLoad([
+  null,
+  undefined,
+  'invalid',
+  42,
+  {date:'2026-12-03T09:00:00Z',rpe:5,durationSeconds:3600}
+ ],'2026-12-03T12:00:00Z','UTC');
+ assert.equal(result.acuteLoad,300);
+ assert.equal(result.total28DayLoad,300);
+});

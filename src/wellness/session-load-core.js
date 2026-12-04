@@ -42,6 +42,7 @@
   if(reference===null)throw new TypeError('Data de referência inválida.');
   const daily=new Map();
   for(const session of sessions||[]){
+   if(!session||typeof session!=='object')continue;
    const day=dayKey(session.date||session.completedAt,timeZone);
    if(day===null||day>reference||day<reference-27*DAY_MS)continue;
    let calculated;
