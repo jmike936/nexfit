@@ -105,7 +105,7 @@
   const professionalId=select.value;
   CATEGORIES.forEach(category=>{
    const checkbox=document.querySelector('[data-assessment-consent="'+category.key+'"]');
-   const status=$('[id="assessmentConsentStatus-'+category.key+'"]');
+   const status=$('assessmentConsentStatus-'+category.key);
    const record=state.consents.filter(row=>row.professional_id===professionalId&&row.category===category.key&&row.purpose_key===category.purpose).sort((a,b)=>String(b.granted_at).localeCompare(String(a.granted_at)))[0];
    const active=!!record&&!record.revoked_at;
    if(checkbox){checkbox.checked=active;checkbox.disabled=!professionalId}
@@ -198,6 +198,7 @@
     const signed=await db.storage.from('athlete-progress-photos').createSignedUrl(photo.object_path,300);
     if(signed.data?.signedUrl)photoUrls.push({athlete_id:photo.athlete_id,url:signed.data.signedUrl,captured_at:photo.captured_at});
    }
+   if(!current()||state.token!==token||state.db!==db)return;
    const host=$('professionalAssessmentList');if(!host)return;
    const grouped=new Map();
    records.forEach(row=>{if(!grouped.has(row.athlete_id))grouped.set(row.athlete_id,[]);grouped.get(row.athlete_id).push(row)});
