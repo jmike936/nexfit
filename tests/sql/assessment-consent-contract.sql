@@ -230,7 +230,7 @@ WHERE professional_id='51000000-0000-4000-8000-000000000003'
 UPDATE assessment_consent_fixture.consents
 SET revoked_at=NULL,revoked_by=NULL,revocation_reason=NULL
 WHERE professional_id='51000000-0000-4000-8000-000000000003';
-DO $
+DO $ 
 BEGIN
   IF (SELECT count(*) FROM assessment_consent_fixture.consents WHERE revoked_at IS NOT NULL) <> 1
   THEN RAISE EXCEPTION 'Athlete could not revoke consent'; END IF;
