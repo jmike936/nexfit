@@ -48,6 +48,8 @@ test('quick weight check-in saves a single private body-mass measurement', () =>
   assert.ok(ui.includes('async function saveQuickWeight'));
   assert.ok(ui.includes("metric_key:'body_mass',value,unit:'kg'"));
   assert.ok(ui.includes("protocol_label:'Pesagem rápida'"));
+  assert.ok(index.includes('<option value="quick-weight">Pesagem rápida</option>'));
+  assert.ok(ui.includes('resetWeightForm()'));
   assert.ok(ui.includes("assessmentWeightForm')?.addEventListener('submit',saveQuickWeight)"));
 });
 
