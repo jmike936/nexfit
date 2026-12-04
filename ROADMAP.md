@@ -1,6 +1,6 @@
 # Roadmap NEXFIT
 
-Atualizado em 03/12/2026.
+Atualizado em 04/12/2026.
 
 ## Itens adicionados — sem prioridade definida
 
@@ -459,6 +459,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Preservar datas ISO sem horário como datas de calendário, sem deslocá-las para o dia anterior ao aplicar fusos negativos; datas impossíveis são rejeitadas. Testes cobrem `America/Fortaleza` e datas inválidas.
   - [x] Corrigir também o agrupamento de timestamps ISO nos anos `0000`–`0099` e na transição `0099` → `0100`: conversão UTC agora preserva o ano astronômico, inclusive anos BCE retornados pelo `Intl`; regressões cobrem os limites `0099/0100` e `0000/0001`. PR #586 integrada após CI completo aprovado; produção READY em `dpl_G842BrWVSdhMyndGrc398QC7YaY2`, versão 1.5.104 / build `20261204.104`.
   - [x] Tornar o resumo de carga resiliente a entradas históricas `null`, `undefined` ou primitivas: ignora apenas os itens malformados e mantém o cálculo das sessões válidas. PR #587 integrada após CI completo aprovado (run `47364156320`); produção READY em `dpl_3ff25nfcobxDoVi1VnA4JyskWZiQ`, versão 1.5.104 / build `20261204.104`.
+  - [x] Normalizar também a coleção superior recebida por `summarizeLoad`: valores que não sejam arrays (`null`, `undefined`, objeto, string ou número) são tratados como coleção vazia, sem exceção. PR #588 integrada após CI completo aprovado (run `47364679404`); produção READY em `dpl_HHEyVwqAAF4nYT1UZ23VFSPMyjbS`, versão 1.5.104 / build `20261204.104`.
   - [x] Especificar captura opcional do sRPE no encerramento, persistência offline, payload de sincronização e herança das políticas RLS. Proposta: `docs/propostas/captura-srpe-sessao.md`.
   - [ ] Implementar UI e sincronização após aprovação/aplicação da migration aditiva `training_sessions.session_rpe` no ambiente alvo.
 - [ ] Indicadores de carga aguda x crônica, apresentados como apoio à decisão e não como verdade absoluta.
