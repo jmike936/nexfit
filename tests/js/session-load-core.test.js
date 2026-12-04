@@ -84,6 +84,15 @@ test('rejects missing or blank duration',()=>{
   assert.throws(()=>calculateSessionLoad({rpe:5,durationSeconds}),RangeError);
  }
 });
+test('rejects non-numeric input types instead of coercing them to numbers',()=>{
+ for(const rpe of [true,false,[],{},Symbol('rpe')]){
+  assert.throws(()=>calculateSessionLoad({rpe,durationSeconds:3600}),RangeError);
+ }
+ for(const durationSeconds of [true,false,[],{},Symbol('duration')]){
+  assert.throws(()=>calculateSessionLoad({rpe:5,durationSeconds}),RangeError);
+ }
+});
+
 test('accepts explicit numeric strings from form payloads',()=>{
  const result=calculateSessionLoad({rpe:'7',durationSeconds:'1800'});
  assert.equal(result.load,210);
