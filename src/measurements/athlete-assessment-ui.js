@@ -53,7 +53,7 @@
  }
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
-  ['assessmentWeightDate','assessmentWeightValue','saveAssessmentWeight'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
+  ['assessmentWeightDate','assessmentWeightValue','saveAssessmentWeight','assessmentPhotoFront','assessmentPhotoSide','assessmentPhotoBack'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
  }
  function initializeMetrics(){
