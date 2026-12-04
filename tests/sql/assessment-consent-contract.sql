@@ -60,13 +60,13 @@ CREATE POLICY assessment_consents_revoke_by_athlete
   );
 
 CREATE FUNCTION assessment_consent_fixture.prevent_consent_reactivation()
-RETURNS trigger LANGUAGE plpgsql AS $
+RETURNS trigger LANGUAGE plpgsql AS $consent$
 BEGIN
   IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS NULL THEN
     RAISE EXCEPTION 'Revoked consent cannot be reactivated; create a new grant';
   END IF;
   RETURN NEW;
-END $;
+END $consent$;
 CREATE TRIGGER assessment_consent_no_reactivation
   BEFORE UPDATE ON assessment_consent_fixture.consents
   FOR EACH ROW EXECUTE FUNCTION assessment_consent_fixture.prevent_consent_reactivation();
