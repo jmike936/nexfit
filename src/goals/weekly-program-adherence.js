@@ -18,9 +18,11 @@
   if(typeof value==='string'&&parseDateOnly(value))return value;
   const date=new Date(value);
   if(!Number.isFinite(date.getTime()))return null;
-  const parts=new Intl.DateTimeFormat('en-CA',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',era:'short'}).formatToParts(date);
   const fields=Object.fromEntries(parts.map(part=>[part.type,part.value]));
-  return fields.year+'-'+fields.month+'-'+fields.day;
+  const displayedYear=Number(fields.year);
+  const astronomicalYear=fields.era==='BC'?1-displayedYear:displayedYear;
+  return String(astronomicalYear).padStart(4,'0')+'-'+fields.month+'-'+fields.day;
  }
  function mondayOf(date){
   const result=new Date(date.getTime());
