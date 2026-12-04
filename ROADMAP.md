@@ -52,8 +52,8 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 
 - [x] **Registro de peso corporal:** lançamento rápido com data, histórico e gráfico de peso diário com média móvel de 7 dias; a média considera apenas dias com pesagem e não oculta o valor medido.
 - [ ] **Medidas corporais:** base disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, antebraços, coxas, panturrilhas e 11 dobras cutâneas; histórico, variação numérica entre avaliações e guias de padronização por grupo e ponto anatômico implementados. Comparação por períodos ainda pendente.
-- [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
-- [ ] **Comparador visual de fotos:** comparação por slider sobreposto entre duas fotos selecionadas implementada, com URLs privadas de curta duração; visualização lado a lado e variações de peso/medidas vinculadas às duas datas ainda pendentes.
+- [x] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com referências visuais, seleção de uma foto por posição, uso da câmera traseira em dispositivos móveis e remoção de EXIF ao converter para WebP. A posição fica registrada no metadado da foto; fotos antigas permanecem válidas com posição não informada.
+- [ ] **Comparador visual de fotos:** comparação por slider sobreposto entre duas fotos selecionadas implementada, com filtro para comparar a mesma posição corporal e URLs privadas de curta duração; visualização lado a lado e variações de peso/medidas vinculadas às duas datas ainda pendentes.
 - [ ] **Privacidade e proteção das fotos:** upload privado disponível, com bucket separado, consentimento independente, URLs assinadas de 5 minutos e reprocessamento WebP que remove EXIF. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
 
 ### Prioridade média
