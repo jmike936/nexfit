@@ -7,7 +7,7 @@ const index = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/20261204184250_athlete_assessment_persistence.sql', 'utf8');
 const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_assessment_notes_protocol_label.sql', 'utf8');
-const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204220000_progress_photo_view_positions.sql', 'utf8');
+const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204221502_progress_photo_view_positions.sql', 'utf8');
 
 test('assessment UI persists only through the dedicated private assessment tables', () => {
   for (const table of ['athlete_assessments', 'athlete_assessment_measurements', 'athlete_assessment_consents', 'athlete_assessment_photos']) {
