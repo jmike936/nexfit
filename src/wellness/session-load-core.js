@@ -17,7 +17,9 @@
  function dayKey(value,timeZone){
   if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)){
    const [year,month,day]=value.split('-').map(Number);
-   const calendarDate=new Date(Date.UTC(year,month-1,day));
+   const calendarDate=new Date(0);
+   calendarDate.setUTCHours(0,0,0,0);
+   calendarDate.setUTCFullYear(year,month-1,day);
    if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
    return calendarDate.getTime();
   }
