@@ -51,6 +51,13 @@ test('quick weight check-in saves a single private body-mass measurement', () =>
   assert.ok(ui.includes("assessmentWeightForm')?.addEventListener('submit',saveQuickWeight)"));
 });
 
+test('weight rolling average uses the complete trailing calendar window', () => {
+  assert.ok(ui.includes("new Date(date+'T12:00:00')"));
+  assert.ok(ui.includes('rollingStart.setDate(rollingStart.getDate()-6)'));
+  assert.ok(ui.includes("filter(([key])=>key>=from&&key<=date)"));
+  assert.equal([...index.matchAll(/id="assessmentComparison"/g)].length, 1);
+});
+
 test('weight trend reports a seven-day rolling average without imputing missing days', () => {
   assert.ok(ui.includes('function renderWeightTracker()'));
   assert.ok(ui.includes('dailyAverages'));
