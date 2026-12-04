@@ -24,6 +24,15 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('athlete can edit and delete only their own assessment history', () => {
+  assert.ok(index.includes('id="assessmentFormTitle"'));
+  assert.ok(index.includes('id="cancelAssessmentEdit"'));
+  assert.ok(ui.includes("rpc('nexfit_update_assessment'"));
+  assert.ok(ui.includes('data-edit-assessment'));
+  assert.ok(ui.includes('data-delete-assessment'));
+  assert.ok(ui.includes("storage.from('athlete-progress-photos').remove(paths)"));
+});
+
 test('assessment history compares matching metrics without assigning improvement labels', () => {
   assert.ok(index.includes('id="assessmentComparison"'));
   assert.ok(ui.includes('Variação desde a avaliação anterior'));
