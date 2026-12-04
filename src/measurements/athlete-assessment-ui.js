@@ -197,10 +197,7 @@
   if(sliderButton)sliderButton.setAttribute('aria-pressed',String(!side));
   if(sideButton)sideButton.setAttribute('aria-pressed',String(side));
  }
- function renderPhotoComparisonMetrics(beforeAssessment,afterAssessment){
-  const host=$('assessmentPhotoCompareMetricsList'),dates=$('assessmentPhotoCompareMetricsDates');
-  if(!host)return;
-  if(dates)dates.textContent=dateLabel(beforeAssessment.measured_at)+' → '+dateLabel(afterAssessment.measured_at);
+ function buildAssessmentMetricDeltaTable(beforeAssessment,afterAssessment,emptyMessage){
   const beforeRows=state.measurements.filter(row=>row.assessment_id===beforeAssessment.id);
   const afterRows=state.measurements.filter(row=>row.assessment_id===afterAssessment.id);
   const beforeMap=new Map(beforeRows.map(row=>[row.metric_key,row]));
@@ -211,7 +208,39 @@
    const format=value=>value.toLocaleString('pt-BR',{maximumFractionDigits:2});
    return '<tr><th scope="row">'+esc(metricLabel(row.metric_key))+'</th><td>'+esc(format(beforeValue))+' '+esc(row.unit)+'</td><td>'+esc(format(afterValue))+' '+esc(row.unit)+'</td><td>'+sign+esc(format(Math.abs(delta)))+' '+esc(row.unit)+'</td></tr>';
   }).filter(Boolean);
-  host.innerHTML=changes.length?'<div class="assessment-photo-metrics-table-wrap"><table class="assessment-photo-metrics-table"><thead><tr><th>Medida</th><th>Anterior</th><th>Posterior</th><th>Diferença</th></tr></thead><tbody>'+changes.join('')+'</tbody></table></div><p class="muted">Diferenças numéricas entre avaliações; não representam, isoladamente, melhora ou piora.</p>':'<p class="muted">Não há medidas em comum nas duas avaliações associadas às fotos selecionadas.</p>';
+  return changes.length?'<div class="assessment-photo-metrics-table-wrap"><table class="assessment-photo-metrics-table"><thead><tr><th>Medida</th><th>Anterior</th><th>Posterior</th><th>Diferença</th></tr></thead><tbody>'+changes.join('')+'</tbody></table></div><p class="muted">Diferenças numéricas entre avaliações; não representam, isoladamente, melhora ou piora.</p>':'<p class="muted">'+esc(emptyMessage||'Não há medidas em comum nas duas avaliações selecionadas.')+'</p>';
+ }
+ function renderPhotoComparisonMetrics(beforeAssessment,afterAssessment){
+  const host=$('assessmentPhotoCompareMetricsList'),dates=$('assessmentPhotoCompareMetricsDates');
+  if(!host)return;
+  if(dates)dates.textContent=dateLabel(beforeAssessment.measured_at)+' → '+dateLabel(afterAssessment.measured_at);
+  host.innerHTML=buildAssessmentMetricDeltaTable(beforeAssessment,afterAssessment,'Não há medidas em comum nas duas avaliações associadas às fotos selecionadas.');
+ }
+ function renderAssessmentPeriodComparison(){
+  const panel=$('assessmentPeriodComparison'),beforeSelect=$('assessmentPeriodBefore'),afterSelect=$('assessmentPeriodAfter'),host=$('assessmentPeriodMetrics'),dates=$('assessmentPeriodDates');
+  if(!panel||!beforeSelect||!afterSelect||!host)return;
+  const ordered=[...state.assessments].sort((a,b)=>dateInputValue(a.measured_at).localeCompare(dateInputValue(b.measured_at))||String(a.id).localeCompare(String(b.id)));
+  const distinctDates=new Set(ordered.map(row=>dateInputValue(row.measured_at)));
+  if(distinctDates.size<2){
+   beforeSelect.disabled=true;afterSelect.disabled=true;
+   host.innerHTML='<p class="muted">Registre avaliações em pelo menos duas datas diferentes para comparar períodos.</p>';
+   if(dates)dates.textContent='';
+   return;
+  }
+  beforeSelect.disabled=false;afterSelect.disabled=false;
+  const options=ordered.map(row=>'<option value="'+esc(row.id)+'">'+esc(dateLabel(row.measured_at))+' · '+esc(protocolLabel(row))+' · '+esc(shortId(row.id))+'</option>').join('');
+  const previousBefore=beforeSelect.value,previousAfter=afterSelect.value,ids=new Set(ordered.map(row=>row.id));
+  let before=ordered.find(row=>row.id===previousBefore)||ordered[0];
+  let after=ordered.find(row=>row.id===previousAfter)||ordered[ordered.length-1];
+  if(dateInputValue(before.measured_at)===dateInputValue(after.measured_at)){
+   after=ordered.find(row=>dateInputValue(row.measured_at)!==dateInputValue(before.measured_at))||ordered[ordered.length-1];
+  }
+  beforeSelect.innerHTML=options;afterSelect.innerHTML=options;
+  beforeSelect.value=before.id;afterSelect.value=after.id;
+  before=ordered.find(row=>row.id===beforeSelect.value)||before;
+  after=ordered.find(row=>row.id===afterSelect.value)||after;
+  if(dates)dates.textContent=dateLabel(before.measured_at)+' → '+dateLabel(after.measured_at);
+  host.innerHTML=buildAssessmentMetricDeltaTable(before,after,'Não há medidas em comum nas duas avaliações selecionadas.');
  }
  function renderPhotoComparison(){
   const panel=$('assessmentPhotoComparePanel'),beforeSelect=$('assessmentPhotoCompareBefore'),afterSelect=$('assessmentPhotoCompareAfter');
@@ -267,6 +296,7 @@
   const latest=state.assessments[0];
   renderWeightTracker();
   renderPhotoComparison();
+  renderAssessmentPeriodComparison();
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
   if(trend)trend.textContent=state.assessments.length?String(state.assessments.length):'0';
@@ -571,6 +601,8 @@
   $('assessmentPhotoCompareSlider')?.addEventListener('input',updatePhotoComparePosition);
   $('assessmentPhotoCompareSliderMode')?.addEventListener('click',()=>updatePhotoCompareMode('slider'));
   $('assessmentPhotoCompareSideMode')?.addEventListener('click',()=>updatePhotoCompareMode('side'));
+  $('assessmentPeriodBefore')?.addEventListener('change',renderAssessmentPeriodComparison);
+  $('assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison);
   $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
    const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
