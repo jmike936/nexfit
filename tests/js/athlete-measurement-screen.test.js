@@ -1,0 +1,44 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const catalog=require('../../src/measurements/athlete-measurement-catalog.js');
+const index=fs.readFileSync('index.html','utf8');
+
+test('defines stable body measurement keys, units and sensible input bounds',()=>{
+ const keys=catalog.METRICS.map(metric=>metric.key);
+ assert.equal(new Set(keys).size,keys.length);
+ assert.ok(keys.includes('body_mass'));
+ assert.ok(keys.includes('body_fat_percent'));
+ assert.ok(keys.includes('waist'));
+ assert.ok(keys.includes('arm_left'));
+ assert.ok(keys.includes('arm_right'));
+ assert.ok(keys.includes('thigh_left'));
+ assert.ok(keys.includes('thigh_right'));
+ for(const metric of catalog.METRICS){
+  assert.ok(metric.min>0);
+  assert.ok(metric.max>metric.min);
+  assert.ok(metric.unit);
+ }
+});
+
+test('renders disabled measurement fields by default and keeps units visible',()=>{
+ const html=catalog.renderMetricFields();
+ assert.match(html,/name="body_mass"/);
+ assert.match(html,/name="body_fat_percent"/);
+ assert.match(html,/name="waist"/);
+ assert.match(html,/Braço esquerdo/);
+ assert.match(html,/Braço direito/);
+ assert.match(html,/disabled aria-disabled="true"/);
+ assert.match(html,/>\(kg\)</);
+ assert.match(html,/>\(cm\)</);
+});
+
+test('measurement workspace is reachable from athlete profile and does not persist data yet',()=>{
+ assert.match(index,/data-profile-action="measurements"/);
+ assert.match(index,/id="profileMeasurements"/);
+ assert.match(index,/id="athleteAssessmentMetrics"/);
+ assert.match(index,/id="saveAthleteAssessment"[^>]*disabled/);
+ assert.match(index,/Nenhum dado desta prévia é enviado ou salvo/);
+ assert.match(index,/NexfitAthleteMeasurementCatalog/);
+});
