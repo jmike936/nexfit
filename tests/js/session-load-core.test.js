@@ -112,3 +112,21 @@ test('preserves valid ISO calendar years from 0000 through 0099',()=>{
   assert.equal(result.weekly[0].load,300,date);
  }
 });
+
+
+test('preserves timestamp buckets across ISO years 0099 to 0100',()=>{
+ const result=summarizeLoad([
+  {date:'0099-12-31T12:00:00Z',rpe:5,durationSeconds:3600}
+ ],'0100-01-01T12:00:00Z','UTC');
+ assert.equal(result.acuteLoad,300);
+ assert.equal(result.total28DayLoad,300);
+ assert.equal(result.weekly[0].load,300);
+});
+
+test('preserves timestamp buckets across the BCE/CE calendar boundary',()=>{
+ const result=summarizeLoad([
+  {date:'0000-12-31T12:00:00Z',rpe:5,durationSeconds:3600}
+ ],'0001-01-01T12:00:00Z','UTC');
+ assert.equal(result.acuteLoad,300);
+ assert.equal(result.total28DayLoad,300);
+});
