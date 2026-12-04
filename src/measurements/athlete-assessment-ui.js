@@ -374,6 +374,12 @@
  function bind(){
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
+  $('athleteAssessmentHistory')?.addEventListener('click',event=>{
+   const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
+   if(edit)startEditAssessment(edit.getAttribute('data-edit-assessment'));
+   else if(remove)deleteAssessment(remove.getAttribute('data-delete-assessment'));
+  });
   $('athleteAssessmentForm')?.addEventListener('submit',event=>{event.preventDefault();saveAssessment()});
   $('saveAssessmentConsents')?.addEventListener('click',saveConsents);
   $('assessmentConsentProfessional')?.addEventListener('change',applySelectedConsents);
