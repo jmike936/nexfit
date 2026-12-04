@@ -196,7 +196,7 @@ BEGIN
   WHERE athlete_id='51000000-0000-4000-8000-000000000001';
   GET DIAGNOSTICS changed_rows=ROW_COUNT;
   IF changed_rows <> 0 THEN RAISE EXCEPTION 'Professional revoked consent on behalf of athlete'; END IF;
-END $;
+END $$;
 RESET ROLE;
 
 -- Trainer B is linked too, but has no consent for their own professional identity.
