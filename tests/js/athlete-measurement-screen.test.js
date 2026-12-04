@@ -65,7 +65,7 @@ test('athlete privacy screen explains granular consent without enabling collecti
  assert.match(index,/Fotos de progresso/);
  assert.match(index,/Saúde e frequência cardíaca/);
  assert.match(index,/Não configurado/);
- assert.match(index,/Configurar compartilhamento" disabled/);
+ assert.match(index,/disabled>Configurar compartilhamento/);
  assert.match(index,/privacyButton\.hidden=isProfessional/);
  assert.match(index,/assessmentPrivacy:'profileAssessmentPrivacy'/);
 });
