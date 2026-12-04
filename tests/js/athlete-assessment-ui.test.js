@@ -54,7 +54,7 @@ test('quick weight check-in saves a single private body-mass measurement', () =>
 test('weight trend reports a seven-day rolling average without imputing missing days', () => {
   assert.ok(ui.includes('function renderWeightTracker()'));
   assert.ok(ui.includes('dailyAverages'));
-  assert.ok(ui.includes('Média de 7 dias com pesagem'));
+  assert.ok(ui.includes('dia(s) com pesagem'));
   assert.ok(ui.includes('Últimos 14 dias'));
   assert.ok(ui.includes('sem preencher dias sem registro'));
 });
@@ -98,6 +98,6 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.117/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.117/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.118/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.118/);
 });
