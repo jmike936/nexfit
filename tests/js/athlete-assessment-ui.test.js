@@ -24,6 +24,14 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('assessment history compares matching metrics without assigning improvement labels', () => {
+  assert.ok(index.includes('id="assessmentComparison"'));
+  assert.ok(ui.includes('Variação desde a avaliação anterior'));
+  assert.ok(ui.includes('previousMap'));
+  assert.ok(ui.includes('Diferenças numéricas entre registros'));
+  assert.ok(!ui.includes('melhora automática'));
+});
+
 test('progress photo uploads strip image metadata and use the private Storage bucket', () => {
   assert.ok(index.includes('id="assessmentPhotos"'));
   assert.ok(ui.includes('async function prepareProgressPhoto'));
