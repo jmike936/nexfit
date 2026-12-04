@@ -189,7 +189,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN denied := true;
   END;
   IF NOT denied THEN RAISE EXCEPTION 'Professional created consent on behalf of athlete'; END IF;
-END $$;
+
+  UPDATE assessment_consent_fixture.consents
+  SET revoked_at=now(),revoked_by=auth.uid()
+  WHERE athlete_id='51000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Professional revoked consent on behalf of athlete'; END IF;
+END $;
 RESET ROLE;
 
 -- Trainer B is linked too, but has no consent for their own professional identity.
@@ -220,7 +226,10 @@ SET revoked_at=now(),revoked_by=auth.uid(),revocation_reason='Teste de revoga√ß√
 WHERE professional_id='51000000-0000-4000-8000-000000000003'
   AND category='body_measurements' AND purpose_key='progress_tracking'
   AND revoked_at IS NULL;
-DO $$
+UPDATE assessment_consent_fixture.consents
+SET revoked_at=NULL,revoked_by=NULL,revocation_reason=NULL
+WHERE professional_id='51000000-0000-4000-8000-000000000003';
+DO $
 BEGIN
   IF (SELECT count(*) FROM assessment_consent_fixture.consents WHERE revoked_at IS NOT NULL) <> 1
   THEN RAISE EXCEPTION 'Athlete could not revoke consent'; END IF;
