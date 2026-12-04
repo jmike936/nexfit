@@ -54,7 +54,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 - [ ] **Medidas corporais:** base inicial disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, coxas, panturrilhas e 11 dobras cutâneas. Ainda incluir antebraço, comparativos automáticos por medida e orientações consistentes de medição.
 - [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
 - [ ] **Comparador visual de fotos:** comparar duas datas lado a lado ou por slider sobreposto e apresentar, quando disponíveis, as variações de peso e medidas entre os registros.
-- [ ] **Privacidade e proteção das fotos:** infraestrutura inicial entregue: bucket privado separado, consentimento independente, URLs assinadas de 5 minutos e remoção de EXIF antes do upload. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
+- [ ] **Privacidade e proteção das fotos:** upload privado disponível, com bucket separado, consentimento independente, URLs assinadas de 5 minutos e reprocessamento WebP que remove EXIF. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
 
 ### Prioridade média
 
