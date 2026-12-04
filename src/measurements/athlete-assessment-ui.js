@@ -34,7 +34,12 @@
  function reset(){
   state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
   state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
-  resetAssessmentForm();
+  resetAssessmentForm();resetWeightForm();
+  if($('assessmentWeightHistory'))$('assessmentWeightHistory').innerHTML='';
+  if($('assessmentWeightChart'))$('assessmentWeightChart').innerHTML='';
+  ['assessmentWeightLatest','assessmentWeightAverage','assessmentWeightCount'].forEach(id=>{if($(id))$(id).textContent='—'});
+  if($('assessmentWeightLatestDate'))$('assessmentWeightLatestDate').textContent='Sem pesagens';
+  if($('assessmentWeightAverageCount'))$('assessmentWeightAverageCount').textContent='Aguardando registros';
   if($('athleteAssessmentHistory'))$('athleteAssessmentHistory').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação registrada</strong></div>';
   if($('professionalAssessmentList'))$('professionalAssessmentList').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação compartilhada</strong></div>';
   ['assessmentSummaryCount','assessmentSummaryTrend','assessmentSummaryMetrics','professionalAssessmentSummaryAthletes','professionalAssessmentSummaryCount'].forEach(id=>{if($(id))$(id).textContent='—'});
@@ -45,6 +50,7 @@
  }
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
+  ['assessmentWeightDate','assessmentWeightValue','saveAssessmentWeight'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
  }
  function initializeMetrics(){
@@ -53,6 +59,7 @@
    host.innerHTML=catalog.renderMetricFields({disabled:false});host.dataset.ready='true';
   }
   if($('assessmentDate')&&!$('assessmentDate').value)$('assessmentDate').value=localDate();
+  if($('assessmentWeightDate')&&!$('assessmentWeightDate').value)$('assessmentWeightDate').value=localDate();
   setOwnerFormEnabled(true);
  }
  async function loadOwner(){
@@ -96,9 +103,80 @@
    }
   }finally{if(state.token===token)state.loading=false}
  }
+ function renderWeightTracker(){
+  const history=$('assessmentWeightHistory'),chart=$('assessmentWeightChart');
+  const entries=state.assessments.flatMap(assessment=>state.measurements
+   .filter(item=>item.assessment_id===assessment.id&&item.metric_key==='body_mass'&&item.unit==='kg')
+   .map(item=>({date:dateInputValue(assessment.measured_at),value:Number(item.value),measuredAt:assessment.measured_at,createdAt:assessment.created_at})))
+   .filter(item=>Number.isFinite(item.value)&&item.value>0)
+   .sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+  const latest=entries[0],today=new Date();today.setHours(12,0,0,0);
+  const dayKey=dateInputValue(today),start=new Date(today);start.setDate(start.getDate()-6);
+  const startKey=dateInputValue(start);
+  const daily=new Map();
+  entries.forEach(item=>{if(!daily.has(item.date))daily.set(item.date,[]);daily.get(item.date).push(item.value)});
+  const recentDays=[...daily.entries()].filter(([date])=>date>=startKey&&date<=dayKey);
+  const dailyAverages=new Map([...daily.entries()].map(([date,values])=>[date,values.reduce((sum,value)=>sum+value,0)/values.length]));
+  const averageValues=recentDays.map(([,value])=>value.reduce((sum,n)=>sum+n,0)/value.length);
+  const average=averageValues.length?averageValues.reduce((sum,value)=>sum+value,0)/averageValues.length:null;
+  if($('assessmentWeightLatest'))$('assessmentWeightLatest').textContent=latest?Number(latest.value).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' kg':'—';
+  if($('assessmentWeightLatestDate'))$('assessmentWeightLatestDate').textContent=latest?dateLabel(latest.measuredAt):'Sem pesagens';
+  if($('assessmentWeightAverage'))$('assessmentWeightAverage').textContent=average===null?'—':average.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2})+' kg';
+  if($('assessmentWeightAverageCount'))$('assessmentWeightAverageCount').textContent=average===null?'Nenhum registro nos últimos 7 dias':'Média de '+recentDays.length+' dia(s) com pesagem';
+  if($('assessmentWeightCount'))$('assessmentWeightCount').textContent=String(recentDays.length);
+  if(history)history.innerHTML=entries.length?entries.slice(0,6).map(item=>'<div class="assessment-weight-entry"><small>'+esc(dateLabel(item.measuredAt))+'</small><strong>'+esc(item.value.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:2}))+' kg</strong></div>').join(''):'<div class="assessment-empty-state"><strong>Nenhuma pesagem registrada</strong><p>Registre o primeiro peso para iniciar seu acompanhamento.</p></div>';
+  if(!chart)return;
+  if(!entries.length){chart.innerHTML='';return}
+  const dates=[];
+  for(let offset=13;offset>=0;offset--){const date=new Date(today);date.setDate(date.getDate()-offset);dates.push(dateInputValue(date))}
+  const raw=dates.map((date,index)=>dailyAverages.has(date)?{index,value:dailyAverages.get(date)}:null).filter(Boolean);
+  const moving=dates.map((date,index)=>{
+   const rollingStart=new Date(date+'T12:00:00');rollingStart.setDate(rollingStart.getDate()-6);
+   const from=dateInputValue(rollingStart);
+   const values=[...dailyAverages.entries()].filter(([key])=>key>=from&&key<=date).map(([,value])=>value);
+   return values.length?{index,value:values.reduce((sum,value)=>sum+value,0)/values.length}:null;
+  }).filter(Boolean);
+  const allValues=[...raw,...moving].map(point=>point.value),minimum=Math.min(...allValues),maximum=Math.max(...allValues),range=Math.max(maximum-minimum,1);
+  const point=(item)=>({x:20+item.index*560/13,y:14+(maximum-item.value)/range*86});
+  const rawPoints=raw.map(item=>{const p=point(item);return p.x.toFixed(1)+','+p.y.toFixed(1)}).join(' ');
+  const movingPoints=moving.map(item=>{const p=point(item);return p.x.toFixed(1)+','+p.y.toFixed(1)}).join(' ');
+  const rawDots=raw.map(item=>{const p=point(item);return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3.5"></circle>'}).join('');
+  const avgDots=moving.filter((item,index)=>index===0||index===moving.length-1).map(item=>{const p=point(item);return '<circle class="weight-average-dot" cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3.5"></circle>'}).join('');
+  chart.innerHTML='<svg viewBox="0 0 600 116" preserveAspectRatio="none" aria-hidden="true"><line x1="20" y1="106" x2="580" y2="106" stroke="currentColor" opacity=".15"></line>'+(raw.length>1?'<polyline class="weight-series" points="'+rawPoints+'"></polyline>':'')+(moving.length>1?'<polyline class="weight-average-series" points="'+movingPoints+'"></polyline>':'')+rawDots+avgDots+'</svg><div class="assessment-weight-legend"><span><i></i>Peso diário</span><span><i class="average-key"></i>Média móvel de 7 dias</span></div><small class="muted">Últimos 14 dias. A média considera a média diária dos dias com pesagem, sem preencher dias sem registro.</small>';
+ }
+ async function saveQuickWeight(event){
+  event?.preventDefault();
+  if(!current())return;
+  const date=$('assessmentWeightDate')?.value,value=Number($('assessmentWeightValue')?.value);
+  if(!date||Number.isNaN(new Date(date+'T12:00:00').getTime())){message('assessmentWeightFeedback','Informe uma data válida.',true);return}
+  if(!Number.isFinite(value)||value<1||value>500){message('assessmentWeightFeedback','Informe um peso entre 1 e 500 kg.',true);return}
+  const button=$('saveAssessmentWeight');if(button)button.disabled=true;
+  const db=state.db,userId=state.userId;let assessmentId=null;
+  try{
+   const created=await db.from('athlete_assessments').insert({
+    athlete_id:userId,category:'body_measurements',purpose_key:'progress_tracking',
+    measured_at:new Date(date+'T12:00:00').toISOString(),protocol_key:null,protocol_version:null,
+    protocol_label:'Pesagem rápida',notes:null
+   }).select('id').single();
+   if(created.error)throw created.error;
+   assessmentId=created.data.id;
+   const saved=await db.from('athlete_assessment_measurements').insert({
+    assessment_id:assessmentId,athlete_id:userId,metric_key:'body_mass',value,unit:'kg'
+   });
+   if(saved.error)throw saved.error;
+   if($('assessmentWeightValue'))$('assessmentWeightValue').value='';
+   if($('assessmentWeightDate'))$('assessmentWeightDate').value=localDate();
+   message('assessmentWeightFeedback','Peso registrado com segurança.');
+   await loadOwner();
+  }catch(error){
+   if(assessmentId)await db.from('athlete_assessments').delete().eq('id',assessmentId).eq('athlete_id',userId);
+   message('assessmentWeightFeedback','Não foi possível registrar o peso. '+(error.message||''),true);
+  }finally{if(button)button.disabled=false}
+ }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
   const latest=state.assessments[0];
+  renderWeightTracker();
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
   if(trend)trend.textContent=state.assessments.length?String(state.assessments.length):'0';
@@ -132,6 +210,11 @@
  function dateInputValue(value){
   const date=new Date(value);if(Number.isNaN(date.getTime()))return localDate();
   return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+ }
+ function resetWeightForm(){
+  if($('assessmentWeightDate'))$('assessmentWeightDate').value=localDate();
+  if($('assessmentWeightValue'))$('assessmentWeightValue').value='';
+  message('assessmentWeightFeedback','');
  }
  function resetAssessmentForm(){
   editingAssessmentId=null;
@@ -385,6 +468,7 @@
  function bind(){
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('assessmentWeightForm')?.addEventListener('submit',saveQuickWeight);
   $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
    const edit=event.target.closest?.('[data-edit-assessment]'),remove=event.target.closest?.('[data-delete-assessment]');
