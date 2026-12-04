@@ -258,10 +258,11 @@ INSERT INTO assessment_consent_fixture.consents
 VALUES
  ('51000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000003',
   'body_measurements','progress_tracking','v1','51000000-0000-4000-8000-000000000001');
-UPDATE public.athlete_professional_access SET status='revoked'
-WHERE athlete_id=auth.uid()
-  AND professional_id='51000000-0000-4000-8000-000000000003';
 RESET ROLE;
+-- Simulate the relationship being revoked by its authorized management path.
+UPDATE public.athlete_professional_access SET status='revoked'
+WHERE athlete_id='51000000-0000-4000-8000-000000000001'
+  AND professional_id='51000000-0000-4000-8000-000000000003';
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '51000000-0000-4000-8000-000000000003';
