@@ -87,13 +87,13 @@ RESET ROLE;
 -- Professional C has photo-only consent: it exposes the photo, never body measurements.
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000005';
-DO $
+DO $$
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>0 THEN RAISE EXCEPTION 'Photo-only consent exposed assessment details'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>0 THEN RAISE EXCEPTION 'Photo-only consent exposed measurements'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_photos)<>1 THEN RAISE EXCEPTION 'Photo-only consent did not expose photo metadata'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>1 THEN RAISE EXCEPTION 'Photo-only consent did not expose photo object'; END IF;
-END $;
+END $$;
 RESET ROLE;
 
 -- Athlete A revokes both grants. Professional A immediately loses table and Storage access.
@@ -124,11 +124,11 @@ RESET ROLE;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000005';
-DO $
+DO $$
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessment_photos)<>0 THEN RAISE EXCEPTION 'Revoked photo consent still exposes photo metadata'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>0 THEN RAISE EXCEPTION 'Revoked photo consent still exposes photo object'; END IF;
-END $;
+END $$;
 RESET ROLE;
 
 -- A new consent is a new row. Revoking the professional relationship also blocks access.
