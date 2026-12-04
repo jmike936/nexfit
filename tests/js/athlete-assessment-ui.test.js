@@ -24,6 +24,16 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('progress photo uploads strip image metadata and use the private Storage bucket', () => {
+  assert.ok(index.includes('id="assessmentPhotos"'));
+  assert.ok(ui.includes('async function prepareProgressPhoto'));
+  assert.ok(ui.includes('createImageBitmap'));
+  assert.ok(ui.includes("canvas.toBlob(resolve,'image/webp',0.86)"));
+  assert.ok(ui.includes("from('athlete-progress-photos').upload"));
+  assert.ok(ui.includes("createSignedUrl(photo.object_path,300)"));
+  assert.ok(ui.includes('photoFiles.length>5'));
+});
+
 test('assessment directory RPC resolves display names without exposing email', () => {
   assert.ok(ui.includes("rpc('nexfit_assessment_parties')"));
   assert.ok(ui.includes("display_name"));
@@ -44,6 +54,6 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.113/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.113/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.114/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.114/);
 });
