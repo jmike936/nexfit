@@ -16,6 +16,16 @@ VALUES
  ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000004',true,true,'active'),
  ('52000000-0000-4000-8000-000000000001','52000000-0000-4000-8000-000000000005',false,false,'active');
 
+DO $performance_index_contract$
+BEGIN
+ IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='athlete_assessment_performance_tests_assessment_athlete_idx') THEN
+  RAISE EXCEPTION 'Performance test assessment foreign key index missing';
+ END IF;
+ IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='athlete_assessment_performance_tests_created_by_idx') THEN
+  RAISE EXCEPTION 'Performance test created_by index missing';
+ END IF;
+END $performance_index_contract$;
+
 -- Athlete A creates body, health and performance assessment categories.
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000001';
