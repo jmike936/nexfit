@@ -38,6 +38,7 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 20. `20261124000100_harden_public_schema_privileges.sql` — corrige a confirmação de versão sem autenticação, restringe até 11 RPCs privilegiadas auditadas que existirem no banco (incluindo RPCs legadas fora da cadeia de instalação), remove privilégios de tabela de `anon`, remove privilégios administrativos desnecessários de `authenticated` e endurece os privilégios padrão de funções.
 21. `20261204184250_athlete_assessment_persistence.sql` — adiciona avaliações, métricas, consentimentos granulares, auditoria metadata-only e Storage privado de fotos de progresso, com RLS por proprietário/vínculo/consentimento.
 22. `20261204185940_assessment_notes_protocol_label.sql` — adiciona rótulo de protocolo e observações do atleta, protegidos pelo mesmo RLS da avaliação.
+23. `20261204192500_assessment_party_directory.sql` — RPC autenticada de nomes de exibição, com implementação SECURITY DEFINER isolada em `private`, wrapper público SECURITY INVOKER e retorno restrito por vínculo/consentimento.
 
 ### Observações importantes
 

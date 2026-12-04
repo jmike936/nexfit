@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
- const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[]};
+ const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[],parties:[]};
  let bound=false;
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
@@ -31,7 +31,7 @@
  function protocolLabel(row){return row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||'Método não informado'}
  function metricLabel(key){return root.NexfitAthleteMeasurementCatalog?.METRICS?.find(metric=>metric.key===key)?.label||String(key).replaceAll('_',' ')}
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
- function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[]}
+ function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[]}
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
@@ -48,16 +48,18 @@
   if(!current()||state.loading)return;
   state.loading=true;const token=++state.token,db=state.db,userId=state.userId;
   try{
-   const [assessments,links,consents]=await Promise.all([
+   const [assessments,links,consents,parties]=await Promise.all([
     db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}),
     db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId),
-    db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId)
+    db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId),
+    db.rpc('nexfit_assessment_parties')
    ]);
    if(!current()||state.token!==token||state.db!==db)return;
    if(assessments.error)throw assessments.error;
    if(links.error)throw links.error;
    if(consents.error)throw consents.error;
-   state.assessments=assessments.data||[];state.links=links.data||[];state.consents=consents.data||[];
+   if(parties.error)throw parties.error;
+   state.assessments=assessments.data||[];state.links=links.data||[];state.consents=consents.data||[];state.parties=parties.data||[];
    const ids=state.assessments.map(row=>row.id);
    if(ids.length){
     const rows=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);
@@ -93,7 +95,7 @@
   const select=$('assessmentConsentProfessional');if(!select)return;
   const previous=select.value,options=[...state.links];
   state.consents.forEach(consent=>{if(!options.some(link=>link.professional_id===consent.professional_id))options.push({professional_id:consent.professional_id,status:'missing'})});
-  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+options.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':link.status==='missing'?'sem vínculo':'encerrado')+'</option>').join('');
+  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+options.map(link=>{const party=state.parties.find(row=>row.party_id===link.professional_id&&row.party_role==='professional');return '<option value="'+esc(link.professional_id)+'">'+esc(party?.display_name||('Profissional '+shortId(link.professional_id)))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':link.status==='missing'?'sem vínculo':'encerrado')+'</option>'}).join('');
   if(options.some(link=>link.professional_id===previous))select.value=previous;
   else if(options.length===1)select.value=options[0].professional_id;
   const hasLinks=options.length>0,hasActive=state.links.some(link=>link.status==='active');
@@ -177,12 +179,14 @@
   if(!current()||state.user?.user_metadata?.account_type!=='professional')return;
   const db=state.db,userId=state.userId,token=++state.token;
   try{
-   const [links,consents]=await Promise.all([
+   const [links,consents,parties]=await Promise.all([
     db.from('athlete_professional_access').select('athlete_id').eq('professional_id',userId).eq('status','active'),
-    db.from('athlete_assessment_consents').select('athlete_id,category,purpose_key').eq('professional_id',userId).is('revoked_at',null)
+    db.from('athlete_assessment_consents').select('athlete_id,category,purpose_key').eq('professional_id',userId).is('revoked_at',null),
+    db.rpc('nexfit_assessment_parties')
    ]);
    if(!current()||state.token!==token||state.db!==db)return;
-   if(links.error)throw links.error;if(consents.error)throw consents.error;
+   if(links.error)throw links.error;if(consents.error)throw consents.error;if(parties.error)throw parties.error;
+   state.parties=parties.data||[];
    const activeLinks=new Set((links.data||[]).map(row=>row.athlete_id));
    const activeConsents=(consents.data||[]).filter(row=>activeLinks.has(row.athlete_id));
    const athleteIds=[...new Set(activeConsents.map(row=>row.athlete_id))];
@@ -216,7 +220,8 @@
     }).join('');
     const athletePhotos=photoUrls.filter(photo=>photo.athlete_id===athleteId).map(photo=>'<img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso compartilhada" src="'+esc(photo.url)+'">').join('');
     const categories=activeConsents.filter(row=>row.athlete_id===athleteId).map(row=>CATEGORIES.find(category=>category.key===row.category)?.label||row.category);
-    return '<section class="professional-assessment-athlete"><header><strong>Atleta · '+esc(shortId(athleteId))+'</strong><small>'+esc([...new Set(categories)].join(' · '))+'</small></header>'+(body||'<p class="muted">Nenhuma avaliação corporal compartilhada.</p>')+(athletePhotos?'<div class="assessment-professional-photos">'+athletePhotos+'</div>':'')+'</section>';
+    const partyName=state.parties.find(row=>row.party_id===athleteId&&row.party_role==='athlete')?.display_name||('Atleta '+shortId(athleteId));
+    return '<section class="professional-assessment-athlete"><header><strong>'+esc(partyName)+'</strong><small>'+esc([...new Set(categories)].join(' · '))+'</small></header>'+(body||'<p class="muted">Nenhuma avaliação corporal compartilhada.</p>')+(athletePhotos?'<div class="assessment-professional-photos">'+athletePhotos+'</div>':'')+'</section>';
    }).join('');
   }catch(error){message('professionalAssessmentFeedback','Não foi possível carregar as avaliações autorizadas. '+(error.message||''),true)}
  }
