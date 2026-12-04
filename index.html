@@ -435,9 +435,10 @@ body.logged .page.active{padding-bottom:calc(112px + env(safe-area-inset-bottom)
   <div class="assessment-section-heading"><div><h3>Nova avaliação</h3><p class="muted">Cada avaliação terá sua própria data e método de medição.</p></div><button class="primary" id="saveAthleteAssessment" type="button" disabled>Salvar avaliação</button></div>
   <div class="assessment-meta-grid">
    <div class="field"><label for="assessmentDate">Data da avaliação</label><input id="assessmentDate" type="date" disabled></div>
-   <div class="field"><label for="assessmentProtocol">Método utilizado</label><select id="assessmentProtocol" disabled><option value="">Selecione o método</option><option>Medidas com fita métrica</option><option>Bioimpedância</option><option>Dobras cutâneas</option><option>Balança corporal</option><option>Outro método</option></select></div>
+   <div class="field"><label for="assessmentProtocol">Método utilizado</label><select id="assessmentProtocol" disabled><option value="">Selecione o método</option><option>Medidas com fita métrica</option><option>Bioimpedância</option><option value="skinfold-jackson-pollock-3">Dobras cutâneas · Jackson-Pollock 3 pontos</option><option value="skinfold-jackson-pollock-7">Dobras cutâneas · Jackson-Pollock 7 pontos</option><option value="skinfold-durnin-womersley">Dobras cutâneas · Durnin-Womersley (4 pontos)</option><option value="skinfold-faulkner">Dobras cutâneas · Faulkner (4 pontos)</option><option value="skinfold-isak">Dobras cutâneas · ISAK</option><option>Balança corporal</option><option>Outro método</option></select></div>
   </div>
   <div id="athleteAssessmentMetrics" class="assessment-metrics-host"></div>
+  <p class="assessment-form-footnote">As dobras são registradas individualmente em milímetros. Selecione e mantenha o mesmo protocolo nas reavaliações. A soma ou estimativa de gordura corporal não será calculada sem os dados e a equação específicos do protocolo.</p>
   <div class="field"><label for="assessmentNotes">Observações da avaliação</label><textarea id="assessmentNotes" rows="3" placeholder="Ex.: horário, condições da medição e observações relevantes." disabled></textarea></div>
   <p class="assessment-form-footnote">Os campos serão habilitados quando o fluxo de consentimento e a persistência segura estiverem prontos.</p>
  </form>
