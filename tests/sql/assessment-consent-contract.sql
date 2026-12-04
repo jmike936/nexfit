@@ -228,16 +228,14 @@ WHERE professional_id='51000000-0000-4000-8000-000000000003'
   AND category='body_measurements' AND purpose_key='progress_tracking'
   AND revoked_at IS NULL;
 DO $$
-DECLARE reactivation_denied boolean := false;
+DECLARE changed_rows integer;
 BEGIN
-  BEGIN
-    UPDATE assessment_consent_fixture.consents
-    SET revoked_at=NULL,revoked_by=NULL,revocation_reason=NULL
-    WHERE professional_id='51000000-0000-4000-8000-000000000003';
-  EXCEPTION WHEN raise_exception THEN reactivation_denied := true;
-  END;
-  IF NOT reactivation_denied
-  THEN RAISE EXCEPTION 'Previously revoked consent was reactivated'; END IF;
+  UPDATE assessment_consent_fixture.consents
+  SET revoked_at=NULL,revoked_by=NULL,revocation_reason=NULL
+  WHERE professional_id='51000000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS changed_rows=ROW_COUNT;
+  IF changed_rows <> 0
+  THEN RAISE EXCEPTION 'Athlete reactivated a previously revoked consent'; END IF;
   IF (SELECT count(*) FROM assessment_consent_fixture.consents WHERE revoked_at IS NOT NULL) <> 1
   THEN RAISE EXCEPTION 'Athlete could not revoke consent'; END IF;
 END $$;
