@@ -137,7 +137,7 @@
    message('assessmentConsentFeedback','Compartilhamentos atualizados. As novas permissões já estão valendo.');
    await loadOwner();
   }catch(error){message('assessmentConsentFeedback','Não foi possível atualizar as permissões. '+(error.message||''),true)}
-  finally{if(button)button.disabled=!state.links.length}
+  finally{if(button)button.disabled=!(state.links.length||state.consents.length)}
  }
  async function saveAssessment(){
   if(!current())return;
