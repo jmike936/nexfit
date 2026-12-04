@@ -88,3 +88,18 @@ test('accepts explicit numeric strings from form payloads',()=>{
  const result=calculateSessionLoad({rpe:'7',durationSeconds:'1800'});
  assert.equal(result.load,210);
 });
+
+test('keeps date-only session values on their calendar day in the athlete timezone',()=>{
+ const result=summarizeLoad([
+  {date:'2026-12-03',rpe:5,durationSeconds:3600}
+ ],'2026-12-04T02:00:00Z','America/Fortaleza');
+ assert.equal(result.acuteLoad,300);
+ assert.equal(result.weekly[0].load,300);
+});
+
+test('rejects impossible date-only session values',()=>{
+ const result=summarizeLoad([
+  {date:'2026-02-31',rpe:5,durationSeconds:3600}
+ ],'2026-03-04T12:00:00Z','America/Fortaleza');
+ assert.equal(result.total28DayLoad,0);
+});
