@@ -279,7 +279,7 @@
   if(!current())return;
   const date=$('assessmentDate')?.value,protocolValue=$('assessmentProtocol')?.value||'',protocolKey=PROTOCOL_KEYS[protocolValue]||null;
   if(!date||Number.isNaN(new Date(date+'T12:00:00').getTime())){message('assessmentFormFeedback','Informe uma data válida.',true);return}
-  const host=$('athleteAssessmentMetrics'),photoFiles=[...($('assessmentPhotos')?.files||[])];
+  const host=$('athleteAssessmentMetrics'),editingId=editingAssessmentId,photoFiles=editingId?[]:[...($('assessmentPhotos')?.files||[])];
   const measurements=[...(host?.querySelectorAll('input[name]')||[])].filter(input=>input.value.trim()!=='').map(input=>({metric_key:input.name,value:Number(input.value),unit:input.closest('.assessment-metric')?.querySelector('.assessment-unit')?.textContent?.replace(/[()]/g,'').trim()||''}));
   if(photoFiles.length>5){message('assessmentFormFeedback','Selecione no máximo 5 fotos por avaliação.',true);return}
   if(!measurements.length||measurements.some(item=>!Number.isFinite(item.value)||item.value<=0)){message('assessmentFormFeedback','Informe ao menos uma medida válida.',true);return}
@@ -293,6 +293,18 @@
   const button=$('saveAthleteAssessment');if(button)button.disabled=true;
   const db=state.db,userId=state.userId;let assessmentId=null;
   try{
+   if(editingId){
+    const updated=await db.rpc('nexfit_update_assessment',{
+     p_assessment_id:editingId,p_measured_at:payload.measured_at,p_protocol_key:payload.protocol_key,
+     p_protocol_version:payload.protocol_version,p_protocol_label:payload.protocol_label,p_notes:payload.notes,
+     p_measurements:measurements
+    });
+    if(updated.error)throw updated.error;
+    resetAssessmentForm();
+    message('assessmentFormFeedback','Avaliação atualizada com segurança.');
+    await loadOwner();
+    return;
+   }
    const created=await db.from('athlete_assessments').insert(payload).select('id').single();
    if(created.error)throw created.error;
    assessmentId=created.data.id;
@@ -300,12 +312,7 @@
    const saved=await db.from('athlete_assessment_measurements').insert(rows);
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
-   host?.querySelectorAll('input[name]').forEach(input=>{input.value=''});
-   if($('assessmentNotes'))$('assessmentNotes').value='';
-   if($('assessmentProtocol'))$('assessmentProtocol').value='';
-   if($('assessmentDate'))$('assessmentDate').value=localDate();
-   if($('assessmentPhotos'))$('assessmentPhotos').value='';
-   if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='Fotos opcionais; o acesso profissional é sempre separado.';
+   resetAssessmentForm();
    message('assessmentFormFeedback',photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.');
    await loadOwner();
   }catch(error){
