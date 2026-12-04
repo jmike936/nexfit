@@ -27,8 +27,8 @@
  }
  function dayKey(value,timeZone){
   if(typeof value==='string'){
-   const dateOnly=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);
-   const isoTimestamp=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T/);
+   const dateOnly=value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+   const isoTimestamp=value.match(/^(\d{4})-(\d{2})-(\d{2})T/);
    const calendarMatch=dateOnly||isoTimestamp;
    if(calendarMatch){
     const year=Number(calendarMatch[1]),month=Number(calendarMatch[2]),day=Number(calendarMatch[3]);
