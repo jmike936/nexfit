@@ -28,6 +28,7 @@ test('assessment history compares matching metrics without assigning improvement
   assert.ok(index.includes('id="assessmentComparison"'));
   assert.ok(ui.includes('Variação desde a avaliação anterior'));
   assert.ok(ui.includes('previousMap'));
+  assert.ok(ui.includes('previousMap.get(row.metric_key).unit===row.unit'));
   assert.ok(ui.includes('Diferenças numéricas entre registros'));
   assert.ok(!ui.includes('melhora automática'));
 });
