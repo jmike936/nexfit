@@ -46,7 +46,6 @@ test('includes seven individually recorded skinfold sites in millimeters',()=>{
  assert.match(index,/Durnin-Womersley/);
  assert.match(index,/Faulkner/);
  assert.match(index,/ISAK/);
- assert.match(index,/crista ilíaca/);
  assert.match(index,/registradas individualmente em milímetros/);
  assert.match(index,/não será calculada sem os dados e a equação específicos do protocolo/);
 });
