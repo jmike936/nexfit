@@ -99,18 +99,20 @@
   if(!current()||state.loading)return;
   state.loading=true;const token=++state.token,db=state.db,userId=state.userId;
   try{
-   const [assessments,links,consents,parties]=await Promise.all([
+   const [assessments,performanceAssessments,links,consents,parties]=await Promise.all([
     db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}).order('created_at',{ascending:false}),
+    db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_label,created_at').eq('athlete_id',userId).eq('category','performance_tests').order('measured_at',{ascending:false}).order('created_at',{ascending:false}),
     db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId),
     db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId),
     db.rpc('nexfit_assessment_parties')
    ]);
    if(!current()||state.token!==token||state.db!==db)return;
    if(assessments.error)throw assessments.error;
+   if(performanceAssessments.error)throw performanceAssessments.error;
    if(links.error)throw links.error;
    if(consents.error)throw consents.error;
    if(parties.error)throw parties.error;
-   state.assessments=assessments.data||[];state.links=links.data||[];state.consents=consents.data||[];state.parties=parties.data||[];
+   state.assessments=assessments.data||[];state.performanceAssessments=performanceAssessments.data||[];state.links=links.data||[];state.consents=consents.data||[];state.parties=parties.data||[];
    const ids=state.assessments.map(row=>row.id);
    if(ids.length){
     const rows=await db.from('athlete_assessment_measurements').select('assessment_id,metric_key,value,unit').in('assessment_id',ids);
@@ -118,6 +120,13 @@
     if(rows.error)throw rows.error;
     state.measurements=rows.data||[];
    }else state.measurements=[];
+   const performanceIds=state.performanceAssessments.map(row=>row.id);
+   if(performanceIds.length){
+    const results=await db.from('athlete_assessment_performance_tests').select('id,assessment_id,test_key,exercise_name,result_value,unit,protocol_label,created_at').in('assessment_id',performanceIds).order('created_at',{ascending:false});
+    if(!current()||state.token!==token||state.db!==db)return;
+    if(results.error)throw results.error;
+    state.performanceTests=results.data||[];
+   }else state.performanceTests=[];
    const photoRows=await db.from('athlete_assessment_photos').select('id,assessment_id,object_path,captured_at,view_position').eq('athlete_id',userId).order('captured_at',{ascending:false});
    if(!current()||state.token!==token||state.db!==db)return;
    if(photoRows.error)throw photoRows.error;
