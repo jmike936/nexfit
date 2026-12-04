@@ -22,7 +22,7 @@ SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000001';
 INSERT INTO public.athlete_assessments(id,athlete_id,category,purpose_key,protocol_key,protocol_version,protocol_label,notes)
 VALUES
  ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','body_measurements','progress_tracking','jackson_pollock_7','2026','Jackson-Pollock 7 pontos','Medição realizada pela manhã.'),
- ('52000000-0000-4000-8000-000000000012','52000000-0000-4000-8000-000000000001','health_metrics','health_monitoring',NULL,NULL);
+ ('52000000-0000-4000-8000-000000000012','52000000-0000-4000-8000-000000000001','health_metrics','health_monitoring',NULL,NULL,NULL,NULL);
 INSERT INTO public.athlete_assessment_measurements(assessment_id,athlete_id,metric_key,value,unit)
 VALUES
  ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','body_mass',82.5,'kg'),
