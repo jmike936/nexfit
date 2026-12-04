@@ -32,7 +32,7 @@ SELECT public.nexfit_update_assessment(
  '1',
  'Jackson-Pollock 7 pontos',
  'Registro corrigido',
- '[{"metric_key":"body_mass","value":78.5,"unit":"kg"},{"metric_key":"waist","value":88,"unit":"cm"},{"metric_key":"skinfold_triceps","value":12.5,"unit":"mm"},{"metric_key":"forearm_left","value":28,"unit":"cm"},{"metric_key":"forearm_right","value":27.5,"unit":"cm"}]'::jsonb
+ '[{"metric_key":"body_mass","value":78.5,"unit":"kg"},{"metric_key":"body_fat_percent","value":18,"unit":"%"},{"metric_key":"skinfold_biceps","value":7,"unit":"mm"},{"metric_key":"skinfold_triceps","value":12.5,"unit":"mm"},{"metric_key":"skinfold_subscapular","value":14,"unit":"mm"},{"metric_key":"skinfold_chest","value":8,"unit":"mm"},{"metric_key":"skinfold_midaxillary","value":10,"unit":"mm"},{"metric_key":"skinfold_iliac_crest","value":15,"unit":"mm"},{"metric_key":"skinfold_supraspinale","value":11,"unit":"mm"},{"metric_key":"skinfold_suprailiac","value":13,"unit":"mm"},{"metric_key":"skinfold_abdominal","value":18,"unit":"mm"},{"metric_key":"skinfold_thigh","value":16,"unit":"mm"},{"metric_key":"skinfold_medial_calf","value":9,"unit":"mm"},{"metric_key":"waist","value":88,"unit":"cm"},{"metric_key":"abdomen","value":90,"unit":"cm"},{"metric_key":"hip","value":100,"unit":"cm"},{"metric_key":"chest","value":100,"unit":"cm"},{"metric_key":"arm_left","value":34,"unit":"cm"},{"metric_key":"arm_right","value":35,"unit":"cm"},{"metric_key":"forearm_left","value":28,"unit":"cm"},{"metric_key":"forearm_right","value":27.5,"unit":"cm"},{"metric_key":"thigh_left","value":56,"unit":"cm"},{"metric_key":"thigh_right","value":57,"unit":"cm"},{"metric_key":"calf_left","value":38,"unit":"cm"},{"metric_key":"calf_right","value":38,"unit":"cm"}]'::jsonb
 );
 DO $$
 BEGIN
@@ -40,7 +40,7 @@ BEGIN
  THEN RAISE EXCEPTION 'Owner edit did not update assessment notes'; END IF;
  IF (SELECT protocol_key FROM public.athlete_assessments WHERE id='54000000-0000-4000-8000-000000000011')<>'jackson_pollock_7'
  THEN RAISE EXCEPTION 'Owner edit did not update protocol'; END IF;
- IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>5
+ IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>25
  THEN RAISE EXCEPTION 'Owner edit did not replace metric set'; END IF;
  IF (SELECT value FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011' AND metric_key='body_mass')<>78.5
  THEN RAISE EXCEPTION 'Owner edit did not update metric value'; END IF;
@@ -65,7 +65,7 @@ BEGIN
  IF NOT rejected THEN RAISE EXCEPTION 'Invalid metric value was accepted'; END IF;
  IF (SELECT notes FROM public.athlete_assessments WHERE id='54000000-0000-4000-8000-000000000011')<>'Registro corrigido'
  THEN RAISE EXCEPTION 'Failed update did not roll back assessment metadata'; END IF;
- IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>5
+ IF (SELECT count(*) FROM public.athlete_assessment_measurements WHERE assessment_id='54000000-0000-4000-8000-000000000011')<>25
  THEN RAISE EXCEPTION 'Failed update did not restore original metric set'; END IF;
 END $$;
 RESET ROLE;
