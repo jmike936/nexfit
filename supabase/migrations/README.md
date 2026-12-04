@@ -36,6 +36,7 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 18. `20261122001800_exercise_image_library_seed.sql` — imagens e grupos musculares da biblioteca visual.
 19. `20261123001900_harden_rls_helper_function_grants.sql` — primeira restrição de execução de helpers `SECURITY DEFINER` (não remove grants diretos a `anon`).
 20. `20261124000100_harden_public_schema_privileges.sql` — corrige a confirmação de versão sem autenticação, restringe até 11 RPCs privilegiadas auditadas que existirem no banco (incluindo RPCs legadas fora da cadeia de instalação), remove privilégios de tabela de `anon`, remove privilégios administrativos desnecessários de `authenticated` e endurece os privilégios padrão de funções.
+21. `20261204190000_athlete_assessment_persistence.sql` — adiciona avaliações, métricas, consentimentos granulares, auditoria metadata-only e Storage privado de fotos de progresso, com RLS por proprietário/vínculo/consentimento.
 
 ### Observações importantes
 
