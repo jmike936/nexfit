@@ -51,7 +51,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 ### Prioridade alta
 
 - [ ] **Registro de peso corporal:** lançamento rápido com data e histórico; gráfico com média móvel de 7 dias para contextualizar oscilações diárias, sem ocultar o valor medido.
-- [ ] **Medidas corporais:** base inicial disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, coxas, panturrilhas e 11 dobras cutâneas. Ainda incluir antebraço, comparativos automáticos por medida e orientações consistentes de medição.
+- [ ] **Medidas corporais:** base disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, coxas, panturrilhas e 11 dobras cutâneas; histórico e variação numérica da avaliação mais recente versus a anterior. Ainda incluir antebraço, comparação por períodos e orientações consistentes de medição.
 - [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
 - [ ] **Comparador visual de fotos:** comparar duas datas lado a lado ou por slider sobreposto e apresentar, quando disponíveis, as variações de peso e medidas entre os registros.
 - [ ] **Privacidade e proteção das fotos:** upload privado disponível, com bucket separado, consentimento independente, URLs assinadas de 5 minutos e reprocessamento WebP que remove EXIF. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
@@ -495,7 +495,7 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] **Auditoria da linha de base e implantação:** análise das policies, grants, funções SECURITY DEFINER e Storage; migration aditiva aplicada ao projeto NEXFIT Supabase em 04/12/2026, com RLS nas cinco tabelas, bucket privado e grants restritos. Nenhum dado real de atleta foi inserido.
 - [x] **Aprovação para persistência:** autorização explícita do usuário recebida em 04/12/2026; migrations de persistência e campos de protocolo/observações aplicadas ao Supabase real após CI completo aprovado. Coleta habilitada no aplicativo somente por ação do atleta; não houve backfill nem coleta automática.
 
-- [ ] **Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.** Medidas, histórico e upload privado de fotos estão disponíveis; testes de desempenho, gestão/remoção de fotos e agendamento ainda pendentes.
+- [ ] **Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.** Medidas, histórico, comparação numérica entre avaliações e upload privado de fotos estão disponíveis; testes de desempenho, gestão/remoção de fotos e agendamento ainda pendentes.
 - [ ] Registro de velocidade da barra (VBT): velocidade média/pico por repetição, perfil carga-velocidade e perda de velocidade por série.
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
