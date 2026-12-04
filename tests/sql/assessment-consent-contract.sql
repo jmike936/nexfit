@@ -52,11 +52,24 @@ CREATE POLICY assessment_consents_grant_by_athlete
 
 CREATE POLICY assessment_consents_revoke_by_athlete
   ON assessment_consent_fixture.consents FOR UPDATE TO authenticated
-  USING (athlete_id=(select auth.uid()))
+  USING (athlete_id=(select auth.uid()) AND revoked_at IS NULL)
   WITH CHECK (
     athlete_id=(select auth.uid())
-    AND (revoked_at IS NULL OR revoked_by=(select auth.uid()))
+    AND revoked_at IS NOT NULL
+    AND revoked_by=(select auth.uid())
   );
+
+CREATE FUNCTION assessment_consent_fixture.prevent_consent_reactivation()
+RETURNS trigger LANGUAGE plpgsql AS $
+BEGIN
+  IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS NULL THEN
+    RAISE EXCEPTION 'Revoked consent cannot be reactivated; create a new grant';
+  END IF;
+  RETURN NEW;
+END $;
+CREATE TRIGGER assessment_consent_no_reactivation
+  BEFORE UPDATE ON assessment_consent_fixture.consents
+  FOR EACH ROW EXECUTE FUNCTION assessment_consent_fixture.prevent_consent_reactivation();
 
 CREATE POLICY assessment_records_read_owner_or_consented_professional
   ON assessment_consent_fixture.records FOR SELECT TO authenticated
@@ -90,7 +103,8 @@ CREATE POLICY assessment_records_delete_owner
   ON assessment_consent_fixture.records FOR DELETE TO authenticated
   USING (athlete_id=(select auth.uid()));
 
-GRANT SELECT,INSERT,UPDATE ON assessment_consent_fixture.consents TO authenticated;
+GRANT SELECT,INSERT ON assessment_consent_fixture.consents TO authenticated;
+GRANT UPDATE (revoked_at,revoked_by,revocation_reason) ON assessment_consent_fixture.consents TO authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON assessment_consent_fixture.records TO authenticated;
 
 INSERT INTO auth.users(id,email) VALUES
@@ -119,8 +133,7 @@ VALUES
 INSERT INTO assessment_consent_fixture.records(athlete_id,category,purpose_key,value)
 VALUES
  ('51000000-0000-4000-8000-000000000001','body_measurements','progress_tracking',82.5),
- ('51000000-0000-4000-8000-000000000001','health_metrics','health_monitoring',64.0),
- ('51000000-0000-4000-8000-000000000002','body_measurements','progress_tracking',91.0);
+ ('51000000-0000-4000-8000-000000000001','health_metrics','health_monitoring',64.0);
 
 UPDATE assessment_consent_fixture.records
 SET value=83.0
@@ -134,6 +147,10 @@ BEGIN
   THEN RAISE EXCEPTION 'Assessment owner cannot update their own record'; END IF;
 END $$;
 RESET ROLE;
+
+-- Seed athlete B's own fixture row as the database owner, outside athlete A's session.
+INSERT INTO assessment_consent_fixture.records(athlete_id,category,purpose_key,value)
+VALUES ('51000000-0000-4000-8000-000000000002','body_measurements','progress_tracking',91.0);
 
 -- Athlete B cannot see or alter athlete A's data, even with the known UUID.
 SET ROLE authenticated;
@@ -219,12 +236,14 @@ BEGIN
 END $$;
 RESET ROLE;
 
--- A still-active consent is also insufficient when the professional relationship is revoked.
+-- A fresh grant is a new row; an old revoked grant is never reactivated.
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '51000000-0000-4000-8000-000000000001';
-UPDATE assessment_consent_fixture.consents
-SET revoked_at=NULL,revoked_by=NULL,revocation_reason=NULL
-WHERE professional_id='51000000-0000-4000-8000-000000000003';
+INSERT INTO assessment_consent_fixture.consents
+ (athlete_id,professional_id,category,purpose_key,policy_version,granted_by)
+VALUES
+ ('51000000-0000-4000-8000-000000000001','51000000-0000-4000-8000-000000000003',
+  'body_measurements','progress_tracking','v1','51000000-0000-4000-8000-000000000001');
 UPDATE public.athlete_professional_access SET status='revoked'
 WHERE athlete_id=auth.uid()
   AND professional_id='51000000-0000-4000-8000-000000000003';
