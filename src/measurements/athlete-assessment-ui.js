@@ -31,7 +31,18 @@
  function protocolLabel(row){return row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||'Método não informado'}
  function metricLabel(key){return root.NexfitAthleteMeasurementCatalog?.METRICS?.find(metric=>metric.key===key)?.label||String(key).replaceAll('_',' ')}
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
- function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null}
+ function reset(){
+  state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
+  state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
+  resetAssessmentForm();
+  if($('athleteAssessmentHistory'))$('athleteAssessmentHistory').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação registrada</strong></div>';
+  if($('professionalAssessmentList'))$('professionalAssessmentList').innerHTML='<div class="assessment-empty-state"><strong>Nenhuma avaliação compartilhada</strong></div>';
+  ['assessmentSummaryCount','assessmentSummaryTrend','assessmentSummaryMetrics','professionalAssessmentSummaryAthletes','professionalAssessmentSummaryCount'].forEach(id=>{if($(id))$(id).textContent='—'});
+  if($('assessmentComparison'))$('assessmentComparison').innerHTML='<strong>Variação desde a avaliação anterior</strong><p>O comparativo aparecerá depois de uma segunda avaliação com medidas registradas.</p>';
+  if($('assessmentConsentProfessional'))$('assessmentConsentProfessional').innerHTML='<option value="">Selecione um profissional vinculado</option>';
+  if($('assessmentConsentControls'))$('assessmentConsentControls').innerHTML='';
+  message('assessmentFormFeedback','');message('assessmentConsentFeedback','');
+ }
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
