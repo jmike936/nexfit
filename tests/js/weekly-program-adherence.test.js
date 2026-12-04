@@ -126,3 +126,22 @@ test('validates date-only calendar keys without timezone drift',()=>{
  assert.equal(parseDateOnly('2026-13-01'),null);
  assert.equal(parseDateOnly('2026-12-03-extra'),null);
 });
+
+test('formats early-year timestamps as four-digit astronomical ISO calendar dates',()=>{
+ const {dateKey}=require('../../src/goals/weekly-program-adherence.js');
+ assert.equal(dateKey('0000-01-01T12:00:00Z','UTC'),'0000-01-01');
+ assert.equal(dateKey('0001-01-01T12:00:00Z','UTC'),'0001-01-01');
+ assert.equal(dateKey('0099-12-30T12:00:00Z','UTC'),'0099-12-30');
+ assert.equal(dateKey('0100-01-01T12:00:00Z','UTC'),'0100-01-01');
+});
+
+test('matches completed sessions whose timestamps fall in early calendar years',()=>{
+ const result=summarizeWeeklyAdherence({
+  plannedSessions:[{date:'0001-01-01',subworkoutId:'workout-a'}],
+  completedSessions:[session('early','workout-a','0001-01-01T12:00:00Z')],
+  referenceDate:'0001-01-02T12:00:00Z',timeZone:'UTC'
+ });
+ assert.equal(result.available,true);
+ assert.equal(result.completedCount,1);
+ assert.equal(result.percent,100);
+});
