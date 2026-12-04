@@ -9,6 +9,7 @@ const assessmentUi=fs.readFileSync('src/measurements/athlete-assessment-ui.js','
 test('defines stable body measurement keys, units and sensible input bounds',()=>{
  const keys=catalog.METRICS.map(metric=>metric.key);
  assert.equal(new Set(keys).size,keys.length);
+ assert.equal(keys.length,25);
  assert.ok(keys.includes('body_mass'));
  assert.ok(keys.includes('body_fat_percent'));
  assert.ok(keys.includes('waist'));
