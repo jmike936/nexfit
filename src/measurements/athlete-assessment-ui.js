@@ -382,12 +382,13 @@
  async function downloadProgressPhoto(photoId){
   if(!current())return;
   const photo=state.photos.find(row=>row.id===photoId);if(!photo)return;
-  const db=state.db,userId=state.userId;
+  const db=state.db,userId=state.userId;let fallbackUrl=null;
   try{
    const signed=await db.storage.from('athlete-progress-photos').createSignedUrl(photo.object_path,300);
    if(signed.error)throw signed.error;
+   fallbackUrl=signed.data.signedUrl;
    if(!current()||state.userId!==userId||state.db!==db)return;
-   const response=await root.fetch(signed.data.signedUrl,{credentials:'omit'});
+   const response=await root.fetch(fallbackUrl,{credentials:'omit'});
    if(!response.ok)throw new Error('Não foi possível baixar a imagem.');
    const blob=await response.blob();
    if(!current()||state.userId!==userId||state.db!==db)return;
@@ -398,7 +399,7 @@
    document.body.appendChild(anchor);anchor.click();anchor.remove();
    root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);
    message('assessmentFormFeedback','Foto exportada.');
-  }catch(error){if(current()&&state.userId===userId)message('assessmentFormFeedback','Não foi possível exportar a foto. '+(error.message||''),true)}
+  }catch(error){if(current()&&state.userId===userId){if(fallbackUrl)root.open(fallbackUrl,'_blank','noopener,noreferrer');message('assessmentFormFeedback',fallbackUrl?'A foto foi aberta em uma nova aba; use o menu do navegador para salvá-la.':'Não foi possível exportar a foto. '+(error.message||''),!fallbackUrl)}}
  }
  async function deleteProgressPhoto(photoId){
   if(!current())return;
