@@ -1,7 +1,7 @@
 'use strict';
 (function(root){
  const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],links:[],consents:[],parties:[],photos:[]};
- let bound=false;
+ let bound=false,editingAssessmentId=null;
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
   {key:'body_measurements',purpose:'progress_tracking',label:'Medidas corporais'},
@@ -31,7 +31,7 @@
  function protocolLabel(row){return row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||'Método não informado'}
  function metricLabel(key){return root.NexfitAthleteMeasurementCatalog?.METRICS?.find(metric=>metric.key===key)?.label||String(key).replaceAll('_',' ')}
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
- function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[]}
+ function reset(){state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;state.assessments=[];state.measurements=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null}
  function setOwnerFormEnabled(enabled){
   ['assessmentDate','assessmentProtocol','assessmentNotes','saveAthleteAssessment'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled});
   const host=$('athleteAssessmentMetrics');host?.querySelectorAll('input').forEach(input=>{input.disabled=!enabled});
@@ -113,7 +113,8 @@
    const values=state.measurements.filter(item=>item.assessment_id===assessment.id);
    const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(metricLabel(item.metric_key))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
    const photos=state.photos.filter(photo=>photo.assessment_id===assessment.id).map(photo=>'<img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso do atleta" src="'+esc(photo.signedUrl)+'">').join('');
-   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+'</article>';
+   const actions='<div class="assessment-history-actions"><button type="button" class="secondary" data-edit-assessment="'+esc(assessment.id)+'">Editar</button><button type="button" class="secondary" data-delete-assessment="'+esc(assessment.id)+'">Excluir</button></div>';
+   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+actions+'</article>';
   }).join('');
   host.innerHTML=rows;
  }
