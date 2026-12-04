@@ -49,7 +49,7 @@
   state.loading=true;const token=++state.token,db=state.db,userId=state.userId;
   try{
    const [assessments,links,consents,parties]=await Promise.all([
-    db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}),
+    db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}).order('created_at',{ascending:false}),
     db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId),
     db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId),
     db.rpc('nexfit_assessment_parties')
@@ -91,6 +91,22 @@
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
   if(trend)trend.textContent=state.assessments.length?String(state.assessments.length):'0';
+  const comparison=$('assessmentComparison');
+  if(comparison){
+   const previous=state.assessments[1];
+   if(!latest||!previous)comparison.innerHTML='<strong>Variação desde a avaliação anterior</strong><p>O comparativo aparecerá depois de uma segunda avaliação com medidas registradas.</p>';
+   else{
+    const currentValues=state.measurements.filter(row=>row.assessment_id===latest.id);
+    const previousValues=state.measurements.filter(row=>row.assessment_id===previous.id);
+    const previousMap=new Map(previousValues.map(row=>[row.metric_key,row]));
+    const deltas=currentValues.filter(row=>previousMap.has(row.metric_key)&&previousMap.get(row.metric_key).unit===row.unit).map(row=>{
+     const delta=Number(row.value)-Number(previousMap.get(row.metric_key).value);
+     const sign=delta>0?'+':delta<0?'−':'';
+     return '<span class="assessment-history-metric"><strong>'+esc(metricLabel(row.metric_key))+'</strong> '+sign+esc(Math.abs(delta).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(row.unit)+'</span>';
+    });
+    comparison.innerHTML='<div class="assessment-comparison-head"><strong>Variação desde a avaliação anterior</strong><small>'+esc(dateLabel(previous.measured_at))+' → '+esc(dateLabel(latest.measured_at))+'</small></div>'+(deltas.length?'<div class="assessment-history-metrics">'+deltas.join('')+'</div>':'<p>Não há medidas em comum entre as duas avaliações.</p>')+'<p class="assessment-comparison-footnote">Diferenças numéricas entre registros; não representam, isoladamente, melhora ou piora.</p>';
+   }
+  }
   const host=$('athleteAssessmentHistory');if(!host)return;
   if(!state.assessments.length){host.innerHTML='<div class="assessment-empty-state"><span class="assessment-empty-icon">↗</span><strong>Seu histórico começa na primeira avaliação</strong><p>As avaliações salvas aparecerão aqui com seus protocolos e medidas originais.</p></div>';return}
   const rows=state.assessments.map(assessment=>{
