@@ -41,6 +41,9 @@
   photoCompareMode='slider';updatePhotoCompareMode('slider');
   if($('assessmentPhotoCompareMetricsList'))$('assessmentPhotoCompareMetricsList').innerHTML='';
   if($('assessmentPhotoCompareMetricsDates'))$('assessmentPhotoCompareMetricsDates').textContent='';
+  ['assessmentPeriodBefore','assessmentPeriodAfter'].forEach(id=>{if($(id)){ $(id).innerHTML='';$(id).value='';$(id).disabled=true }});
+  if($('assessmentPeriodMetrics'))$('assessmentPeriodMetrics').innerHTML='<p class="muted">O comparativo aparecerá quando houver avaliações em datas diferentes.</p>';
+  if($('assessmentPeriodDates'))$('assessmentPeriodDates').textContent='';
   if($('assessmentWeightHistory'))$('assessmentWeightHistory').innerHTML='';
   if($('assessmentWeightChart'))$('assessmentWeightChart').innerHTML='';
   ['assessmentWeightLatest','assessmentWeightAverage','assessmentWeightCount'].forEach(id=>{if($(id))$(id).textContent='—'});
@@ -223,13 +226,14 @@
   const distinctDates=new Set(ordered.map(row=>dateInputValue(row.measured_at)));
   if(distinctDates.size<2){
    beforeSelect.disabled=true;afterSelect.disabled=true;
+   beforeSelect.innerHTML='';afterSelect.innerHTML='';
    host.innerHTML='<p class="muted">Registre avaliações em pelo menos duas datas diferentes para comparar períodos.</p>';
    if(dates)dates.textContent='';
    return;
   }
   beforeSelect.disabled=false;afterSelect.disabled=false;
   const options=ordered.map(row=>'<option value="'+esc(row.id)+'">'+esc(dateLabel(row.measured_at))+' · '+esc(protocolLabel(row))+' · '+esc(shortId(row.id))+'</option>').join('');
-  const previousBefore=beforeSelect.value,previousAfter=afterSelect.value,ids=new Set(ordered.map(row=>row.id));
+  const previousBefore=beforeSelect.value,previousAfter=afterSelect.value;
   let before=ordered.find(row=>row.id===previousBefore)||ordered[0];
   let after=ordered.find(row=>row.id===previousAfter)||ordered[ordered.length-1];
   if(dateInputValue(before.measured_at)===dateInputValue(after.measured_at)){
