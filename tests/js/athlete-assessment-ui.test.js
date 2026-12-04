@@ -75,7 +75,8 @@ test('progress photo comparison is private, date-selectable and supports a revea
   assert.ok(index.includes('id="assessmentPhotoCompareSlider"'));
   assert.ok(index.includes('id="assessmentPhotoCompareOverlay"'));
   assert.ok(ui.includes('function renderPhotoComparison()'));
-  assert.ok(ui.includes('if(photos.length<2)'));
+  assert.ok(ui.includes('if(distinctDates.size<2)'));
+  assert.ok(ui.includes("dateInputValue(photo.assessment.measured_at)!==beforeDate"));
   assert.ok(ui.includes('photo.signedUrl&&photo.assessment'));
   assert.ok(ui.includes("overlay.style.clipPath='inset(0 0 0 '+value+'%)'"));
   assert.ok(ui.includes("assessmentPhotoCompareSlider')?.addEventListener('input',updatePhotoComparePosition)"));
