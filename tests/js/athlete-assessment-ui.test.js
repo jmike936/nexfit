@@ -7,6 +7,7 @@ const index = fs.readFileSync('index.html', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/20261204184250_athlete_assessment_persistence.sql', 'utf8');
 const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_assessment_notes_protocol_label.sql', 'utf8');
+const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204220000_progress_photo_view_positions.sql', 'utf8');
 
 test('assessment UI persists only through the dedicated private assessment tables', () => {
   for (const table of ['athlete_assessments', 'athlete_assessment_measurements', 'athlete_assessment_consents', 'athlete_assessment_photos']) {
@@ -70,12 +71,14 @@ test('weight trend reports a seven-day rolling average without imputing missing 
 
 test('progress photo comparison is private, date-selectable and supports a reveal slider', () => {
   assert.ok(index.includes('id="assessmentPhotoComparePanel"'));
+  assert.ok(index.includes('id="assessmentPhotoComparePosition"'));
   assert.ok(index.includes('id="assessmentPhotoCompareBefore"'));
   assert.ok(index.includes('id="assessmentPhotoCompareAfter"'));
   assert.ok(index.includes('id="assessmentPhotoCompareSlider"'));
   assert.ok(index.includes('id="assessmentPhotoCompareOverlay"'));
   assert.ok(ui.includes('function renderPhotoComparison()'));
-  assert.ok(ui.includes('if(distinctDates.size<2)'));
+  assert.ok(ui.includes('eligiblePositions'));
+  assert.ok(ui.includes("photo.view_position||'unclassified'"));
   assert.ok(ui.includes("dateInputValue(photo.assessment.measured_at)!==beforeDate"));
   assert.ok(ui.includes('photo.signedUrl&&photo.assessment'));
   assert.ok(ui.includes("overlay.style.clipPath='inset(0 0 0 '+value+'%)'"));
@@ -93,13 +96,15 @@ test('assessment history compares matching metrics without assigning improvement
 });
 
 test('progress photo uploads strip image metadata and use the private Storage bucket', () => {
-  assert.ok(index.includes('id="assessmentPhotos"'));
+  for (const position of ['Front','Side','Back']) assert.ok(index.includes('id="assessmentPhoto'+position+'"'));
   assert.ok(ui.includes('async function prepareProgressPhoto'));
   assert.ok(ui.includes('createImageBitmap'));
   assert.ok(ui.includes("canvas.toBlob(resolve,'image/webp',0.86)"));
   assert.ok(ui.includes("from('athlete-progress-photos').upload"));
   assert.ok(ui.includes("createSignedUrl(photo.object_path,300)"));
-  assert.ok(ui.includes('photoFiles.length>5'));
+  assert.ok(ui.includes("view_position:position"));
+  assert.ok(ui.includes("includes(position)"));
+  assert.ok(ui.includes("assessmentPhotoComparePosition')?.addEventListener('change',renderPhotoComparison)"));
 });
 
 test('assessment directory RPC resolves display names without exposing email', () => {
@@ -124,4 +129,16 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 test('assessment UI module is loaded and cached by the PWA', () => {
   assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.120/);
   assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.120/);
+});
+
+
+test('guided progress photos persist a nullable, constrained anatomical position', () => {
+  assert.match(photoPositionMigration, /ADD COLUMN IF NOT EXISTS view_position text/);
+  assert.match(photoPositionMigration, /view_position IS NULL OR view_position IN \('front','side','back'\)/);
+  assert.ok(ui.includes("select('id,assessment_id,object_path,captured_at,view_position')"));
+  assert.ok(ui.includes("view_position:photo.view_position"));
+  assert.ok(index.includes('Captura guiada de fotos de progresso'));
+  assert.ok(index.includes('Corpo de frente'));
+  assert.ok(index.includes('Perfil lateral'));
+  assert.ok(index.includes('De costas'));
 });
