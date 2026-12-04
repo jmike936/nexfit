@@ -131,7 +131,9 @@
   for(let offset=13;offset>=0;offset--){const date=new Date(today);date.setDate(date.getDate()-offset);dates.push(dateInputValue(date))}
   const raw=dates.map((date,index)=>dailyAverages.has(date)?{index,value:dailyAverages.get(date)}:null).filter(Boolean);
   const moving=dates.map((date,index)=>{
-   const values=dates.slice(Math.max(0,index-6),index+1).filter(key=>dailyAverages.has(key)).map(key=>dailyAverages.get(key));
+   const rollingStart=new Date(date+'T12:00:00');rollingStart.setDate(rollingStart.getDate()-6);
+   const from=dateInputValue(rollingStart);
+   const values=[...dailyAverages.entries()].filter(([key])=>key>=from&&key<=date).map(([,value])=>value);
    return values.length?{index,value:values.reduce((sum,value)=>sum+value,0)/values.length}:null;
   }).filter(Boolean);
   const allValues=[...raw,...moving].map(point=>point.value),minimum=Math.min(...allValues),maximum=Math.max(...allValues),range=Math.max(maximum-minimum,1);
