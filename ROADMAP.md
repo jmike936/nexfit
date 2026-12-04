@@ -489,6 +489,7 @@ Evolução planejada da Biblioteca NEXFIT:
 
 - [x] Elaborar proposta de modelo de dados aditivo para avaliações, VBT, resistência/FC, fotos e integrações, com RLS, consentimento e sincronização offline. Documento: `docs/propostas/modelo-medicao-avancada.md`.
 - [x] Preparar a primeira interface de avaliações físicas no Perfil: formulário estruturado por composição corporal e circunferências, identificação de data/protocolo, visão de histórico e áreas planejadas para testes e fotos. Catálogo de métricas tipado em `src/measurements/athlete-measurement-catalog.js`; campos e ação de gravação permanecem desabilitados, sem coleta, armazenamento ou envio de valores nesta etapa.
+- [x] Preparar área do profissional para avaliações compartilhadas, com lista vazia segura, explicação de consentimento granular e separação de perfis; nenhuma conta ou medida é consultada antes da integração de permissões (PR em desenvolvimento).
 - [ ] Aprovar o modelo e as permissões/consentimentos antes de habilitar coleta, persistência, sincronização ou migrations.
 
 - [ ] Avaliações e testes (1RM, salto, medidas corporais, fotos de progresso) com histórico e reavaliação agendada.
