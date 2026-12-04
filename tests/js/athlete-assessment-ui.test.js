@@ -21,7 +21,7 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   }
   assert.ok(ui.includes("revoked_by:state.userId"), 'revocation must be attributed to the athlete');
   assert.ok(ui.includes("revocation_reason:"), 'revocation must have a reason');
-  assert.ok(ui.includes("selectedLink.status!=='active'"), 'new grants require an active relationship');
+  assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
 test('professional photos use a short-lived signed URL and separate consent scope', () => {
