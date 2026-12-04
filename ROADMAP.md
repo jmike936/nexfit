@@ -54,7 +54,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 - [x] **Medidas corporais:** peso, percentual de gordura, circunferências e 11 dobras cutâneas; histórico, variação numérica e guias anatômicos implementados. Comparação de quaisquer duas avaliações em datas diferentes disponível, com correspondência por chave e unidade.
 - [x] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com referências visuais, seleção de uma foto por posição, uso da câmera traseira em dispositivos móveis e remoção de EXIF ao converter para WebP. A posição fica registrada no metadado da foto; fotos antigas permanecem válidas com posição não informada.
 - [x] **Comparador visual de fotos:** comparação por slider sobreposto e visualização lado a lado entre fotos da mesma posição em datas distintas, com URLs privadas de curta duração. Exibe diferenças numéricas das medidas presentes nas duas avaliações associadas às fotos, sem rotular os resultados como melhora ou piora.
-- [ ] **Privacidade e proteção das fotos:** upload privado disponível, com bucket separado, consentimento independente, URLs assinadas de 5 minutos e reprocessamento WebP que remove EXIF. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
+- [x] **Privacidade e proteção das fotos:** upload privado, consentimento independente, URLs assinadas de 5 minutos, reprocessamento WebP sem EXIF, exportação individual e exclusão individual pelo atleta. A remoção do registro gera evento de auditoria sem armazenar valores sensíveis.
 
 ### Prioridade média
 
