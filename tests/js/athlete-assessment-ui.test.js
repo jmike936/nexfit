@@ -24,6 +24,13 @@ test('consent UI supports per-professional categories and athlete-only revocatio
   assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
 });
 
+test('assessment UI clears sensitive form and history when account changes', () => {
+  assert.ok(ui.includes('resetAssessmentForm()'));
+  assert.ok(ui.includes("athleteAssessmentHistory').innerHTML"));
+  assert.ok(ui.includes("professionalAssessmentList').innerHTML"));
+  assert.ok(ui.includes("assessmentPhotos').value=''"));
+});
+
 test('athlete can edit and delete only their own assessment history', () => {
   assert.ok(index.includes('id="assessmentFormTitle"'));
   assert.ok(index.includes('id="cancelAssessmentEdit"'));
