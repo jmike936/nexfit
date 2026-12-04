@@ -103,3 +103,12 @@ test('rejects impossible date-only session values',()=>{
  ],'2026-03-04T12:00:00Z','America/Fortaleza');
  assert.equal(result.total28DayLoad,0);
 });
+
+
+test('preserves valid ISO calendar years from 0000 through 0099',()=>{
+ for(const [date,reference] of [['0001-01-01','0001-01-02'],['0099-12-30','0099-12-31']]){
+  const result=summarizeLoad([{date,rpe:5,durationSeconds:3600}],reference,'UTC');
+  assert.equal(result.acuteLoad,300,date);
+  assert.equal(result.weekly[0].load,300,date);
+ }
+});
