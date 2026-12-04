@@ -51,7 +51,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 ### Prioridade alta
 
 - [x] **Registro de peso corporal:** lançamento rápido com data, histórico e gráfico de peso diário com média móvel de 7 dias; a média considera apenas dias com pesagem e não oculta o valor medido.
-- [ ] **Medidas corporais:** base disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, antebraços, coxas, panturrilhas e 11 dobras cutâneas; histórico e variação numérica da avaliação mais recente versus a anterior. Ainda incluir comparação por períodos e orientações consistentes de medição.
+- [ ] **Medidas corporais:** base disponível para peso, percentual de gordura, cintura, abdômen, quadril, tórax, braços, antebraços, coxas, panturrilhas e 11 dobras cutâneas; histórico, variação numérica entre avaliações e guias de padronização por grupo e ponto anatômico implementados. Comparação por períodos ainda pendente.
 - [ ] **Fotos comparativas (antes/depois):** captura guiada em três posições (frente, lado e costas), com silhueta de referência para ajudar a padronizar o enquadramento; linha do tempo por data.
 - [ ] **Comparador visual de fotos:** comparar duas datas lado a lado ou por slider sobreposto e apresentar, quando disponíveis, as variações de peso e medidas entre os registros.
 - [ ] **Privacidade e proteção das fotos:** upload privado disponível, com bucket separado, consentimento independente, URLs assinadas de 5 minutos e reprocessamento WebP que remove EXIF. Permanecem pendentes exportação, exclusão definitiva sob solicitação e gestão/remoção das fotos pelo atleta, conforme LGPD.
