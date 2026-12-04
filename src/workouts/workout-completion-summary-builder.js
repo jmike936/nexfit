@@ -5,7 +5,7 @@
  if(root)root.NexfitWorkoutCompletionSummaryBuilder=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
- function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced}){
+ function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced,sessionRpe=null,sessionLoad=null}){
   const completedLogs=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0);
   const completedSets=completedLogs.length;
   const completedExercises=progress.filter(item=>item.status==='done').length;
@@ -44,6 +44,8 @@
    totalTimedSeconds,
    exerciseSummaries,
    personalRecords,
+   sessionRpe:sessionRpe??null,
+   sessionLoad:sessionLoad??null,
    synced:!!synced
   };
  }
