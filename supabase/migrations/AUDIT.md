@@ -25,6 +25,10 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 | 017 reconcile legacy workout identities | Em transação, atualiza identidades de treinos/exercícios com correspondência conservadora; não exclui sessões ou séries. | Operação de dados sensível. Requer backup, validação de candidatos e contagens antes/depois; não executar automaticamente em bancos existentes. |
 | 018 exercise image library seed | Adiciona colunas condicionalmente e atualiza URLs/grupos musculares, preservando valores personalizados conforme os filtros. | Reexecutável em geral; conferir correspondências e URLs no banco de teste antes de aplicar em produção. |
 
+## Migração de avaliações físicas (proposta em PR #599)
+
+| 019+ assessment persistence | Adiciona tabelas próprias para avaliações, medidas, consentimentos e fotos; RLS exige vínculo ativo e consentimento granular para leitura profissional; Storage privado separado e auditoria sem valores. | Migration aditiva; testar revogação, categoria/finalidade, bucket e ausência de policies permissivas adicionais no projeto-alvo antes da aplicação. |
+
 ## Dependências relevantes
 
 - 002 depende de `auth.users` e cria o núcleo de treinamento; 003 depende de `activities` criada em 001.
