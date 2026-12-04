@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.athlete_assessment_performance_tests (
  result_value numeric(10,3) NOT NULL CHECK (result_value>0),
  unit text NOT NULL,
  protocol_label text CHECK (protocol_label IS NULL OR length(protocol_label)<=120),
- created_by uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE RESTRICT,
+ created_by uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
  created_at timestamptz NOT NULL DEFAULT now(),
  FOREIGN KEY(assessment_id,athlete_id)
   REFERENCES public.athlete_assessments(id,athlete_id) ON DELETE CASCADE,
