@@ -25,11 +25,16 @@ test('defines stable body measurement keys, units and sensible input bounds',()=
 test('includes seven individually recorded skinfold sites in millimeters',()=>{
  const folds=catalog.METRICS.filter(metric=>metric.group==='Dobras cutâneas');
  assert.deepEqual(folds.map(metric=>metric.key),[
+  'skinfold_biceps','skinfold_iliac_crest','skinfold_supraspinale','skinfold_medial_calf',
   'skinfold_triceps','skinfold_subscapular','skinfold_chest',
   'skinfold_midaxillary','skinfold_suprailiac','skinfold_abdominal','skinfold_thigh'
  ]);
  assert.ok(folds.every(metric=>metric.unit==='mm'&&metric.min===1&&metric.max===80));
  const html=catalog.renderMetricFields();
+ assert.match(html,/Bíceps/);
+ assert.match(html,/Crista ilíaca/);
+ assert.match(html,/Supraespinal/);
+ assert.match(html,/Panturrilha medial/);
  assert.match(html,/Tríceps/);
  assert.match(html,/Subescapular/);
  assert.match(html,/Axilar média/);
@@ -41,6 +46,7 @@ test('includes seven individually recorded skinfold sites in millimeters',()=>{
  assert.match(index,/Durnin-Womersley/);
  assert.match(index,/Faulkner/);
  assert.match(index,/ISAK/);
+ assert.match(index,/crista ilíaca/);
  assert.match(index,/registradas individualmente em milímetros/);
  assert.match(index,/não será calculada sem os dados e a equação específicos do protocolo/);
 });
