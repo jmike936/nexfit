@@ -107,7 +107,7 @@ test('loads the adherence engine as an offline app-shell asset',()=>{
  const asset='./src/goals/weekly-program-adherence.js?v='+release.build;
  assert.ok(index.includes('src="'+asset+'"'));
  assert.ok(serviceWorker.includes(asset));
- assert.match(serviceWorker,/nexfit-app-shell-v226/);
+ assert.match(serviceWorker,/nexfit-app-shell-v232/);
 });
 
 test('preserves valid early calendar years without Date.UTC year coercion',()=>{
