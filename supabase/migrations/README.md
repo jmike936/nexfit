@@ -40,7 +40,7 @@ Para um projeto Supabase novo, aplicar nesta ordem:
 22. `20261204185940_assessment_notes_protocol_label.sql` — adiciona rótulo de protocolo e observações do atleta, protegidos pelo mesmo RLS da avaliação.
 23. `20261204191101_assessment_party_directory.sql` — RPC autenticada de nomes de exibição, com implementação SECURITY DEFINER isolada em `private`, wrapper público SECURITY INVOKER e retorno restrito por vínculo/consentimento.
 24. `20261204192754_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
-25. `20261204195000_forearm_circumference_metrics.sql` — inclui antebraço esquerdo/direito em centímetros no catálogo SQL e amplia o limite do RPC de edição para 25 métricas.
+25. `20261204193435_forearm_circumference_metrics.sql` — inclui antebraço esquerdo/direito em centímetros no catálogo SQL e amplia o limite do RPC de edição para 25 métricas.
 24. `20261204192754_assessment_update_rpc.sql` — edição atômica de uma avaliação corporal pelo atleta proprietário, com SECURITY INVOKER, RLS e substituição transacional das métricas.
 
 ### Observações importantes
