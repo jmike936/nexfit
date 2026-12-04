@@ -29,7 +29,7 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 
 - `20261204184250_athlete_assessment_persistence.sql` (PR #599): adiciona tabelas próprias para avaliações, medidas, consentimentos e metadados de fotos; RLS exige vínculo ativo e consentimento granular para leitura profissional; Storage privado separado e auditoria sem valores. Aplicada ao projeto NEXFIT Supabase em 04/12/2026 após CI PostgreSQL 16 aprovado; verificação remota confirmou RLS nas cinco tabelas, grants restritos, função de auditoria sem EXECUTE direto para anon/authenticated/service_role e bucket privado de 10 MB. Nenhum dado real de atleta foi inserido.
 - `20261204185940_assessment_notes_protocol_label.sql` (PR #600): acrescenta observações e rótulo legível do protocolo à avaliação; colunas cobertas pelo RLS já existente, com limites de tamanho. Aplicada ao projeto NEXFIT Supabase em 04/12/2026 após CI PostgreSQL 16 aprovado; verificação remota confirmou ambas as colunas nullable. Nenhum dado real foi inserido.
-- `20261204192500_assessment_party_directory.sql` (PR #602): diretório de nomes de exibição limitado a vínculo/consentimento; SECURITY DEFINER isolada no schema `private` (não exposto), wrapper público SECURITY INVOKER, `search_path` vazio e grants mínimos. Não retorna e-mails.
+- `20261204191101_assessment_party_directory.sql` (PR #602): diretório de nomes de exibição limitado a vínculo/consentimento; SECURITY DEFINER isolada no schema `private` (não exposto), wrapper público SECURITY INVOKER, `search_path` vazio e grants mínimos. Não retorna e-mails.
 
 ## Dependências relevantes
 
