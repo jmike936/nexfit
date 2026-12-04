@@ -328,11 +328,22 @@
   renderPhotoComparisonMetrics(before.assessment,after.assessment);
   panel.hidden=false;updatePhotoCompareMode(photoCompareMode);updatePhotoComparePosition();
  }
+ function performanceTestLabel(key){return PERFORMANCE_TESTS.find(test=>test.key===key)?.label||String(key||'Teste').replaceAll('_',' ')}
+ function renderPerformanceTestHistory(){
+  const host=$('athletePerformanceTestHistory');if(!host)return;
+  if(!state.performanceAssessments.length){host.innerHTML='<div class="assessment-empty-state"><strong>Nenhum teste de desempenho registrado</strong><p>Os resultados salvos aparecerão aqui, separados das medidas corporais.</p></div>';return}
+  host.innerHTML=state.performanceAssessments.map(assessment=>{
+   const results=state.performanceTests.filter(row=>row.assessment_id===assessment.id);
+   const values=results.map(row=>'<span class="assessment-history-metric"><strong>'+esc(performanceTestLabel(row.test_key))+(row.exercise_name?' · '+esc(row.exercise_name):'')+'</strong> '+esc(Number(row.result_value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(row.unit)+'</span>').join('');
+   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(assessment.protocol_label||'Protocolo não informado')+'</small></div><span>'+results.length+' testes</span></div><div class="assessment-history-metrics">'+(values||'<span class="muted">Nenhum resultado registrado.</span>')+'</div><div class="assessment-history-actions"><button type="button" class="secondary" data-delete-performance-assessment="'+esc(assessment.id)+'">Excluir testes</button></div></article>';
+  }).join('');
+ }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
   const latest=state.assessments[0];
   renderWeightTracker();
   renderPhotoComparison();
+  renderPerformanceTestHistory();
   renderAssessmentPeriodComparison();
   if(summary)summary.textContent=latest?dateLabel(latest.measured_at):'—';
   if(count)count.textContent=String(state.measurements.length?new Set(state.measurements.map(x=>x.metric_key)).size:0);
@@ -569,6 +580,53 @@
    throw error;
   }
  }
+ async function savePerformanceTestAssessment(){
+  if(!current())return;
+  const date=$('performanceTestDate')?.value,protocol=$('performanceTestProtocol')?.value.trim()||'';
+  if(!date||Number.isNaN(new Date(date+'T12:00:00').getTime())){message('performanceTestFeedback','Informe uma data válida.',true);return}
+  const results=[];
+  for(const test of PERFORMANCE_TESTS){
+   const raw=$('performance-'+test.key)?.value.trim()||'';
+   if(!raw)continue;
+   const value=Number(raw);
+   if(!Number.isFinite(value)||value<test.min||value>test.max){message('performanceTestFeedback','Confira o resultado de '+test.label+' ('+test.min+' a '+test.max+' '+test.unit+').',true);return}
+   const exerciseName=test.exercise?$('performance-'+test.key+'-exercise')?.value.trim()||'':null;
+   if(test.exercise&&(!exerciseName||exerciseName.length<2)){message('performanceTestFeedback','Informe o exercício para o resultado de 1RM.',true);return}
+   results.push({test_key:test.key,exercise_name:exerciseName||null,result_value:value,unit:test.unit,protocol_label:protocol||null});
+  }
+  if(!results.length){message('performanceTestFeedback','Informe ao menos um resultado de desempenho.',true);return}
+  const button=$('saveAthletePerformanceTests');if(button)button.disabled=true;
+  const db=state.db,userId=state.userId;let assessmentId=null;
+  try{
+   const created=await db.from('athlete_assessments').insert({
+    athlete_id:userId,category:'performance_tests',purpose_key:'performance_evaluation',
+    measured_at:new Date(date+'T12:00:00').toISOString(),protocol_label:protocol||null
+   }).select('id').single();
+   if(created.error)throw created.error;
+   assessmentId=created.data.id;
+   const saved=await db.from('athlete_assessment_performance_tests').insert(results.map(row=>({...row,assessment_id:assessmentId,athlete_id:userId,created_by:userId})));
+   if(saved.error)throw saved.error;
+   resetPerformanceTestForm();
+   message('performanceTestFeedback','Testes de desempenho salvos com segurança.');
+   await loadOwner();
+  }catch(error){
+   if(assessmentId)await db.from('athlete_assessments').delete().eq('id',assessmentId).eq('athlete_id',userId);
+   message('performanceTestFeedback','Não foi possível salvar os testes. '+(error.message||''),true);
+  }finally{if(button)button.disabled=false}
+ }
+ async function deletePerformanceTestAssessment(id){
+  if(!current())return;
+  const assessment=state.performanceAssessments.find(row=>row.id===id);if(!assessment)return;
+  const confirmed=typeof root.openAppDialog==='function'
+   ?await root.openAppDialog({title:'Excluir resultados?',message:'Os resultados de desempenho desta data serão removidos. Esta ação não pode ser desfeita.',confirmText:'Excluir resultados',cancelText:'Manter'})
+   :root.confirm('Excluir estes resultados de desempenho?');
+  if(!confirmed||!current())return;
+  const db=state.db,userId=state.userId;
+  const deleted=await db.from('athlete_assessments').delete().eq('id',id).eq('athlete_id',userId);
+  if(deleted.error){message('performanceTestFeedback','Não foi possível excluir os testes. '+(deleted.error.message||''),true);return}
+  message('performanceTestFeedback','Resultados de desempenho excluídos.');
+  await loadOwner();
+ }
  async function saveAssessment(){
   if(!current())return;
   const date=$('assessmentDate')?.value,protocolValue=$('assessmentProtocol')?.value||'',protocolKey=PROTOCOL_KEYS[protocolValue]||null;
@@ -673,6 +731,8 @@
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('assessmentWeightForm')?.addEventListener('submit',saveQuickWeight);
+  $('athletePerformanceTestForm')?.addEventListener('submit',event=>{event.preventDefault();savePerformanceTestAssessment()});
+  $('athletePerformanceTestHistory')?.addEventListener('click',event=>{const remove=event.target.closest?.('[data-delete-performance-assessment]');if(remove)deletePerformanceTestAssessment(remove.getAttribute('data-delete-performance-assessment'))});
   $('assessmentPhotoCompareBefore')?.addEventListener('change',renderPhotoComparison);
   $('assessmentPhotoCompareAfter')?.addEventListener('change',renderPhotoComparison);
   $('assessmentPhotoComparePosition')?.addEventListener('change',renderPhotoComparison);
