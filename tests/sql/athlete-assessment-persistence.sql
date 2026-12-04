@@ -19,9 +19,9 @@ VALUES
 -- Athlete A creates two distinct assessment categories and their measurements.
 SET ROLE authenticated;
 SET request.jwt.claim.sub='52000000-0000-4000-8000-000000000001';
-INSERT INTO public.athlete_assessments(id,athlete_id,category,purpose_key,protocol_key,protocol_version)
+INSERT INTO public.athlete_assessments(id,athlete_id,category,purpose_key,protocol_key,protocol_version,protocol_label,notes)
 VALUES
- ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','body_measurements','progress_tracking','jackson_pollock_7','2026'),
+ ('52000000-0000-4000-8000-000000000011','52000000-0000-4000-8000-000000000001','body_measurements','progress_tracking','jackson_pollock_7','2026','Jackson-Pollock 7 pontos','Medição realizada pela manhã.'),
  ('52000000-0000-4000-8000-000000000012','52000000-0000-4000-8000-000000000001','health_metrics','health_monitoring',NULL,NULL);
 INSERT INTO public.athlete_assessment_measurements(assessment_id,athlete_id,metric_key,value,unit)
 VALUES
@@ -40,6 +40,7 @@ VALUES ('athlete-progress-photos','52000000-0000-4000-8000-000000000001/52000000
 DO $$
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>2 THEN RAISE EXCEPTION 'Owner cannot read both assessments'; END IF;
+ IF (SELECT notes FROM public.athlete_assessments WHERE id='52000000-0000-4000-8000-000000000011')<>'Medição realizada pela manhã.' THEN RAISE EXCEPTION 'Assessment notes were not saved'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>3 THEN RAISE EXCEPTION 'Owner cannot read all measurements'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_photos)<>1 THEN RAISE EXCEPTION 'Owner cannot read photo metadata'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>1 THEN RAISE EXCEPTION 'Owner cannot read progress photo'; END IF;
@@ -65,6 +66,7 @@ DECLARE changed_rows integer;
 BEGIN
  IF (SELECT count(*) FROM public.athlete_assessments)<>1 THEN RAISE EXCEPTION 'Professional saw unconsented assessment category'; END IF;
  IF (SELECT category FROM public.athlete_assessments)<>'body_measurements' THEN RAISE EXCEPTION 'Professional saw wrong category'; END IF;
+ IF (SELECT protocol_label FROM public.athlete_assessments)<>'Jackson-Pollock 7 pontos' THEN RAISE EXCEPTION 'Professional cannot read authorized protocol label'; END IF;
  IF (SELECT count(*) FROM public.athlete_assessment_measurements)<>2 THEN RAISE EXCEPTION 'Professional saw measurements outside consent scope'; END IF;
  IF (SELECT count(*) FROM storage.objects WHERE bucket_id='athlete-progress-photos')<>0 THEN RAISE EXCEPTION 'Body-measurement consent incorrectly grants photo access'; END IF;
  UPDATE public.athlete_assessment_measurements SET value=1;
