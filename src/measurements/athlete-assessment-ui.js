@@ -181,7 +181,7 @@
     const metadata=await db.from('athlete_assessment_photos').insert({assessment_id:assessmentId,athlete_id:userId,object_path:objectPath}).select('id').single();
     if(metadata.error)throw metadata.error;
     registered.push({id:metadata.data.id,path:objectPath});
-    const result=await db.storage.from('athlete-progress-photos').upload(objectPath,prepared,{cacheControl:'3600',upsert:false,contentType:'image/webp'});
+    const result=await db.storage.from('athlete-progress-photos').upload(objectPath,prepared,{cacheControl:'60',upsert:false,contentType:'image/webp'});
     if(result.error)throw result.error;
     uploaded.push(objectPath);
    }
