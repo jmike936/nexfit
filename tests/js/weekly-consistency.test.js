@@ -150,7 +150,7 @@ test('profile loads the consistency engine and the service worker caches it offl
  assert.match(index,/consistency\.weeks\.slice\(-4\)/);
  assert.match(index,/buildWeeklyConsistency/);
  assert.match(index,/start=goal\.createdAt&&created>weekStart\?created:weekStart/);
- assert.match(serviceWorker,/nexfit-app-shell-v236/);
+ assert.match(serviceWorker,/nexfit-app-shell-v237/);
  assert.ok(index.includes('v='+release.build),'profile assets should use the current release build');
 });
 
