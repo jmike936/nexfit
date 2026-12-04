@@ -4,6 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const catalog=require('../../src/measurements/athlete-measurement-catalog.js');
 const index=fs.readFileSync('index.html','utf8');
+const assessmentUi=fs.readFileSync('src/measurements/athlete-assessment-ui.js','utf8');
 
 test('defines stable body measurement keys, units and sensible input bounds',()=>{
  const keys=catalog.METRICS.map(metric=>metric.key);
@@ -62,7 +63,7 @@ test('renders disabled measurement fields by default and keeps units visible',()
  assert.match(html,/>\(cm\)</);
 });
 
-test('athlete privacy screen explains granular consent without enabling collection',()=>{
+test('athlete privacy screen manages granular consent by linked professional',()=>{
  assert.match(index,/data-profile-action="assessmentPrivacy"/);
  assert.match(index,/id="profileAssessmentPrivacy"/);
  assert.match(index,/Medidas corporais/);
@@ -70,7 +71,10 @@ test('athlete privacy screen explains granular consent without enabling collecti
  assert.match(index,/Fotos de progresso/);
  assert.match(index,/Saúde e frequência cardíaca/);
  assert.match(index,/Não configurado/);
- assert.match(index,/disabled>Configurar compartilhamento/);
+ assert.match(index,/id="assessmentConsentProfessional"/);
+ for(const category of ['body_measurements','performance_tests','progress_photos','health_metrics'])assert.match(index,new RegExp('data-assessment-consent="'+category+'"'));
+ assert.match(index,/id="saveAssessmentConsents"/);
+ assert.match(index,/NexfitAthleteAssessmentUI/);
  assert.match(index,/privacyButton\.hidden=isProfessional/);
  assert.match(index,/assessmentPrivacy:'profileAssessmentPrivacy'/);
 });
@@ -79,17 +83,21 @@ test('professional assessment workspace is role-scoped and consent-first',()=>{
  assert.match(index,/data-profile-action="professionalMeasurements"/);
  assert.match(index,/id="profileProfessionalMeasurements"/);
  assert.match(index,/Acesso controlado pelo atleta/);
- assert.match(index,/nenhuma conta ou avaliação é consultada/);
+ assert.match(index,/id="professionalAssessmentList"/);
+ assert.match(index,/professionalAssessmentSummaryAthletes/);
+ assert.match(assessmentUi,/createSignedUrl\(photo\.object_path,300\)/);
  assert.match(index,/professionalMeasurements:'profileProfessionalMeasurements'/);
  assert.match(index,/professionalMeasurementButton\.hidden=!isProfessional/);
  assert.match(index,/measurementButton\.hidden=isProfessional/);
 });
  
-test('measurement workspace is reachable from athlete profile and does not persist data yet',()=>{
+test('measurement workspace is connected to private persistence and history',()=>{
  assert.match(index,/data-profile-action="measurements"/);
  assert.match(index,/id="profileMeasurements"/);
  assert.match(index,/id="athleteAssessmentMetrics"/);
- assert.match(index,/id="saveAthleteAssessment"[^>]*disabled/);
- assert.match(index,/Nenhum dado desta prévia é enviado ou salvo/);
+ assert.match(index,/id="saveAthleteAssessment"/);
+ assert.match(index,/id="athleteAssessmentHistory"/);
+ assert.match(assessmentUi,/from\('athlete_assessment_measurements'\)/);
+ assert.match(assessmentUi,/protocol_label:/);
  assert.match(index,/NexfitAthleteMeasurementCatalog/);
 });

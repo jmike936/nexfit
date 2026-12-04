@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const ui = fs.readFileSync('src/measurements/athlete-assessment-ui.js', 'utf8');
+const index = fs.readFileSync('index.html', 'utf8');
+const worker = fs.readFileSync('sw.js', 'utf8');
+const migration = fs.readFileSync('supabase/migrations/20261204190000_athlete_assessment_persistence.sql', 'utf8');
+const notesMigration = fs.readFileSync('supabase/migrations/20261204191500_assessment_notes_protocol_label.sql', 'utf8');
+
+test('assessment UI persists only through the dedicated private assessment tables', () => {
+  for (const table of ['athlete_assessments', 'athlete_assessment_measurements', 'athlete_assessment_consents', 'athlete_assessment_photos']) {
+    assert.ok(ui.includes("from('" + table + "')"), 'UI must use ' + table);
+  }
+  assert.ok(!ui.includes('localStorage'), 'sensitive assessments must not be persisted in browser local storage');
+});
+
+test('consent UI supports per-professional categories and athlete-only revocation', () => {
+  for (const category of ['body_measurements', 'performance_tests', 'progress_photos', 'health_metrics']) {
+    assert.ok(index.includes('data-assessment-consent="' + category + '"'), 'missing consent control for ' + category);
+  }
+  assert.ok(ui.includes("revoked_by:state.userId"), 'revocation must be attributed to the athlete');
+  assert.ok(ui.includes("revocation_reason:"), 'revocation must have a reason');
+  assert.ok(ui.includes("selectedLink?.status!=='active'"), 'new grants require an active relationship');
+});
+
+test('professional photos use a short-lived signed URL and separate consent scope', () => {
+  assert.match(ui, /createSignedUrl\(photo\.object_path,300\)/);
+  assert.ok(migration.includes("consent.category='progress_photos'"), 'photo access must use its own consent category');
+  assert.ok(migration.includes('athlete_assessment_photos'), 'photo metadata must be separate from body measurements');
+});
+
+test('assessment notes and protocol labels are persisted under the assessment RLS boundary', () => {
+  assert.ok(ui.includes('protocol_label:'));
+  assert.ok(ui.includes('notes:$(' + "'assessmentNotes'" + ')?.value.trim()||null'));
+  assert.match(notesMigration, /ADD COLUMN IF NOT EXISTS protocol_label text/);
+  assert.match(notesMigration, /ADD COLUMN IF NOT EXISTS notes text/);
+});
+
+test('assessment UI module is loaded and cached by the PWA', () => {
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261204\.112/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261204\.112/);
+});
