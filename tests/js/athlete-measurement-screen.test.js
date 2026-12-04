@@ -40,7 +40,7 @@ test('includes seven individually recorded skinfold sites in millimeters',()=>{
  assert.match(html,/Axilar média/);
  assert.match(html,/Supra-ilíaca/);
  assert.match(html,/Abdominal/);
- assert.match(html,/Coxa/);
+ assert.match(html,/Coxa anterior/);
  assert.match(index,/Jackson-Pollock 3 pontos/);
  assert.match(index,/Jackson-Pollock 7 pontos/);
  assert.match(index,/Durnin-Womersley/);
