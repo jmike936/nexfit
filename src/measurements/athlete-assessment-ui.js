@@ -48,7 +48,7 @@
   try{
    const [assessments,links,consents]=await Promise.all([
     db.from('athlete_assessments').select('id,athlete_id,category,purpose_key,measured_at,protocol_key,protocol_version,protocol_label,notes,created_at').eq('athlete_id',userId).eq('category','body_measurements').order('measured_at',{ascending:false}),
-    db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId).eq('status','active'),
+    db.from('athlete_professional_access').select('professional_id,status').eq('athlete_id',userId),
     db.from('athlete_assessment_consents').select('id,professional_id,category,purpose_key,granted_at,revoked_at').eq('athlete_id',userId)
    ]);
    if(!current()||state.token!==token||state.db!==db)return;
@@ -90,7 +90,7 @@
  function renderConsentControls(){
   const select=$('assessmentConsentProfessional');if(!select)return;
   const previous=select.value;
-  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+state.links.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+'</option>').join('');
+  select.innerHTML='<option value="">Selecione um profissional vinculado</option>'+state.links.map(link=>'<option value="'+esc(link.professional_id)+'">Profissional · '+esc(shortId(link.professional_id))+' · '+esc(link.status==='active'?'ativo':link.status==='pending'?'pendente':'encerrado')+'</option>').join('');
   if(state.links.some(link=>link.professional_id===previous))select.value=previous;
   else if(state.links.length===1)select.value=state.links[0].professional_id;
   const hasLinks=state.links.length>0;
@@ -108,20 +108,23 @@
    const status=$('assessmentConsentStatus-'+category.key);
    const record=state.consents.filter(row=>row.professional_id===professionalId&&row.category===category.key&&row.purpose_key===category.purpose).sort((a,b)=>String(b.granted_at).localeCompare(String(a.granted_at)))[0];
    const active=!!record&&!record.revoked_at;
-   if(checkbox){checkbox.checked=active;checkbox.disabled=!professionalId}
+   const selectedLink=state.links.find(link=>link.professional_id===professionalId);
+   if(checkbox){checkbox.checked=active;checkbox.disabled=!professionalId||(!active&&selectedLink?.status!=='active')}
    if(status)status.textContent=active?'Compartilhado':record?.revoked_at?'Revogado':'Não configurado';
   });
  }
  async function saveConsents(){
   if(!current())return;
   const professionalId=$('assessmentConsentProfessional')?.value;
-  if(!professionalId||!state.links.some(link=>link.professional_id===professionalId)){message('assessmentConsentFeedback','Selecione um profissional com vínculo ativo.',true);return}
+  const selectedLink=state.links.find(link=>link.professional_id===professionalId);
+  if(!professionalId||!selectedLink){message('assessmentConsentFeedback','Selecione um profissional vinculado.',true);return}
   const button=$('saveAssessmentConsents');if(button)button.disabled=true;
   try{
    for(const category of CATEGORIES){
     const checkbox=document.querySelector('[data-assessment-consent="'+category.key+'"]');
     const active=state.consents.find(row=>row.professional_id===professionalId&&row.category===category.key&&row.purpose_key===category.purpose&&!row.revoked_at);
     if(checkbox?.checked&&!active){
+     if(selectedLink.status!=='active')throw new Error('Só é possível conceder novas permissões a um profissional com vínculo ativo.');
      const {error}=await state.db.from('athlete_assessment_consents').insert({athlete_id:state.userId,professional_id:professionalId,category:category.key,purpose_key:category.purpose,policy_version:'nexfit-assessment-consent-v1',granted_by:state.userId});
      if(error)throw error;
     }else if(!checkbox?.checked&&active){
@@ -223,7 +226,7 @@
   if(state.userId!==user.id||state.db!==db){reset();state.db=db;state.user=user;state.userId=user.id;bind()}
   if(state.ready)return;
   state.ready=true;initializeMetrics();
-  if(user.user_metadata?.account_type==='professional')await loadProfessional();
+  if(user.user_metadata?.account_type==='professional'){setOwnerFormEnabled(false);await loadProfessional()}
   else await loadOwner();
  }
  root.NexfitAthleteAssessmentUI={initialize,reset,refresh:()=>state.user?.user_metadata?.account_type==='professional'?loadProfessional():loadOwner()};
