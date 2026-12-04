@@ -1,6 +1,6 @@
 -- NEXFIT — prévia read-only para a migration de cópia pessoal de programa.
 -- Somente SELECTs; não cria índice, função, tabela nem altera registros.
--- Executar antes de instalar 20261127200000_athlete_personal_program_fork.sql.
+-- Executar antes de instalar 20261203000200_personal_program_fork_rpcs.sql.
 
 -- 1) Integridade da chave que será protegida pelo índice parcial único.
 with active_forks as (

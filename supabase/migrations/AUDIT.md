@@ -1,6 +1,6 @@
 # Auditoria estática das migrações Supabase
 
-Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, políticas e privilégios; **não substitui** validação em Supabase real. Nenhum SQL foi executado no banco de produção nesta tarefa.
+Atualizada em 03/12/2026. Esta revisão inspeciona SQL, ordem de dependências, políticas e privilégios; **não substitui** validação em Supabase real. Nenhum SQL foi executado no banco de produção nesta tarefa.
 
 ## Classificação por arquivo
 
@@ -24,6 +24,10 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 | 016 unify exercise aliases | Em transação, redireciona exercícios para itens canônicos e exclui aliases do catálogo. | **Sensível a dados.** Verificar todas as referências/FKs do catálogo e prévia dos aliases antes da primeira execução. |
 | 017 reconcile legacy workout identities | Em transação, atualiza identidades de treinos/exercícios com correspondência conservadora; não exclui sessões ou séries. | Operação de dados sensível. Requer backup, validação de candidatos e contagens antes/depois; não executar automaticamente em bancos existentes. |
 | 018 exercise image library seed | Adiciona colunas condicionalmente e atualiza URLs/grupos musculares, preservando valores personalizados conforme os filtros. | Reexecutável em geral; conferir correspondências e URLs no banco de teste antes de aplicar em produção. |
+| 019 harden RLS helper function grants | Restringe EXECUTE de helpers `SECURITY DEFINER` a papéis autenticados/serviço. | Reexecutável; conferir ACLs reais e integrações antes de aplicar. |
+| 020 harden public schema privileges | Revoga grants diretos inseguros e endurece privilégios padrão de funções. | Sensível ao histórico/schema drift; exige comparação de ACLs, backup e validação no Supabase real. |
+| 021 personal program fork RPCs | Cria índice único parcial por atleta/origem, serializa cópias públicas/atribuídas, preserva identidades/metadados e ajusta confirmação de versão. | Exige prévia de duplicidades, testes de concorrência e confirmação de que o índice não conflita com dados existentes. Não aplicar em produção antes de reconciliar histórico e testar PostgREST. |
+| 022 assigned program source immutability | Reescreve helper de gestão e políticas sobrepostas para impedir que atletas alterem programas atribuídos, versões, treinos e exercícios; mantém cópias pessoais editáveis. | Mudança sensível de autorização. Validar todos os papéis, policies OR, início de sessão, confirmação de versões e acesso profissional via PostgREST antes de produção. |
 
 ## Dependências relevantes
 
@@ -35,7 +39,7 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 - 015 depende de `activities`, sessões/logs e do campo `activities.notes` com o marcador de sessão.
 - 016 depende do catálogo e do vínculo de exercícios (009); 017 depende das identidades (012) e do catálogo (009); 018 depende do catálogo e dos exercícios; 019 depende das funções definidas em 002/007.
 
-## Pontos transversais encontrados
+- 021/022 são propostas novas no branch de cópias pessoais; os testes PostgreSQL efêmeros não autorizam aplicação no projeto de produção, cujo histórico continua divergente.\n\n## Pontos transversais encontrados
 
 1. **Funções substituídas em sequência:** 002 define `nexfit_confirm_program_version` e `nexfit_create_program_for_athlete`; 004 substitui ambas. 007 substitui a política `programs_read` criada em 002. A ordem não é intercambiável.
 2. **RLS não deve ser auditado arquivo a arquivo isoladamente:** políticas permissivas para a mesma operação podem ser combinadas por OR. A presença de uma política restritiva num arquivo não garante, sozinha, isolamento final.
