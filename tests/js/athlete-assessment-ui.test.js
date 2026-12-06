@@ -4,8 +4,10 @@ const fs = require('node:fs');
 
 const ui = fs.readFileSync('src/measurements/athlete-assessment-ui.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
+const cat = fs.readFileSync('src/measurements/athlete-measurement-catalog.js', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/20261204184250_athlete_assessment_persistence.sql', 'utf8');
+const preferencesMigration = fs.readFileSync('supabase/migrations/202612060003_assessment_measurement_preferences.sql', 'utf8');
 const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_assessment_notes_protocol_label.sql', 'utf8');
 const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204221502_progress_photo_view_positions.sql', 'utf8');
 const performanceTestMigration = fs.readFileSync('supabase/migrations/20261204223844_athlete_performance_test_results.sql', 'utf8');
@@ -139,8 +141,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.127/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.127/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.128/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.128/);
 });
 
 
@@ -206,4 +208,19 @@ test('performance test results use their own consent category and measured value
   assert.ok(performanceIndexMigration.includes('ON public.athlete_assessment_performance_tests(created_by)'));
   assert.ok(index.includes('Registre resultados medidos diretamente'));
   assert.ok(index.includes('não estima 1RM'));
+});
+
+
+test('athletes can configure which body measurements appear in their assessment form', () => {
+  assert.ok(index.includes('id="assessmentMetricSettings"'));
+  assert.ok(index.includes('id="assessmentMetricSettingsFields"'));
+  assert.ok(ui.includes("from('athlete_measurement_preferences').upsert"));
+  assert.ok(ui.includes("select('enabled_metric_keys')"));
+  assert.ok(ui.includes('renderMeasurementFields'));
+  assert.ok(ui.includes('renderMeasurementSettings'));
+  assert.ok(ui.includes('saveMeasurementPreferences'));
+  assert.ok(cat.includes('renderMetricSettings'));
+  assert.ok(preferencesMigration.includes('athlete_measurement_preferences'));
+  assert.ok(preferencesMigration.includes('ENABLE ROW LEVEL SECURITY'));
+  assert.ok(preferencesMigration.includes('auth.uid() = athlete_id'));
 });
