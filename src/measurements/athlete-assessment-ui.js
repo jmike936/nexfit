@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
- const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],performanceAssessments:[],performanceTests:[],links:[],consents:[],parties:[],photos:[]};
+ const state={db:null,user:null,userId:null,ready:false,loading:false,token:0,assessments:[],measurements:[],performanceAssessments:[],performanceTests:[],links:[],consents:[],parties:[],photos:[],enabledMetricKeys:[]};
  let bound=false,editingAssessmentId=null,photoCompareMode='slider';
  const $=id=>document.getElementById(id);
  const CATEGORIES=[
@@ -43,7 +43,7 @@
  function current(){return !!state.db&&!!state.userId&&state.user?.id===state.userId}
  function reset(){
   state.token++;state.db=null;state.user=null;state.userId=null;state.ready=false;state.loading=false;
-  state.assessments=[];state.measurements=[];state.performanceAssessments=[];state.performanceTests=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];editingAssessmentId=null;
+  state.assessments=[];state.measurements=[];state.performanceAssessments=[];state.performanceTests=[];state.links=[];state.consents=[];state.parties=[];state.photos=[];state.enabledMetricKeys=[];editingAssessmentId=null;
   resetAssessmentForm();resetWeightForm();resetPerformanceTestForm();
   if($('assessmentPhotoComparePanel'))$('assessmentPhotoComparePanel').hidden=true;
   ['assessmentPhotoCompareBase','assessmentPhotoCompareOverlay','assessmentPhotoCompareSideBefore','assessmentPhotoCompareSideAfter'].forEach(id=>$(id)?.removeAttribute('src'));
@@ -83,11 +83,35 @@
   $('athletePerformanceTestFields')?.querySelectorAll('input').forEach(input=>{input.value=''});
   message('performanceTestFeedback','');
  }
+ function renderMeasurementFields(){
+  const host=$('athleteAssessmentMetrics'),catalog=root.NexfitAthleteMeasurementCatalog;if(!host||!catalog)return;
+  const values=new Map([...host.querySelectorAll('input[name]')].map(input=>[input.name,input.value]));
+  host.innerHTML=catalog.renderMetricFields({disabled:false,enabledKeys:state.enabledMetricKeys});
+  host.dataset.ready='true';
+  host.querySelectorAll('input[name]').forEach(input=>{if(values.has(input.name))input.value=values.get(input.name)});
+ }
+ function renderMeasurementSettings(){
+  const host=$('assessmentMetricSettingsFields'),catalog=root.NexfitAthleteMeasurementCatalog;if(!host||!catalog)return;
+  host.innerHTML=catalog.renderMetricSettings({enabledKeys:state.enabledMetricKeys});
+ }
+ async function saveMeasurementPreferences(){
+  if(!current()||state.user?.user_metadata?.account_type==='professional')return;
+  const host=$('assessmentMetricSettingsFields');
+  const keys=[...(host?.querySelectorAll('[data-measurement-metric]:checked')||[])].map(input=>input.getAttribute('data-measurement-metric'));
+  const valid=new Set((root.NexfitAthleteMeasurementCatalog?.METRICS||[]).map(metric=>metric.key));
+  const selected=[...new Set(keys.filter(key=>valid.has(key)))];
+  if(!selected.length){message('assessmentMetricSettingsFeedback','Ative pelo menos uma medida para acompanhar.',true);return}
+  const button=$('saveAssessmentMetricSettings');if(button)button.disabled=true;
+  try{
+   const result=await state.db.from('athlete_measurement_preferences').upsert({athlete_id:state.userId,enabled_metric_keys:selected},{onConflict:'athlete_id'});
+   if(result.error)throw result.error;
+   state.enabledMetricKeys=selected;renderMeasurementFields();
+   message('assessmentMetricSettingsFeedback','Configuração de medidas salva. Os registros antigos continuam no histórico.');
+  }catch(error){message('assessmentMetricSettingsFeedback','Não foi possível salvar a configuração. '+(error.message||''),true)}
+  finally{if(button)button.disabled=false}
+ }
  function initializeMetrics(){
-  const host=$('athleteAssessmentMetrics'),catalog=root.NexfitAthleteMeasurementCatalog;
-  if(host&&catalog&&!host.dataset.ready){
-   host.innerHTML=catalog.renderMetricFields({disabled:false});host.dataset.ready='true';
-  }
+  renderMeasurementFields();renderMeasurementSettings();
   if($('assessmentDate')&&!$('assessmentDate').value)$('assessmentDate').value=localDate();
   const performanceHost=$('athletePerformanceTestFields');
   if(performanceHost&&!performanceHost.dataset.ready){performanceHost.innerHTML=renderPerformanceTestFields();performanceHost.dataset.ready='true'}
@@ -735,6 +759,7 @@
  function bind(){
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('saveAssessmentMetricSettings')?.addEventListener('click',saveMeasurementPreferences);
   $('assessmentWeightForm')?.addEventListener('submit',saveQuickWeight);
   $('athletePerformanceTestForm')?.addEventListener('submit',event=>{event.preventDefault();savePerformanceTestAssessment()});
   $('athletePerformanceTestHistory')?.addEventListener('click',event=>{const remove=event.target.closest?.('[data-delete-performance-assessment]');if(remove)deletePerformanceTestAssessment(remove.getAttribute('data-delete-performance-assessment'))});
@@ -775,7 +800,22 @@
   const db=options?.db,user=options?.user;if(!db||!user?.id)return;
   if(state.userId!==user.id||state.db!==db){reset();state.db=db;state.user=user;state.userId=user.id;bind()}
   if(state.ready)return;
-  state.ready=true;initializeMetrics();
+  state.ready=true;
+  const catalog=root.NexfitAthleteMeasurementCatalog;
+  state.enabledMetricKeys=(catalog?.METRICS||[]).map(metric=>metric.key);
+  if(user.user_metadata?.account_type!=='professional'){
+   try{
+    const preferences=await db.from('athlete_measurement_preferences').select('enabled_metric_keys').eq('athlete_id',user.id).maybeSingle();
+    if(!current())return;
+    if(preferences.error)throw preferences.error;
+    const valid=new Set((catalog?.METRICS||[]).map(metric=>metric.key));
+    if(Array.isArray(preferences.data?.enabled_metric_keys)){
+     const selected=preferences.data.enabled_metric_keys.filter(key=>valid.has(key));
+     if(selected.length)state.enabledMetricKeys=[...new Set(selected)];
+    }
+   }catch(error){message('assessmentMetricSettingsFeedback','Não foi possível carregar suas preferências; exibindo todas as medidas. '+(error.message||''),true)}
+  }
+  initializeMetrics();
   if(user.user_metadata?.account_type==='professional'){setOwnerFormEnabled(false);await loadProfessional()}
   else await loadOwner();
  }

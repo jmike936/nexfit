@@ -62,12 +62,17 @@
   skinfold_medial_calf:'Face medial da panturrilha; use o ponto definido pelo protocolo.'
  });
  function escapeHtml(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
+ function renderMetricSettings(options={}){
+  const enabled=new Set(Array.isArray(options.enabledKeys)?options.enabledKeys:METRICS.map(metric=>metric.key));
+  const groups=[...new Set(METRICS.map(metric=>metric.group))];
+  return groups.map(group=>'<fieldset class="assessment-metric-settings-group"><legend>'+escapeHtml(group)+'</legend>'+METRICS.filter(metric=>metric.group===group).map(metric=>'<label class="assessment-metric-toggle"><input type="checkbox" data-measurement-metric="'+escapeHtml(metric.key)+'"'+(enabled.has(metric.key)?' checked':'')+'><span>'+escapeHtml(metric.label)+'</span><small>'+escapeHtml(metric.unit)+'</small></label>').join('')+'</fieldset>').join('');
+ }
  function renderMetricFields(options={}){
-  const disabled=options.disabled!==false,groups=[...new Set(METRICS.map(metric=>metric.group))];
+  const disabled=options.disabled!==false,enabled=new Set(Array.isArray(options.enabledKeys)?options.enabledKeys:METRICS.map(metric=>metric.key)),groups=[...new Set(METRICS.filter(metric=>enabled.has(metric.key)).map(metric=>metric.group))];
   return groups.map(group=>{
-   const fields=METRICS.filter(metric=>metric.group===group).map(metric=>'<div class="field assessment-metric"><label for="assessment-'+escapeHtml(metric.key)+'">'+escapeHtml(metric.label)+' <span class="assessment-unit">('+escapeHtml(metric.unit)+')</span></label><input id="assessment-'+escapeHtml(metric.key)+'" name="'+escapeHtml(metric.key)+'" type="number" inputmode="decimal" min="'+metric.min+'" max="'+metric.max+'" step="'+metric.step+'" placeholder="'+escapeHtml(metric.placeholder)+'"'+(disabled?' disabled aria-disabled="true"':'')+'>'+(METRIC_GUIDANCE[metric.key]?'<small class="assessment-metric-help">'+escapeHtml(METRIC_GUIDANCE[metric.key])+'</small>':'')+'</div>').join('');
+   const fields=METRICS.filter(metric=>metric.group===group&&enabled.has(metric.key)).map(metric=>'<div class="field assessment-metric"><label for="assessment-'+escapeHtml(metric.key)+'">'+escapeHtml(metric.label)+' <span class="assessment-unit">('+escapeHtml(metric.unit)+')</span></label><input id="assessment-'+escapeHtml(metric.key)+'" name="'+escapeHtml(metric.key)+'" type="number" inputmode="decimal" min="'+metric.min+'" max="'+metric.max+'" step="'+metric.step+'" placeholder="'+escapeHtml(metric.placeholder)+'"'+(disabled?' disabled aria-disabled="true"':'')+'>'+(METRIC_GUIDANCE[metric.key]?'<small class="assessment-metric-help">'+escapeHtml(METRIC_GUIDANCE[metric.key])+'</small>':'')+'</div>').join('');
    return '<section class="assessment-metric-group"><h3>'+escapeHtml(group)+'</h3><details class="assessment-measurement-guide"><summary>Orientações para '+escapeHtml(group.toLowerCase())+'</summary><p>'+escapeHtml(GROUP_GUIDANCE[group]||'Siga o protocolo definido para esta medida e mantenha a mesma técnica nas reavaliações.')+'</p></details><div class="assessment-metric-grid">'+fields+'</div></section>';
   }).join('');
  }
- return Object.freeze({METRICS,renderMetricFields});
+ return Object.freeze({METRICS,renderMetricFields,renderMetricSettings});
 });
