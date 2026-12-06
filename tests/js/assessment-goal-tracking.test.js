@@ -21,7 +21,7 @@ test('uses an exact catalog metric label for supported custom circumference goal
  const result=tracking.calculate({type:'objective',objective:'Melhorar saúde e qualidade de vida',metric:'Cintura',targetValue:6,targetUnit:'cm'},snapshot([{date:'2026-01-01',key:'waist',value:92,unit:'cm'},{date:'2026-02-01',key:'waist',value:89,unit:'cm'}]),catalog);
  assert.equal(result.metricKey,'waist');assert.equal(result.change,3);assert.equal(result.percent,50);
 });
-test('does not infer progress without a matching metric, compatible unit or two meaningful records',()=>{
+test('does not infer progress without a matching metric or compatible unit',()=>{
  assert.equal(tracking.calculate({type:'objective',objective:'Perder peso',targetValue:5,targetUnit:'cm'},snapshot([{date:'2026-01-01',value:90}]),catalog),null);
  assert.equal(tracking.calculate({type:'objective',objective:'Ganhar massa muscular',targetValue:3,targetUnit:'kg'},snapshot([{date:'2026-01-01',value:90}]),catalog),null);
  assert.equal(tracking.calculate({type:'objective',objective:'Perder peso',targetValue:5,targetUnit:'kg'},null,catalog),null);
