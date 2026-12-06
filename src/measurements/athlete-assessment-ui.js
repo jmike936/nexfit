@@ -384,15 +384,19 @@
   if(!state.assessments.length){message('assessmentFormFeedback','Registre ao menos uma avaliação antes de gerar o relatório.',true);return}
   const builder=root.NexfitAthleteAssessmentReport;
   if(!builder?.buildHtml){message('assessmentFormFeedback','O módulo de relatórios ainda está carregando. Tente novamente.',true);return}
+  let html;
+  try{
+   html=builder.buildHtml({
+    athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
+    assessments:state.assessments,measurements:state.measurements,photos:state.photos,
+    performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
+    catalog:root.NexfitAthleteMeasurementCatalog
+   });
+  }catch(error){message('assessmentFormFeedback','Não foi possível montar o relatório. '+(error.message||''),true);return}
   const reportWindow=root.open('','_blank');
   if(!reportWindow){message('assessmentFormFeedback','Permita a abertura de uma nova aba para gerar o relatório.',true);return}
-  const html=builder.buildHtml({
-   athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
-   assessments:state.assessments,measurements:state.measurements,photos:state.photos,
-   performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
-   catalog:root.NexfitAthleteMeasurementCatalog
-  });
   reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();
+  message('assessmentFormFeedback','Relatório aberto em nova aba. Use “Imprimir / salvar PDF” e escolha “Salvar como PDF”.');
  }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
