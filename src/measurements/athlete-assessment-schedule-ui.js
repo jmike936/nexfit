@@ -70,10 +70,17 @@
  }
  async function updateStatus(id,status){
   if(!current()||state.role!=='athlete'||!['completed','cancelled'].includes(status))return;
-  const result=await state.db.from('athlete_assessment_schedules').update({status}).eq('id',id).eq('athlete_id',state.userId).eq('status','scheduled').select('id');
-  if(result.error){feedback('assessmentScheduleFeedback','Não foi possível atualizar o agendamento. '+(result.error.message||''),true);return}
-  if(!result.data?.length){feedback('assessmentScheduleFeedback','O agendamento já foi alterado ou não está disponível.',true);return}
-  feedback('assessmentScheduleFeedback',status==='completed'?'Reavaliação marcada como realizada.':'Agendamento cancelado.');
+  if(status==='completed'){
+   const result=await state.db.rpc('nexfit_complete_assessment_schedule',{p_schedule_id:id});
+   if(result.error){feedback('assessmentScheduleFeedback','Não foi possível concluir o agendamento. '+(result.error.message||''),true);return}
+   const nextDate=result.data?.next_scheduled_for;
+   feedback('assessmentScheduleFeedback',nextDate?'Reavaliação concluída. Próxima data programada: '+dateLabel(nextDate)+'.':'Reavaliação marcada como realizada.');
+  }else{
+   const result=await state.db.from('athlete_assessment_schedules').update({status:'cancelled'}).eq('id',id).eq('athlete_id',state.userId).eq('status','scheduled').select('id');
+   if(result.error){feedback('assessmentScheduleFeedback','Não foi possível cancelar o agendamento. '+(result.error.message||''),true);return}
+   if(!result.data?.length){feedback('assessmentScheduleFeedback','O agendamento já foi alterado ou não está disponível.',true);return}
+   feedback('assessmentScheduleFeedback','Agendamento cancelado.');
+  }
   await loadAthlete();
  }
  function bind(){
