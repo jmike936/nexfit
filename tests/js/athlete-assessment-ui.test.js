@@ -243,3 +243,11 @@ test('professional can record new body measurements only after a separate athlet
   assert.ok(professionalEntryMigration.includes('athlete_assessment_consents'));
   assert.ok(professionalEntryMigration.includes('athlete_measurement_preferences_select_consented_entry'));
 });
+
+test('athlete and professional entry validate protocol-required skinfolds before persistence',()=>{
+ assert.ok(ui.includes('validateProtocolMeasurements(protocolValue,measurements)'));
+ assert.ok(ui.includes('formatSkinfoldSum(protocolValue,measurements)'));
+ assert.ok(ui.includes('Este protocolo exige estas dobras em milímetros'));
+ assert.ok(index.includes('Jackson-Pollock 3 pontos · masculino'));
+ assert.ok(index.includes('Jackson-Pollock 3 pontos · feminino'));
+});
