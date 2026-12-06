@@ -493,7 +493,7 @@
   ['Front','Side','Back'].forEach(position=>{const input=$('assessmentPhoto'+position);if(input){input.value='';input.disabled=true}});
   if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='As fotos já anexadas serão mantidas. Para adicionar novas fotos, crie uma nova avaliação.';
   message('assessmentFormFeedback','Editando avaliação de '+dateLabel(assessment.measured_at)+'.');
-  $('athleteAssessmentForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+  openAssessmentEditor();
  }
  async function downloadProgressPhoto(photoId){
   if(!current())return;
@@ -899,6 +899,9 @@
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('exportAssessmentReport')?.addEventListener('click',exportAssessmentReport);
+  $('openNewAssessment')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','');openAssessmentEditor()});
+  $('closeAssessmentEditor')?.addEventListener('click',()=>{closeAssessmentEditor();if(!editingAssessmentId)resetAssessmentForm()});
+  $('assessmentEditorDialog')?.addEventListener('click',event=>{if(event.target===$('assessmentEditorDialog'))closeAssessmentEditor()});
   $('saveAssessmentMetricSettings')?.addEventListener('click',saveMeasurementPreferences);
   $('professionalAssessmentAthlete')?.addEventListener('change',()=>{state.selectedProfessionalAthleteId=$('professionalAssessmentAthlete')?.value||'';renderProfessionalEntry();message('professionalAssessmentEntryFeedback','')});
   $('applyProfessionalMetricSettings')?.addEventListener('click',applyProfessionalMetricSettings);
@@ -914,7 +917,7 @@
   $('assessmentPhotoCompareSideMode')?.addEventListener('click',()=>updatePhotoCompareMode('side'));
   $('assessmentPeriodBefore')?.addEventListener('change',renderAssessmentPeriodComparison);
   $('assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison);
-  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
+  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();closeAssessmentEditor();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
    const photoDownload=event.target.closest?.('[data-download-progress-photo]'),photoDelete=event.target.closest?.('[data-delete-progress-photo]');
    if(photoDownload){downloadProgressPhoto(photoDownload.getAttribute('data-download-progress-photo'));return}
