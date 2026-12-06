@@ -12,6 +12,7 @@ const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_asses
 const photoPositionMigration = fs.readFileSync('supabase/migrations/20261204221502_progress_photo_view_positions.sql', 'utf8');
 const performanceTestMigration = fs.readFileSync('supabase/migrations/20261204223844_athlete_performance_test_results.sql', 'utf8');
 const performanceIndexMigration = fs.readFileSync('supabase/migrations/20261204224058_performance_test_fk_indexes.sql', 'utf8');
+const professionalEntryMigration = fs.readFileSync('supabase/migrations/202612060005_professional_assessment_entry.sql', 'utf8');
 
 test('assessment UI persists only through the dedicated private assessment tables', () => {
   for (const table of ['athlete_assessments', 'athlete_assessment_measurements', 'athlete_assessment_consents', 'athlete_assessment_photos']) {
@@ -225,4 +226,20 @@ test('athletes can configure which body measurements appear in their assessment 
   assert.ok(preferencesMigration.includes("'calf_right'"));
   assert.ok(preferencesMigration.includes('enable row level security'));
   assert.ok(preferencesMigration.includes('auth.uid()) = athlete_id'));
+});
+
+
+test('professional can record new body measurements only after a separate athlete consent', () => {
+  assert.ok(index.includes('id="professionalAssessmentAthlete"'));
+  assert.ok(index.includes('id="professionalAssessmentMetrics"'));
+  assert.ok(index.includes('data-assessment-consent="body_measurements_entry"'));
+  assert.ok(ui.includes("purpose:'professional_entry'"));
+  assert.ok(ui.includes("rpc('nexfit_professional_create_assessment'"));
+  assert.ok(ui.includes('professionalWritableAthletes'));
+  assert.ok(professionalEntryMigration.includes('professional_entry'));
+  assert.ok(professionalEntryMigration.includes('SECURITY INVOKER'));
+  assert.ok(professionalEntryMigration.includes('created_by = (select auth.uid())'));
+  assert.ok(professionalEntryMigration.includes('athlete_professional_access'));
+  assert.ok(professionalEntryMigration.includes('athlete_assessment_consents'));
+  assert.ok(professionalEntryMigration.includes('athlete_measurement_preferences_select_consented_entry'));
 });
