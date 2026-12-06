@@ -117,5 +117,5 @@ test('measurement workspace is connected to private persistence and history',()=
  assert.match(index,/id="athleteAssessmentHistory"/);
  assert.match(assessmentUi,/from\('athlete_assessment_measurements'\)/);
  assert.match(assessmentUi,/protocol_label:/);
- assert.match(index,/NexfitAthleteMeasurementCatalog/);
+ assert.match(index,/athlete-measurement-catalog\.js/);
 });
