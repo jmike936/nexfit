@@ -142,8 +142,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.128/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.128/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.129/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.129/);
 });
 
 
@@ -237,8 +237,8 @@ test('professional can record new body measurements only after a separate athlet
   assert.ok(ui.includes("rpc('nexfit_professional_create_assessment'"));
   assert.ok(ui.includes('professionalWritableAthletes'));
   assert.ok(professionalEntryMigration.includes('professional_entry'));
-  assert.ok(professionalEntryMigration.includes('SECURITY INVOKER'));
-  assert.ok(professionalEntryMigration.includes('created_by = (select auth.uid())'));
+  assert.ok(professionalEntryMigration.includes('security invoker'));
+  assert.ok(professionalEntryMigration.includes('created_by=(select auth.uid())'));
   assert.ok(professionalEntryMigration.includes('athlete_professional_access'));
   assert.ok(professionalEntryMigration.includes('athlete_assessment_consents'));
   assert.ok(professionalEntryMigration.includes('athlete_measurement_preferences_select_consented_entry'));
