@@ -399,6 +399,8 @@
   const reportWindow=root.open('','_blank');
   if(!reportWindow){message('assessmentFormFeedback','Permita a abertura de uma nova aba para gerar o relatório.',true);return}
   reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();
+  reportWindow.document.getElementById('printReport')?.addEventListener('click',()=>{reportWindow.focus?.();reportWindow.print?.()});
+  reportWindow.focus?.();
   message('assessmentFormFeedback','Relatório aberto em nova aba. Use “Imprimir / salvar PDF” e escolha “Salvar como PDF”.');
  }
  function renderOwner(){
