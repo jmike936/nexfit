@@ -142,8 +142,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.130/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.130/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.131/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.131/);
 });
 
 
@@ -250,4 +250,12 @@ test('athlete and professional entry validate protocol-required skinfolds before
  assert.ok(cat.includes('Este protocolo exige estas dobras em milímetros'));
  assert.ok(index.includes('Jackson-Pollock 3 pontos · masculino'));
  assert.ok(index.includes('Jackson-Pollock 3 pontos · feminino'));
+});
+
+test('shows derived body composition in athlete and professional history and period comparisons',()=>{
+ assert.ok(cat.includes('calculateBodyComposition'));
+ assert.ok(ui.includes('compositionForAssessment'));
+ assert.ok(ui.includes('Massa gorda (calculada)'));
+ assert.ok(ui.includes('Massa livre de gordura (calculada)'));
+ assert.ok(ui.includes('compositionValues+testValues'));
 });

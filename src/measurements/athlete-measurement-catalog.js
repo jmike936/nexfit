@@ -97,5 +97,13 @@
   if(!result.valid||!Number.isFinite(result.sumMm))return null;
   return {value:Math.round(result.sumMm*10)/10,unit:'mm',count:result.requiredKeys.length};
  }
- return Object.freeze({METRICS,renderMetricFields,renderMetricSettings,PROTOCOL_REQUIREMENTS,validateProtocolMeasurements,formatSkinfoldSum});
+ function calculateBodyComposition(measurements){
+  const values=new Map((Array.isArray(measurements)?measurements:[]).map(item=>[item.metric_key,{value:Number(item.value),unit:item.unit}]));
+  const mass=values.get('body_mass'),bodyFat=values.get('body_fat_percent');
+  if(!mass||mass.unit!=='kg'||!Number.isFinite(mass.value)||mass.value<=0)return null;
+  if(!bodyFat||bodyFat.unit!=='%'||!Number.isFinite(bodyFat.value)||bodyFat.value<=0||bodyFat.value>75)return null;
+  const fatMass=mass.value*bodyFat.value/100;
+  return {bodyMassKg:mass.value,bodyFatPercent:bodyFat.value,fatMassKg:Math.round(fatMass*100)/100,fatFreeMassKg:Math.round((mass.value-fatMass)*100)/100};
+ }
+ return Object.freeze({METRICS,renderMetricFields,renderMetricSettings,PROTOCOL_REQUIREMENTS,validateProtocolMeasurements,formatSkinfoldSum,calculateBodyComposition});
 });
