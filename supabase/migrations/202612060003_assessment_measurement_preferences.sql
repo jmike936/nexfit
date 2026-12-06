@@ -4,8 +4,8 @@ create table if not exists public.athlete_measurement_preferences (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint athlete_measurement_preferences_keys_count check (cardinality(enabled_metric_keys) between 1 and 32),
-  constraint athlete_measurement_preferences_keys_unique check (
-    cardinality(enabled_metric_keys) = cardinality(array(select distinct unnest(enabled_metric_keys)))
+  constraint athlete_measurement_preferences_keys_allowed check (
+    enabled_metric_keys <@ array['skinfold_biceps', 'skinfold_iliac_crest', 'skinfold_supraspinale', 'skinfold_medial_calf', 'skinfold_triceps', 'skinfold_subscapular', 'skinfold_chest', 'skinfold_midaxillary', 'skinfold_suprailiac', 'skinfold_abdominal', 'skinfold_thigh']::text[]
   )
 );
 
