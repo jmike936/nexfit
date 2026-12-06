@@ -379,9 +379,25 @@
    return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(assessment.protocol_label||'Protocolo não informado')+'</small></div><span>'+results.length+' testes</span></div><div class="assessment-history-metrics">'+(values||'<span class="muted">Nenhum resultado registrado.</span>')+'</div><div class="assessment-history-actions"><button type="button" class="secondary" data-delete-performance-assessment="'+esc(assessment.id)+'">Excluir testes</button></div></article>';
   }).join('');
  }
+ function exportAssessmentReport(){
+  if(!current())return;
+  if(!state.assessments.length){message('assessmentFormFeedback','Registre ao menos uma avaliação antes de gerar o relatório.',true);return}
+  const builder=root.NexfitAthleteAssessmentReport;
+  if(!builder?.buildHtml){message('assessmentFormFeedback','O módulo de relatórios ainda está carregando. Tente novamente.',true);return}
+  const reportWindow=root.open('','_blank');
+  if(!reportWindow){message('assessmentFormFeedback','Permita a abertura de uma nova aba para gerar o relatório.',true);return}
+  const html=builder.buildHtml({
+   athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
+   assessments:state.assessments,measurements:state.measurements,photos:state.photos,
+   performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
+   catalog:root.NexfitAthleteMeasurementCatalog
+  });
+  reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();
+ }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
   const latest=state.assessments[0];
+  const reportButton=$('exportAssessmentReport');if(reportButton)reportButton.disabled=!state.assessments.length;
   renderWeightTracker();
   renderPhotoComparison();
   renderPerformanceTestHistory();
@@ -873,6 +889,7 @@
  function bind(){
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
+  $('exportAssessmentReport')?.addEventListener('click',exportAssessmentReport);
   $('saveAssessmentMetricSettings')?.addEventListener('click',saveMeasurementPreferences);
   $('professionalAssessmentAthlete')?.addEventListener('change',()=>{state.selectedProfessionalAthleteId=$('professionalAssessmentAthlete')?.value||'';renderProfessionalEntry();message('professionalAssessmentEntryFeedback','')});
   $('applyProfessionalMetricSettings')?.addEventListener('click',applyProfessionalMetricSettings);
