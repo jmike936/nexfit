@@ -65,4 +65,5 @@ test('shows first-to-latest deltas only for matching metric units and percentage
  assert.match(html,/-2 p\\.p\\./);
  assert.match(html,/-2 kg/);
  assert.match(html,/-2 p\\.p\\./);
+ assert.match(html,/waist<\\/th><td>90 cm<\\/td><td>85 mm<\\/td><td>—<\\/td>/);
 });
