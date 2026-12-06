@@ -65,3 +65,23 @@ test('shows first-to-latest deltas only for matching metric units and percentage
  assert.ok(html.includes('-2 p.p.'));
  assert.ok(html.includes('<th scope="row">Cintura</th><td>90 cm</td><td>85 mm</td><td>—</td>'));
 });
+
+
+test('compares the first and latest available measurement when intermediate assessments omit it',()=>{
+ const html=report.buildHtml({
+  catalog,
+  assessments:[
+   {id:'a1',measured_at:'2026-01-01'},
+   {id:'a2',measured_at:'2026-02-01'},
+   {id:'a3',measured_at:'2026-03-01'}
+  ],
+  measurements:[
+   {assessment_id:'a2',metric_key:'body_mass',value:80,unit:'kg'},
+   {assessment_id:'a3',metric_key:'body_mass',value:77,unit:'kg'},
+   {assessment_id:'a2',metric_key:'body_fat_percent',value:22,unit:'%'},
+   {assessment_id:'a3',metric_key:'body_fat_percent',value:20,unit:'%'}
+  ]
+ });
+ assert.ok(html.includes('<th scope="row">Peso corporal</th><td>—</td><td>80 kg</td><td>77 kg</td><td>-3 kg</td>'));
+ assert.ok(html.includes('<th scope="row">Percentual de gordura</th><td>—</td><td>22 %</td><td>20 %</td><td>-2 p.p.</td>'));
+});
