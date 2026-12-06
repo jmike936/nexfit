@@ -221,6 +221,8 @@ test('athletes can configure which body measurements appear in their assessment 
   assert.ok(ui.includes('saveMeasurementPreferences'));
   assert.ok(cat.includes('renderMetricSettings'));
   assert.ok(preferencesMigration.includes('athlete_measurement_preferences'));
+  assert.ok(preferencesMigration.includes("'body_mass'"));
+  assert.ok(preferencesMigration.includes("'calf_right'"));
   assert.ok(preferencesMigration.includes('enable row level security'));
   assert.ok(preferencesMigration.includes('auth.uid()) = athlete_id'));
 });
