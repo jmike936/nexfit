@@ -380,6 +380,8 @@
    return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(assessment.protocol_label||'Protocolo não informado')+'</small></div><span>'+results.length+' testes</span></div><div class="assessment-history-metrics">'+(values||'<span class="muted">Nenhum resultado registrado.</span>')+'</div><div class="assessment-history-actions"><button type="button" class="secondary" data-delete-performance-assessment="'+esc(assessment.id)+'">Excluir testes</button></div></article>';
   }).join('');
  }
+ function closeAssessmentEditor(){const dialog=$('assessmentEditorDialog');if(dialog?.open)dialog.close()}
+ function openAssessmentEditor(){const dialog=$('assessmentEditorDialog');if(dialog&&!dialog.open)dialog.showModal();$('assessmentDate')?.focus({preventScroll:true})}
  function exportAssessmentReport(){
   if(!current())return;
   if(!state.assessments.length){message('assessmentFormFeedback','Registre ao menos uma avaliação antes de gerar o relatório.',true);return}
