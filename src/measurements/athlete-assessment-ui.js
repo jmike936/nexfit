@@ -22,6 +22,8 @@
  ]);
  const PROTOCOL_KEYS={
   'skinfold-jackson-pollock-3':'jackson_pollock_3',
+  'skinfold-jackson-pollock-3-male':'jackson_pollock_3',
+  'skinfold-jackson-pollock-3-female':'jackson_pollock_3',
   'skinfold-jackson-pollock-7':'jackson_pollock_7',
   'skinfold-durnin-womersley':'durnin_womersley_4',
   'skinfold-faulkner':'faulkner_4',
@@ -666,6 +668,9 @@
   const measurements=[...(host?.querySelectorAll('input[name]')||[])].filter(input=>input.value.trim()!=='').map(input=>({metric_key:input.name,value:Number(input.value),unit:input.closest('.assessment-metric')?.querySelector('.assessment-unit')?.textContent?.replace(/[()]/g,'').trim()||''}));
   if(photoFiles.length>3){message('assessmentFormFeedback','Selecione no máximo uma foto por posição.',true);return}
   if(!measurements.length||measurements.some(item=>!Number.isFinite(item.value)||item.value<=0)){message('assessmentFormFeedback','Informe ao menos uma medida válida.',true);return}
+  const protocolCheck=root.NexfitAthleteMeasurementCatalog?.validateProtocolMeasurements(protocolValue,measurements);
+  if(protocolCheck&&!protocolCheck.valid){message('assessmentFormFeedback',protocolCheck.message,true);return}
+  const skinfoldSummary=root.NexfitAthleteMeasurementCatalog?.formatSkinfoldSum(protocolValue,measurements);
   const selected=$('assessmentProtocol')?.selectedOptions?.[0];
   const payload={
    athlete_id:state.userId,category:'body_measurements',purpose_key:'progress_tracking',
@@ -696,7 +701,8 @@
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
    resetAssessmentForm();
-   message('assessmentFormFeedback',photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.');
+   const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'');
+   message('assessmentFormFeedback',(photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.')+sumText);
    await loadOwner();
   }catch(error){
    if(assessmentId)await db.from('athlete_assessments').delete().eq('id',assessmentId).eq('athlete_id',userId);
@@ -751,6 +757,10 @@
   const host=$('professionalAssessmentMetrics');
   const measurements=[...(host?.querySelectorAll('input[name]')||[])].filter(input=>input.value.trim()!=='').map(input=>({metric_key:input.name,value:Number(input.value),unit:input.closest('.assessment-metric')?.querySelector('.assessment-unit')?.textContent?.replace(/[()]/g,'').trim()||''}));
   if(!measurements.length||measurements.some(item=>!Number.isFinite(item.value)||item.value<=0)){message('professionalAssessmentEntryFeedback','Informe ao menos uma medida válida.',true);return}
+  const protocolValue=$('professionalAssessmentProtocol')?.value||'';
+  const protocolCheck=root.NexfitAthleteMeasurementCatalog?.validateProtocolMeasurements(protocolValue,measurements);
+  if(protocolCheck&&!protocolCheck.valid){message('professionalAssessmentEntryFeedback',protocolCheck.message,true);return}
+  const skinfoldSummary=root.NexfitAthleteMeasurementCatalog?.formatSkinfoldSum(protocolValue,measurements);
   const selected=$('professionalAssessmentProtocol')?.selectedOptions?.[0];
   const protocolValue=$('professionalAssessmentProtocol')?.value||'';
   const button=$('saveProfessionalAssessment');if(button)button.disabled=true;
@@ -765,7 +775,8 @@
    if(host)host.querySelectorAll('input[name]').forEach(input=>{input.value=''});
    if($('professionalAssessmentNotes'))$('professionalAssessmentNotes').value='';
    if($('professionalAssessmentDate'))$('professionalAssessmentDate').value=localDate();
-   message('professionalAssessmentEntryFeedback','Avaliação registrada no histórico do atleta com autorização.');await loadProfessional();
+   const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'';
+   message('professionalAssessmentEntryFeedback','Avaliação registrada no histórico do atleta com autorização.'+sumText);await loadProfessional();
   }catch(error){message('professionalAssessmentEntryFeedback','Não foi possível registrar a avaliação. '+(error.message||''),true)}
   finally{if(button)button.disabled=!state.selectedProfessionalAthleteId}
  }
