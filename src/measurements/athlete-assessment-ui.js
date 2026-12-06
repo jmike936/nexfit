@@ -698,7 +698,7 @@
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
    resetAssessmentForm();
-   const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'');
+   const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'';
    message('assessmentFormFeedback',(photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.')+sumText);
    await loadOwner();
   }catch(error){
@@ -759,7 +759,6 @@
   if(protocolCheck&&!protocolCheck.valid){message('professionalAssessmentEntryFeedback',protocolCheck.message,true);return}
   const skinfoldSummary=root.NexfitAthleteMeasurementCatalog?.formatSkinfoldSum(protocolValue,measurements);
   const selected=$('professionalAssessmentProtocol')?.selectedOptions?.[0];
-  const protocolValue=$('professionalAssessmentProtocol')?.value||'';
   const button=$('saveProfessionalAssessment');if(button)button.disabled=true;
   try{
    const result=await state.db.rpc('nexfit_professional_create_assessment',{
