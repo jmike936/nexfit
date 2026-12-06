@@ -119,3 +119,25 @@ test('measurement workspace is connected to private persistence and history',()=
  assert.match(assessmentUi,/protocol_label:/);
  assert.match(index,/athlete-measurement-catalog\.js/);
 });
+
+test('anthropometric protocols enforce their exact required skinfold sites and report sums only when complete',()=>{
+ const sample=keys=>keys.map((metric_key,index)=>({metric_key,value:index+1,unit:'mm'}));
+ const jp3Male=catalog.validateProtocolMeasurements('skinfold-jackson-pollock-3-male',sample(['skinfold_chest','skinfold_abdominal','skinfold_thigh']));
+ assert.equal(jp3Male.valid,true);
+ assert.equal(catalog.formatSkinfoldSum('skinfold-jackson-pollock-3-male',sample(['skinfold_chest','skinfold_abdominal','skinfold_thigh'])).value,6);
+ const jp3Female=catalog.validateProtocolMeasurements('skinfold-jackson-pollock-3-female',sample(['skinfold_triceps','skinfold_suprailiac','skinfold_thigh']));
+ assert.equal(jp3Female.valid,true);
+ const jp7=catalog.validateProtocolMeasurements('skinfold-jackson-pollock-7',sample(catalog.PROTOCOL_REQUIREMENTS['skinfold-jackson-pollock-7']));
+ assert.equal(jp7.valid,true);
+ const dw=catalog.validateProtocolMeasurements('skinfold-durnin-womersley',sample(catalog.PROTOCOL_REQUIREMENTS['skinfold-durnin-womersley']));
+ assert.equal(dw.valid,true);
+ const faulkner=catalog.validateProtocolMeasurements('skinfold-faulkner',sample(catalog.PROTOCOL_REQUIREMENTS['skinfold-faulkner']));
+ assert.equal(faulkner.valid,true);
+ const isak=catalog.validateProtocolMeasurements('skinfold-isak',sample(catalog.PROTOCOL_REQUIREMENTS['skinfold-isak']));
+ assert.equal(isak.valid,true);
+ const incomplete=catalog.validateProtocolMeasurements('skinfold-isak',sample(['skinfold_triceps','skinfold_subscapular']));
+ assert.equal(incomplete.valid,false);
+ assert.ok(incomplete.missingLabels.includes('Panturrilha medial'));
+ assert.equal(catalog.formatSkinfoldSum('skinfold-isak',sample(['skinfold_triceps'])),null);
+ assert.equal(catalog.validateProtocolMeasurements('skinfold-jackson-pollock-3',sample([])).valid,false);
+});
