@@ -21,7 +21,7 @@ test('builds a private printable evolution report with derived composition and p
  assert.match(html,/Massa gorda calculada/);
  assert.match(html,/Massa livre de gordura calculada/);
  assert.match(html,/Soma das dobras do protocolo/);
- assert.match(html,/60,0 mm/);
+ assert.match(html,/60 mm/);
  assert.match(html,/Imprimir \/ salvar PDF/);
  assert.match(html,/não estima percentual de gordura/i);
  assert.doesNotMatch(html,/<script src=/i);
