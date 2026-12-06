@@ -30,6 +30,7 @@ test('printable report offers print and an explicit return to the app',()=>{
  assert.match(report,/id="returnToApp"/);
  assert.match(report,/href="\x27\+returnUrl\+\x27"/);
  assert.match(ui,/returnUrl:root\.location\?\.href/);
+ assert.match(ui,/reportWindow\.document\.getElementById\('printReport'\).*reportWindow\.print/);
 });
 
 test('unplanned standalone workouts remain recorded as a non-priority roadmap item',()=>{
