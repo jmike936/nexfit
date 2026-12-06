@@ -95,7 +95,7 @@
    (notes?'<section class="section"><h2>Observações registradas</h2>'+notes+'</section>':'')+
    (photoCards?'<section class="section"><h2>Fotos de progresso</h2><div class="photos">'+photoCards+'</div></section>':'')+
    '<p class="disclaimer">Relatório informativo gerado a partir dos registros disponíveis no NEXFIT. Massa gorda e massa livre de gordura são cálculos derivados do peso e do percentual de gordura informado. O aplicativo não estima percentual de gordura nem realiza diagnóstico. Diferenças numéricas não representam, isoladamente, melhora ou piora.</p>'+
-   '</main><script>document.getElementById("printReport").addEventListener("click",function(){window.print()});<\/script></body></html>';
+   '</main></body></html>';
  }
  return Object.freeze({buildHtml,escapeHtml,protocolInputValue});
 });
