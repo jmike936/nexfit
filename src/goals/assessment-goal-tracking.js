@@ -20,7 +20,9 @@
   if(!unit||unit!==metricUnit)return null;
   const target=Number(goal.targetValue??goal.targetPerWeek);
   if(!Number.isFinite(target)||target<=0)return null;
-  const direction=/^(perder|reduzir|diminuir|baixar)/.test(normalize(goal.objective))?'decrease':'increase';
+  const objective=normalize(goal.objective);
+  const direction=/^(perder|reduzir|diminuir|baixar)/.test(objective)?'decrease':/^(ganhar|aumentar|subir|elevar)/.test(objective)?'increase':'';
+  if(!direction)return null;
   const assessments=snapshot.assessments.slice().filter(item=>item?.id).sort((a,b)=>String(a.measured_at).localeCompare(String(b.measured_at))||String(a.created_at||'').localeCompare(String(b.created_at||'')));
   const entries=assessments.map(assessment=>{
    const row=snapshot.measurements.find(item=>item.assessment_id===assessment.id&&item.metric_key===metricKey&&normalize(item.unit)===metricUnit);
