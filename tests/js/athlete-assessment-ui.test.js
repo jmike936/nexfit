@@ -142,8 +142,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.129/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.129/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.130/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.130/);
 });
 
 
@@ -247,7 +247,7 @@ test('professional can record new body measurements only after a separate athlet
 test('athlete and professional entry validate protocol-required skinfolds before persistence',()=>{
  assert.ok(ui.includes('validateProtocolMeasurements(protocolValue,measurements)'));
  assert.ok(ui.includes('formatSkinfoldSum(protocolValue,measurements)'));
- assert.ok(ui.includes('Este protocolo exige estas dobras em milímetros'));
+ assert.ok(cat.includes('Este protocolo exige estas dobras em milímetros'));
  assert.ok(index.includes('Jackson-Pollock 3 pontos · masculino'));
  assert.ok(index.includes('Jackson-Pollock 3 pontos · feminino'));
 });
