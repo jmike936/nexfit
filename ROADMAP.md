@@ -2,13 +2,14 @@
 
 ## Melhorias solicitadas — 06/12/2026
 
-- [ ] **Simplificar a experiência de Avaliações físicas:** organizar o painel em blocos recolhíveis, destacar a ação “Nova avaliação” e abrir o formulário em uma página/modal dedicada, mantendo o histórico separado.
-- [ ] **Corrigir responsividade dos formulários de avaliação:** limitar campos, seletores, áreas de upload e ações à largura disponível em dispositivos móveis.
-- [ ] **Reparar o fluxo do relatório PDF:** garantir ação de imprimir/salvar e oferecer retorno explícito ao aplicativo a partir da página do relatório.
+- [x] **Simplificar a experiência de Avaliações físicas:** painel organizado em blocos recolhíveis, ação “Nova avaliação” destacada, formulário em editor dedicado e histórico separado. PR #626 integrada e publicada em produção.
+- [x] **Corrigir responsividade dos formulários de avaliação:** campos, seletores, áreas de upload e ações respeitam a largura disponível em dispositivos móveis. PR #626 integrada e publicada em produção.
+- [x] **Reparar o fluxo do relatório PDF:** impressão/salvamento vinculados à janela do relatório e retorno explícito ao NEXFIT. PR #626 integrada e publicada em produção.
+- [x] **Exibir variação entre avaliações no relatório PDF:** cada medida mostra a diferença entre a primeira e a última avaliação selecionada; só calcula quando as unidades coincidem. Percentual de gordura é expresso em pontos percentuais; composição calculada e soma de dobras têm comparação própria. PR em andamento para a versão 1.5.135.
 - [ ] **Registrar treinos avulsos:** permitir que o atleta registre uma sessão fora do programa planejado, inclusive atividades como cardio e abdominal, com duração e atividades realizadas; definir modelo de dados e integração com histórico sem criar uma ficha permanente. Item sem prioridade, a detalhar posteriormente.
 
 
-Atualizado em 04/12/2026.
+Atualizado em 06/12/2026.
 
 ## Itens adicionados — sem prioridade definida
 

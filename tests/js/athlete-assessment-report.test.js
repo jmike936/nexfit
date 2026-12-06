@@ -45,3 +45,23 @@ test('returns an explicit empty-state report when no measurements or photos exis
  assert.match(html,/Não há medidas registradas/);
  assert.match(html,/Relatório de evolução física/);
 });
+
+
+test('shows first-to-latest deltas only for matching metric units and percentage points',()=>{
+ const html=report.buildHtml({
+  catalog,
+  assessments:[{id:'a1',measured_at:'2026-01-01'},{id:'a2',measured_at:'2026-02-01'}],
+  measurements:[
+   {assessment_id:'a1',metric_key:'body_mass',value:80,unit:'kg'},
+   {assessment_id:'a2',metric_key:'body_mass',value:78,unit:'kg'},
+   {assessment_id:'a1',metric_key:'body_fat_percent',value:20,unit:'%'},
+   {assessment_id:'a2',metric_key:'body_fat_percent',value:18,unit:'%'},
+   {assessment_id:'a1',metric_key:'waist',value:90,unit:'cm'},
+   {assessment_id:'a2',metric_key:'waist',value:85,unit:'mm'}
+  ]
+ });
+ assert.match(html,/Variação no período/);
+ assert.ok(html.includes('-2 kg'));
+ assert.ok(html.includes('-2 p.p.'));
+ assert.ok(html.includes('<th scope="row">Cintura</th><td>90 cm</td><td>85 mm</td><td>—</td>'));
+});

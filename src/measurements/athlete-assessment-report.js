@@ -16,6 +16,17 @@
   const number=Number(value);
   return Number.isFinite(number)?number.toLocaleString('pt-BR',{maximumFractionDigits:digits}):'—';
  }
+ function formatDelta(first,last,unit,digits=2){
+  const before=Number(first),after=Number(last);
+  if(!Number.isFinite(before)||!Number.isFinite(after)||!unit)return '—';
+  const delta=after-before,sign=delta>0?'+':'';
+  return sign+formatNumber(delta,digits)+(unit==='%'?' p.p.':' '+escapeHtml(unit));
+ }
+ function metricDelta(rows,key){
+  const first=rows[0]?.find(row=>row.metric_key===key),last=rows[rows.length-1]?.find(row=>row.metric_key===key);
+  if(!first||!last||first.unit!==last.unit)return '—';
+  return formatDelta(first.value,last.value,first.unit);
+ }
  function protocolInputValue(assessment){
   const key=assessment?.protocol_key,label=String(assessment?.protocol_label||'');
   if(key==='jackson_pollock_3'){
@@ -53,14 +64,14 @@
     const row=metricRows[index].find(item=>item.metric_key===key);
     return row?formatNumber(row.value)+' '+escapeHtml(row.unit):'—';
    });
-   return '<tr><th scope="row">'+escapeHtml(labelFor(key))+'</th>'+cells.map(value=>'<td>'+value+'</td>').join('')+'</tr>';
+   return '<tr><th scope="row">'+escapeHtml(labelFor(key))+'</th>'+cells.map(value=>'<td>'+value+'</td>').join('')+'<td>'+metricDelta(metricRows,key)+'</td></tr>';
   });
   const compositionRows=[];
   if(catalog?.calculateBodyComposition){
    for(const [key,label] of [['fatMassKg','Massa gorda calculada'],['fatFreeMassKg','Massa livre de gordura calculada']]){
     const values=assessments.map((assessment,index)=>catalog.calculateBodyComposition(metricRows[index])?.[key]);
     if(values.some(value=>Number.isFinite(value))){
-     compositionRows.push('<tr><th scope="row">'+label+'</th>'+values.map(value=>'<td>'+(Number.isFinite(value)?formatNumber(value)+' kg':'—')+'</td>').join('')+'</tr>');
+     compositionRows.push('<tr><th scope="row">'+label+'</th>'+values.map(value=>'<td>'+(Number.isFinite(value)?formatNumber(value)+' kg':'—')+'</td>').join('')+'<td>'+formatDelta(values[0],values[values.length-1],'kg')+'</td></tr>');
     }
    }
   }
@@ -69,10 +80,11 @@
    return catalog.formatSkinfoldSum(protocolInputValue(assessment),metricRows[index]);
   });
   if(foldSums.some(Boolean)){
-   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'</tr>');
+   const first=foldSums[0],last=foldSums[foldSums.length-1];
+   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'<td>'+(first&&last&&protocolInputValue(assessments[0])===protocolInputValue(assessments[assessments.length-1])?formatDelta(first.value,last.value,'mm',1):'—')+'</td></tr>');
   }
   const metricTable=metricTableRows.length||compositionRows.length
-   ?'<div class="table-wrap"><table><thead><tr><th>Medida</th>'+assessments.map(row=>'<th>'+escapeHtml(formatDate(row.measured_at))+'</th>').join('')+'</tr></thead><tbody>'+metricTableRows.join('')+compositionRows.join('')+'</tbody></table></div>'
+   ?'<div class="table-wrap"><table><thead><tr><th>Medida</th>'+assessments.map(row=>'<th>'+escapeHtml(formatDate(row.measured_at))+'</th>').join('')+'<th>Variação no período</th></tr></thead><tbody>'+metricTableRows.join('')+compositionRows.join('')+'</tbody></table></div>'
    :'<p class="muted">Não há medidas registradas nas avaliações selecionadas.</p>';
   const notes=assessments.filter(row=>row.notes).map(row=>'<article class="note"><strong>'+escapeHtml(formatDate(row.measured_at))+' · '+escapeHtml(row.protocol_label||'Protocolo não informado')+'</strong><p>'+escapeHtml(row.notes)+'</p></article>').join('');
   const photoCards=photos.map(photo=>{
