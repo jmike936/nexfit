@@ -74,5 +74,28 @@
    return '<section class="assessment-metric-group"><h3>'+escapeHtml(group)+'</h3><details class="assessment-measurement-guide"><summary>Orientações para '+escapeHtml(group.toLowerCase())+'</summary><p>'+escapeHtml(GROUP_GUIDANCE[group]||'Siga o protocolo definido para esta medida e mantenha a mesma técnica nas reavaliações.')+'</p></details><div class="assessment-metric-grid">'+fields+'</div></section>';
   }).join('');
  }
- return Object.freeze({METRICS,renderMetricFields,renderMetricSettings});
+ const PROTOCOL_REQUIREMENTS=Object.freeze({
+  'skinfold-jackson-pollock-3':null,
+  'skinfold-jackson-pollock-3-male':['skinfold_chest','skinfold_abdominal','skinfold_thigh'],
+  'skinfold-jackson-pollock-3-female':['skinfold_triceps','skinfold_suprailiac','skinfold_thigh'],
+  'skinfold-jackson-pollock-7':['skinfold_chest','skinfold_midaxillary','skinfold_triceps','skinfold_subscapular','skinfold_abdominal','skinfold_suprailiac','skinfold_thigh'],
+  'skinfold-durnin-womersley':['skinfold_biceps','skinfold_triceps','skinfold_subscapular','skinfold_suprailiac'],
+  'skinfold-faulkner':['skinfold_triceps','skinfold_subscapular','skinfold_suprailiac','skinfold_abdominal'],
+  'skinfold-isak':['skinfold_triceps','skinfold_subscapular','skinfold_biceps','skinfold_iliac_crest','skinfold_supraspinale','skinfold_abdominal','skinfold_thigh','skinfold_medial_calf']
+ });
+ function validateProtocolMeasurements(protocolValue,measurements){
+  const required=PROTOCOL_REQUIREMENTS[protocolValue];
+  if(protocolValue==='skinfold-jackson-pollock-3')return {valid:false,missingKeys:[],message:'O protocolo Jackson-Pollock de 3 pontos depende da variante. Selecione a versão masculina ou feminina.'};
+  if(!required)return {valid:true,missingKeys:[],sumMm:null};
+  const values=new Map((Array.isArray(measurements)?measurements:[]).map(item=>[item.metric_key,Number(item.value)]));
+  const missingKeys=required.filter(key=>!Number.isFinite(values.get(key))||values.get(key)<=0);
+  if(missingKeys.length)return {valid:false,missingKeys,missingLabels:missingKeys.map(key=>METRICS.find(metric=>metric.key===key)?.label||key),message:'Este protocolo exige estas dobras em milímetros: '+missingKeys.map(key=>METRICS.find(metric=>metric.key===key)?.label||key).join(', ')+'. Ative os campos necessários e preencha todos antes de salvar.'};
+  return {valid:true,missingKeys:[],sumMm:required.reduce((sum,key)=>sum+values.get(key),0),requiredKeys:[...required]};
+ }
+ function formatSkinfoldSum(protocolValue,measurements){
+  const result=validateProtocolMeasurements(protocolValue,measurements);
+  if(!result.valid||!Number.isFinite(result.sumMm))return null;
+  return {value:Math.round(result.sumMm*10)/10,unit:'mm',count:result.requiredKeys.length};
+ }
+ return Object.freeze({METRICS,renderMetricFields,renderMetricSettings,PROTOCOL_REQUIREMENTS,validateProtocolMeasurements,formatSkinfoldSum});
 });
