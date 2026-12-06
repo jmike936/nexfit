@@ -260,6 +260,10 @@
   if(sliderButton)sliderButton.setAttribute('aria-pressed',String(!side));
   if(sideButton)sideButton.setAttribute('aria-pressed',String(side));
  }
+ function compositionForAssessment(assessment){
+  const measurements=state.measurements.filter(row=>row.assessment_id===assessment.id);
+  return root.NexfitAthleteMeasurementCatalog?.calculateBodyComposition(measurements)||null;
+ }
  function buildAssessmentMetricDeltaTable(beforeAssessment,afterAssessment,emptyMessage){
   const beforeRows=state.measurements.filter(row=>row.assessment_id===beforeAssessment.id);
   const afterRows=state.measurements.filter(row=>row.assessment_id===afterAssessment.id);
@@ -271,7 +275,17 @@
    const format=value=>value.toLocaleString('pt-BR',{maximumFractionDigits:2});
    return '<tr><th scope="row">'+esc(metricLabel(row.metric_key))+'</th><td>'+esc(format(beforeValue))+' '+esc(row.unit)+'</td><td>'+esc(format(afterValue))+' '+esc(row.unit)+'</td><td>'+sign+esc(format(Math.abs(delta)))+' '+esc(row.unit)+'</td></tr>';
   }).filter(Boolean);
-  return changes.length?'<div class="assessment-photo-metrics-table-wrap"><table class="assessment-photo-metrics-table"><thead><tr><th>Medida</th><th>Anterior</th><th>Posterior</th><th>Diferença</th></tr></thead><tbody>'+changes.join('')+'</tbody></table></div><p class="muted">Diferenças numéricas entre avaliações; não representam, isoladamente, melhora ou piora.</p>':'<p class="muted">'+esc(emptyMessage||'Não há medidas em comum nas duas avaliações selecionadas.')+'</p>';
+  const beforeComposition=compositionForAssessment(beforeAssessment),afterComposition=compositionForAssessment(afterAssessment);
+  const derivedRows=[];
+  if(beforeComposition&&afterComposition){
+   for(const [key,label] of [['fatMassKg','Massa gorda (calculada)'],['fatFreeMassKg','Massa livre de gordura (calculada)']]){
+    const beforeValue=beforeComposition[key],afterValue=afterComposition[key],delta=afterValue-beforeValue,sign=delta>0?'+':delta<0?'−':'';
+    const format=value=>value.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    derivedRows.push('<tr><th scope="row">'+label+'</th><td>'+format(beforeValue)+' kg</td><td>'+format(afterValue)+' kg</td><td>'+sign+format(Math.abs(delta))+' kg</td></tr>');
+   }
+  }
+  const allChanges=[...changes,...derivedRows];
+  return allChanges.length?'<div class="assessment-photo-metrics-table-wrap"><table class="assessment-photo-metrics-table"><thead><tr><th>Medida</th><th>Anterior</th><th>Posterior</th><th>Diferença</th></tr></thead><tbody>'+allChanges.join('')+'</tbody></table></div><p class="muted">Diferenças numéricas entre avaliações; valores de composição são derivados do peso e do percentual de gordura informado. Não representam, isoladamente, melhora ou piora.</p>':'<p class="muted">'+esc(emptyMessage||'Não há medidas em comum nas duas avaliações selecionadas.')+'</p>';
  }
  function renderPhotoComparisonMetrics(beforeAssessment,afterAssessment){
   const host=$('assessmentPhotoCompareMetricsList'),dates=$('assessmentPhotoCompareMetricsDates');
@@ -388,6 +402,13 @@
      const sign=delta>0?'+':delta<0?'−':'';
      return '<span class="assessment-history-metric"><strong>'+esc(metricLabel(row.metric_key))+'</strong> '+sign+esc(Math.abs(delta).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(row.unit)+'</span>';
     });
+    const currentComposition=compositionForAssessment(latest),previousComposition=compositionForAssessment(previous);
+    if(currentComposition&&previousComposition){
+     for(const [key,label] of [['fatMassKg','Massa gorda calculada'],['fatFreeMassKg','Massa livre de gordura calculada']]){
+      const delta=currentComposition[key]-previousComposition[key],sign=delta>0?'+':delta<0?'−':'';
+      deltas.push('<span class="assessment-history-metric"><strong>'+label+'</strong> '+sign+Math.abs(delta).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg</span>');
+     }
+    }
     comparison.innerHTML='<div class="assessment-comparison-head"><strong>Variação desde a avaliação anterior</strong><small>'+esc(dateLabel(previous.measured_at))+' → '+esc(dateLabel(latest.measured_at))+'</small></div>'+(deltas.length?'<div class="assessment-history-metrics">'+deltas.join('')+'</div>':'<p>Não há medidas em comum entre as duas avaliações.</p>')+'<p class="assessment-comparison-footnote">Diferenças numéricas entre registros; não representam, isoladamente, melhora ou piora.</p>';
    }
   }
@@ -396,9 +417,11 @@
   const rows=state.assessments.map(assessment=>{
    const values=state.measurements.filter(item=>item.assessment_id===assessment.id);
    const metrics=values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(metricLabel(item.metric_key))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('');
+   const composition=compositionForAssessment(assessment);
+   const derivedMetrics=composition?'<span class="assessment-history-metric"><strong>Massa gorda calculada</strong> '+composition.fatMassKg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg</span><span class="assessment-history-metric"><strong>Massa livre de gordura calculada</strong> '+composition.fatFreeMassKg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg</span>':'';
    const photos=state.photos.filter(photo=>photo.assessment_id===assessment.id).map(photo=>{const position=({front:'Frente',side:'Lado',back:'Costas'}[photo.view_position]||'Posição não informada');return '<figure class="assessment-progress-photo-card"><img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso · '+esc(position)+'" src="'+esc(photo.signedUrl)+'"><figcaption>'+esc(position)+' · '+esc(dateLabel(photo.captured_at))+'</figcaption><div class="assessment-progress-photo-actions"><button type="button" class="secondary" data-download-progress-photo="'+esc(photo.id)+'">Baixar</button><button type="button" class="secondary" data-delete-progress-photo="'+esc(photo.id)+'">Excluir</button></div></figure>'}).join('');
    const actions='<div class="assessment-history-actions"><button type="button" class="secondary" data-edit-assessment="'+esc(assessment.id)+'">Editar</button><button type="button" class="secondary" data-delete-assessment="'+esc(assessment.id)+'">Excluir</button></div>';
-   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+actions+'</article>';
+   return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(protocolLabel(assessment))+'</small></div><span>'+values.length+' medidas</span></div><div class="assessment-history-metrics">'+metrics+derivedMetrics+'</div>'+(assessment.notes?'<p class="assessment-history-notes">'+esc(assessment.notes)+'</p>':'')+(photos?'<div class="assessment-professional-photos">'+photos+'</div>':'')+actions+'</article>';
   }).join('');
   host.innerHTML=rows;
  }
@@ -836,7 +859,9 @@
      const values=metrics.filter(metric=>metric.assessment_id===row.id);
      const tests=performanceTests.filter(test=>test.assessment_id===row.id);
      const testValues=tests.map(test=>'<span class="assessment-history-metric"><strong>'+esc(performanceTestLabel(test.test_key))+(test.exercise_name?' · '+esc(test.exercise_name):'')+'</strong> '+esc(Number(test.result_value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(test.unit)+'</span>').join('');
-     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas · '+tests.length+' testes</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+testValues+'</div></article>';
+     const composition=root.NexfitAthleteMeasurementCatalog?.calculateBodyComposition(values);
+     const compositionValues=composition?'<span class="assessment-history-metric"><strong>Massa gorda calculada</strong> '+composition.fatMassKg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg</span><span class="assessment-history-metric"><strong>Massa livre de gordura calculada</strong> '+composition.fatFreeMassKg.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg</span>':'';
+     return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(row.measured_at))+'</strong><small>'+esc(row.protocol_label||PROTOCOL_LABELS[row.protocol_key]||row.category)+'</small></div><span>'+values.length+' medidas · '+tests.length+' testes</span></div><div class="assessment-history-metrics">'+values.map(item=>'<span class="assessment-history-metric"><strong>'+esc(item.metric_key.replaceAll('_',' '))+'</strong> '+esc(Number(item.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(item.unit)+'</span>').join('')+compositionValues+testValues+'</div></article>';
     }).join('');
     const athletePhotos=photoUrls.filter(photo=>photo.athlete_id===athleteId).map(photo=>'<figure class="assessment-progress-photo-card"><img class="assessment-progress-photo" loading="lazy" alt="Foto de progresso · '+esc(({front:'frente',side:'lado',back:'costas'}[photo.view_position]||'posição não informada'))+'" src="'+esc(photo.url)+'"><figcaption>'+esc(({front:'Frente',side:'Lado',back:'Costas'}[photo.view_position]||'Posição não informada'))+' · '+esc(dateLabel(photo.captured_at))+'</figcaption></figure>').join('');
     const categories=activeConsents.filter(row=>row.athlete_id===athleteId).map(row=>CATEGORIES.find(category=>category.key===row.category)?.label||row.category);
