@@ -81,7 +81,7 @@
   });
   if(foldSums.some(Boolean)){
    const first=foldSums[0],last=foldSums[foldSums.length-1];
-   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'<td>'+(first&&last&&first.protocol===last.protocol?formatDelta(first.value,last.value,'mm',1):'—')+'</td></tr>');
+   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'<td>'+(first&&last&&protocolInputValue(assessments[0])===protocolInputValue(assessments[assessments.length-1])?formatDelta(first.value,last.value,'mm',1):'—')+'</td></tr>');
   }
   const metricTable=metricTableRows.length||compositionRows.length
    ?'<div class="table-wrap"><table><thead><tr><th>Medida</th>'+assessments.map(row=>'<th>'+escapeHtml(formatDate(row.measured_at))+'</th>').join('')+'<th>Variação no período</th></tr></thead><tbody>'+metricTableRows.join('')+compositionRows.join('')+'</tbody></table></div>'
