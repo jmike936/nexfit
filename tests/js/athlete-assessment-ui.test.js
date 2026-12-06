@@ -142,8 +142,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.131/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.131/);
+  assert.match(index, /athlete-assessment-ui\.js\?v=20261206\.132/);
+  assert.match(worker, /athlete-assessment-ui\.js\?v=20261206\.132/);
 });
 
 
@@ -258,4 +258,11 @@ test('shows derived body composition in athlete and professional history and per
  assert.ok(ui.includes('Massa gorda (calculada)'));
  assert.ok(ui.includes('Massa livre de gordura (calculada)'));
  assert.ok(ui.includes('compositionValues+testValues'));
+});
+
+test('athlete can generate a private printable report from loaded assessment data',()=>{
+ assert.ok(index.includes('id="exportAssessmentReport"'));
+ assert.ok(ui.includes('function exportAssessmentReport()'));
+ assert.ok(ui.includes('NexfitAthleteAssessmentReport'));
+ assert.ok(ui.includes("addEventListener('click',exportAssessmentReport)"));
 });

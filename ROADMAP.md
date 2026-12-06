@@ -62,7 +62,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 - [ ] **Metas corporais:** metas opcionais de peso, medida ou composição, com prazo e barra de progresso. Projeções de ritmo devem ser apresentadas como estimativas incertas, sem prometer data de alcance nem incentivar mudanças inadequadas.
 - [ ] **Lembretes de check-in:** notificações semanais ou quinzenais para pesagem, medidas ou fotos, em dia/horário escolhidos pelo usuário, com controles para pausar e cancelar.
 - [ ] **Avaliações físicas periódicas:** primeira etapa reúne medidas, protocolo, observações e fotos em registro datado; fluxo de testes de desempenho e avaliações parciais/agendamento mensal ou trimestral ainda pendentes.
-- [ ] **Relatório de evolução:** exportação em PDF/imagem com comparação entre períodos, incluindo peso, medidas, fotos e desempenho nos treinos. Compartilhamento sempre iniciado pelo usuário e com prévia dos dados incluídos.
+- [x] **Relatório de evolução em PDF:** geração local e iniciada pelo atleta, com medidas, composição corporal derivada, protocolos, somas de dobras, observações, fotos e testes de desempenho. A impressão do navegador permite salvar como PDF; nenhum dado é enviado a serviço externo. Compartilhamento externo continua sempre iniciado pelo usuário.
 
 ### Prioridade baixa / futuro
 
