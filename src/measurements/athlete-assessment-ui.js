@@ -733,7 +733,7 @@
      p_measurements:measurements
     });
     if(updated.error)throw updated.error;
-    resetAssessmentForm();
+    resetAssessmentForm();closeAssessmentEditor();
     message('assessmentFormFeedback','Avaliação atualizada com segurança.');
     await loadOwner();
     return;
@@ -745,7 +745,7 @@
    const saved=await db.from('athlete_assessment_measurements').insert(rows);
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
-   resetAssessmentForm();
+   resetAssessmentForm();closeAssessmentEditor();
    const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'';
    message('assessmentFormFeedback',(photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.')+sumText);
    await loadOwner();
