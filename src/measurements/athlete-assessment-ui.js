@@ -164,6 +164,7 @@
    if(!current()||state.token!==token||state.db!==db)return;
    state.photos=signedPhotos.filter(Boolean);
    renderOwner();
+   if(root.dispatchEvent&&typeof root.Event==='function')root.dispatchEvent(new root.Event('nexfit:assessments-updated'));
    renderConsentControls();
   }catch(error){
    if(current()&&state.token===token){
@@ -957,5 +958,5 @@
   if(user.user_metadata?.account_type==='professional'){setOwnerFormEnabled(false);await loadProfessional()}
   else await loadOwner();
  }
- root.NexfitAthleteAssessmentUI={initialize,reset,refresh:()=>state.user?.user_metadata?.account_type==='professional'?loadProfessional():loadOwner()};
+ root.NexfitAthleteAssessmentUI={initialize,reset,refresh:()=>state.user?.user_metadata?.account_type==='professional'?loadProfessional():loadOwner(),getGoalSnapshot:()=>current()&&state.user?.user_metadata?.account_type!=='professional'?{assessments:state.assessments,measurements:state.measurements}:null};
 })(typeof window!=='undefined'?window:this);

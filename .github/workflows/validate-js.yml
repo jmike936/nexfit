@@ -65,6 +65,8 @@ jobs:
           node --test tests/js/workout-completion-view.test.js
           node --check src/goals/weekly-consistency.js
           node --test tests/js/weekly-consistency.test.js
+          node --check src/goals/assessment-goal-tracking.js
+          node --test tests/js/assessment-goal-tracking.test.js
           node --check src/measurements/athlete-measurement-catalog.js
           node --test tests/js/athlete-measurement-screen.test.js
           node --check src/measurements/athlete-assessment-report.js
