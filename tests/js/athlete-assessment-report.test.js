@@ -62,8 +62,8 @@ test('shows first-to-latest deltas only for matching metric units and percentage
  });
  assert.match(html,/Variação no período/);
  assert.match(html,/-2 kg/);
- assert.match(html,/-2 p\\.p\\./);
+ assert.ok(html.includes('-2 p.p.'));
  assert.match(html,/-2 kg/);
  assert.match(html,/-2 p\\.p\\./);
- assert.match(html,/waist<\\/th><td>90 cm<\\/td><td>85 mm<\\/td><td>—<\\/td>/);
+ assert.ok(html.includes('<th scope="row">waist</th><td>90 cm</td><td>85 mm</td><td>—</td>'));
 });
