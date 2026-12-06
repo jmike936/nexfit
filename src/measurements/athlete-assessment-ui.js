@@ -433,12 +433,9 @@
   if($('assessmentDate'))$('assessmentDate').value=dateInputValue(assessment.measured_at);
   const protocol=$('assessmentProtocol');
   if(protocol){
+   const labelOption=[...protocol.options].find(item=>item.textContent.trim()===assessment.protocol_label);
    const keyEntry=Object.entries(PROTOCOL_KEYS).find(([,key])=>key===assessment.protocol_key);
-   if(keyEntry)protocol.value=keyEntry[0];
-   else{
-    const option=[...protocol.options].find(item=>item.textContent.trim()===assessment.protocol_label);
-    protocol.value=option?.value||'';
-   }
+   protocol.value=labelOption?.value||keyEntry?.[0]||'';
   }
   if($('assessmentNotes'))$('assessmentNotes').value=assessment.notes||'';
   const values=state.measurements.filter(row=>row.assessment_id===id);
