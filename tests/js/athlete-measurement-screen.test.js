@@ -141,3 +141,11 @@ test('anthropometric protocols enforce their exact required skinfold sites and r
  assert.equal(catalog.formatSkinfoldSum('skinfold-isak',sample(['skinfold_triceps'])),null);
  assert.equal(catalog.validateProtocolMeasurements('skinfold-jackson-pollock-3',sample([])).valid,false);
 });
+
+test('calculates fat and fat-free mass only when weight and measured body-fat percentage are present together',()=>{
+ const result=catalog.calculateBodyComposition([{metric_key:'body_mass',value:80,unit:'kg'},{metric_key:'body_fat_percent',value:20,unit:'%'}]);
+ assert.deepEqual(result,{bodyMassKg:80,bodyFatPercent:20,fatMassKg:16,fatFreeMassKg:64});
+ assert.equal(catalog.calculateBodyComposition([{metric_key:'body_mass',value:80,unit:'kg'}]),null);
+ assert.equal(catalog.calculateBodyComposition([{metric_key:'body_mass',value:80,unit:'kg'},{metric_key:'body_fat_percent',value:20,unit:'kg'}]),null);
+ assert.equal(catalog.calculateBodyComposition([{metric_key:'body_mass',value:80,unit:'kg'},{metric_key:'body_fat_percent',value:90,unit:'%'}]),null);
+});
