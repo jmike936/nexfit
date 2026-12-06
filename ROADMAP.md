@@ -58,7 +58,7 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 
 ### Prioridade média
 
-- [ ] **Composição corporal:** percentual de gordura pode ser registrado manualmente, com protocolo identificado; massa magra e massa gorda, importação de bioimpedância/balança e comparativos ainda pendentes.
+- [x] **Composição corporal básica:** percentual de gordura registrado manualmente com protocolo identificado; massa gorda e massa livre de gordura calculadas quando peso e percentual são informados na mesma avaliação. Não estima o percentual de gordura. Importação de bioimpedância/balança e comparativos históricos específicos ainda pendentes.
 - [ ] **Metas corporais:** metas opcionais de peso, medida ou composição, com prazo e barra de progresso. Projeções de ritmo devem ser apresentadas como estimativas incertas, sem prometer data de alcance nem incentivar mudanças inadequadas.
 - [ ] **Lembretes de check-in:** notificações semanais ou quinzenais para pesagem, medidas ou fotos, em dia/horário escolhidos pelo usuário, com controles para pausar e cancelar.
 - [ ] **Avaliações físicas periódicas:** primeira etapa reúne medidas, protocolo, observações e fotos em registro datado; fluxo de testes de desempenho e avaliações parciais/agendamento mensal ou trimestral ainda pendentes.
