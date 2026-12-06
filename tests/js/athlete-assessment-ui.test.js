@@ -251,3 +251,11 @@ test('athlete and professional entry validate protocol-required skinfolds before
  assert.ok(index.includes('Jackson-Pollock 3 pontos · masculino'));
  assert.ok(index.includes('Jackson-Pollock 3 pontos · feminino'));
 });
+
+test('shows derived body composition in athlete and professional history and period comparisons',()=>{
+ assert.ok(cat.includes('calculateBodyComposition'));
+ assert.ok(ui.includes('compositionForAssessment'));
+ assert.ok(ui.includes('Massa gorda (calculada)'));
+ assert.ok(ui.includes('Massa livre de gordura (calculada)'));
+ assert.ok(ui.includes('compositionValues+testValues'));
+});
