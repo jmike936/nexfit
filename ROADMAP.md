@@ -1,5 +1,13 @@
 # Roadmap NEXFIT
 
+## Melhorias solicitadas — 06/12/2026
+
+- [ ] **Simplificar a experiência de Avaliações físicas:** organizar o painel em blocos recolhíveis, destacar a ação “Nova avaliação” e abrir o formulário em uma página/modal dedicada, mantendo o histórico separado.
+- [ ] **Corrigir responsividade dos formulários de avaliação:** limitar campos, seletores, áreas de upload e ações à largura disponível em dispositivos móveis.
+- [ ] **Reparar o fluxo do relatório PDF:** garantir ação de imprimir/salvar e oferecer retorno explícito ao aplicativo a partir da página do relatório.
+- [ ] **Registrar treinos avulsos:** permitir que o atleta registre uma sessão fora do programa planejado, inclusive atividades como cardio e abdominal, com duração e atividades realizadas; definir modelo de dados e integração com histórico sem criar uma ficha permanente. Item sem prioridade, a detalhar posteriormente.
+
+
 Atualizado em 04/12/2026.
 
 ## Itens adicionados — sem prioridade definida

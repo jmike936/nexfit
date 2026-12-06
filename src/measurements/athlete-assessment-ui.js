@@ -380,6 +380,8 @@
    return '<article class="assessment-history-card"><div class="assessment-history-card-head"><div><strong>'+esc(dateLabel(assessment.measured_at))+'</strong><small>'+esc(assessment.protocol_label||'Protocolo não informado')+'</small></div><span>'+results.length+' testes</span></div><div class="assessment-history-metrics">'+(values||'<span class="muted">Nenhum resultado registrado.</span>')+'</div><div class="assessment-history-actions"><button type="button" class="secondary" data-delete-performance-assessment="'+esc(assessment.id)+'">Excluir testes</button></div></article>';
   }).join('');
  }
+ function closeAssessmentEditor(){const dialog=$('assessmentEditorDialog');if(dialog?.open)dialog.close()}
+ function openAssessmentEditor(){const dialog=$('assessmentEditorDialog');if(dialog&&!dialog.open)dialog.showModal();$('assessmentDate')?.focus({preventScroll:true})}
  function exportAssessmentReport(){
   if(!current())return;
   if(!state.assessments.length){message('assessmentFormFeedback','Registre ao menos uma avaliação antes de gerar o relatório.',true);return}
@@ -391,12 +393,14 @@
     athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
     assessments:state.assessments,measurements:state.measurements,photos:state.photos,
     performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
-    catalog:root.NexfitAthleteMeasurementCatalog
+    catalog:root.NexfitAthleteMeasurementCatalog,returnUrl:root.location?.href||'./'
    });
   }catch(error){message('assessmentFormFeedback','Não foi possível montar o relatório. '+(error.message||''),true);return}
   const reportWindow=root.open('','_blank');
   if(!reportWindow){message('assessmentFormFeedback','Permita a abertura de uma nova aba para gerar o relatório.',true);return}
   reportWindow.document.open();reportWindow.document.write(html);reportWindow.document.close();
+  reportWindow.document.getElementById('printReport')?.addEventListener('click',()=>{reportWindow.focus?.();reportWindow.print?.()});
+  reportWindow.focus?.();
   message('assessmentFormFeedback','Relatório aberto em nova aba. Use “Imprimir / salvar PDF” e escolha “Salvar como PDF”.');
  }
  function renderOwner(){
@@ -489,7 +493,7 @@
   ['Front','Side','Back'].forEach(position=>{const input=$('assessmentPhoto'+position);if(input){input.value='';input.disabled=true}});
   if($('assessmentPhotosHint'))$('assessmentPhotosHint').textContent='As fotos já anexadas serão mantidas. Para adicionar novas fotos, crie uma nova avaliação.';
   message('assessmentFormFeedback','Editando avaliação de '+dateLabel(assessment.measured_at)+'.');
-  $('athleteAssessmentForm')?.scrollIntoView({behavior:'smooth',block:'center'});
+  openAssessmentEditor();
  }
  async function downloadProgressPhoto(photoId){
   if(!current())return;
@@ -729,7 +733,7 @@
      p_measurements:measurements
     });
     if(updated.error)throw updated.error;
-    resetAssessmentForm();
+    resetAssessmentForm();closeAssessmentEditor();
     message('assessmentFormFeedback','Avaliação atualizada com segurança.');
     await loadOwner();
     return;
@@ -741,7 +745,7 @@
    const saved=await db.from('athlete_assessment_measurements').insert(rows);
    if(saved.error)throw saved.error;
    const photoCount=photoFiles.length?await uploadProgressPhotos(db,userId,assessmentId,photoFiles):0;
-   resetAssessmentForm();
+   resetAssessmentForm();closeAssessmentEditor();
    const sumText=skinfoldSummary?' Soma das '+skinfoldSummary.count+' dobras do protocolo: '+skinfoldSummary.value.toLocaleString('pt-BR',{maximumFractionDigits:1})+' mm.':'';
    message('assessmentFormFeedback',(photoCount?'Avaliação e '+photoCount+' foto(s) salvas com segurança.':'Avaliação salva com segurança.')+sumText);
    await loadOwner();
@@ -895,6 +899,9 @@
   if(bound)return;bound=true;
   $('saveAthleteAssessment')?.addEventListener('click',saveAssessment);
   $('exportAssessmentReport')?.addEventListener('click',exportAssessmentReport);
+  $('openNewAssessment')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','');openAssessmentEditor()});
+  $('closeAssessmentEditor')?.addEventListener('click',()=>{closeAssessmentEditor();if(!editingAssessmentId)resetAssessmentForm()});
+  $('assessmentEditorDialog')?.addEventListener('click',event=>{if(event.target===$('assessmentEditorDialog'))closeAssessmentEditor()});
   $('saveAssessmentMetricSettings')?.addEventListener('click',saveMeasurementPreferences);
   $('professionalAssessmentAthlete')?.addEventListener('change',()=>{state.selectedProfessionalAthleteId=$('professionalAssessmentAthlete')?.value||'';renderProfessionalEntry();message('professionalAssessmentEntryFeedback','')});
   $('applyProfessionalMetricSettings')?.addEventListener('click',applyProfessionalMetricSettings);
@@ -910,7 +917,7 @@
   $('assessmentPhotoCompareSideMode')?.addEventListener('click',()=>updatePhotoCompareMode('side'));
   $('assessmentPeriodBefore')?.addEventListener('change',renderAssessmentPeriodComparison);
   $('assessmentPeriodAfter')?.addEventListener('change',renderAssessmentPeriodComparison);
-  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();message('assessmentFormFeedback','Edição cancelada.')});
+  $('cancelAssessmentEdit')?.addEventListener('click',()=>{resetAssessmentForm();closeAssessmentEditor();message('assessmentFormFeedback','Edição cancelada.')});
   $('athleteAssessmentHistory')?.addEventListener('click',event=>{
    const photoDownload=event.target.closest?.('[data-download-progress-photo]'),photoDelete=event.target.closest?.('[data-delete-progress-photo]');
    if(photoDownload){downloadProgressPhoto(photoDownload.getAttribute('data-download-progress-photo'));return}
