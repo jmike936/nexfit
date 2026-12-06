@@ -23,8 +23,10 @@
   return sign+formatNumber(delta,digits)+(unit==='%'?' p.p.':' '+escapeHtml(unit));
  }
  function metricDelta(rows,key){
-  const first=rows[0]?.find(row=>row.metric_key===key),last=rows[rows.length-1]?.find(row=>row.metric_key===key);
-  if(!first||!last||first.unit!==last.unit)return '—';
+  const entries=rows.map(group=>group.find(row=>row.metric_key===key)).filter(row=>row&&Number.isFinite(Number(row.value)));
+  if(entries.length<2)return '—';
+  const first=entries[0],last=entries[entries.length-1];
+  if(String(first.unit||'').trim().toLowerCase()!==String(last.unit||'').trim().toLowerCase())return '—';
   return formatDelta(first.value,last.value,first.unit);
  }
  function protocolInputValue(assessment){
@@ -71,7 +73,8 @@
    for(const [key,label] of [['fatMassKg','Massa gorda calculada'],['fatFreeMassKg','Massa livre de gordura calculada']]){
     const values=assessments.map((assessment,index)=>catalog.calculateBodyComposition(metricRows[index])?.[key]);
     if(values.some(value=>Number.isFinite(value))){
-     compositionRows.push('<tr><th scope="row">'+label+'</th>'+values.map(value=>'<td>'+(Number.isFinite(value)?formatNumber(value)+' kg':'—')+'</td>').join('')+'<td>'+formatDelta(values[0],values[values.length-1],'kg')+'</td></tr>');
+     const validValues=values.filter(Number.isFinite);
+     compositionRows.push('<tr><th scope="row">'+label+'</th>'+values.map(value=>'<td>'+(Number.isFinite(value)?formatNumber(value)+' kg':'—')+'</td>').join('')+'<td>'+(validValues.length>=2?formatDelta(validValues[0],validValues[validValues.length-1],'kg'):'—')+'</td></tr>');
     }
    }
   }
@@ -80,8 +83,9 @@
    return catalog.formatSkinfoldSum(protocolInputValue(assessment),metricRows[index]);
   });
   if(foldSums.some(Boolean)){
-   const first=foldSums[0],last=foldSums[foldSums.length-1];
-   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'<td>'+(first&&last&&protocolInputValue(assessments[0])===protocolInputValue(assessments[assessments.length-1])?formatDelta(first.value,last.value,'mm',1):'—')+'</td></tr>');
+   const validSums=foldSums.map((value,index)=>value?{value,protocol:protocolInputValue(assessments[index])}:null).filter(Boolean);
+   const first=validSums[0],last=validSums[validSums.length-1];
+   metricTableRows.push('<tr><th scope="row">Soma das dobras do protocolo</th>'+foldSums.map(value=>'<td>'+(value?formatNumber(value.value,1)+' mm':'—')+'</td>').join('')+'<td>'+(validSums.length>=2&&first.protocol===last.protocol?formatDelta(first.value.value,last.value.value,'mm',1):'—')+'</td></tr>');
   }
   const metricTable=metricTableRows.length||compositionRows.length
    ?'<div class="table-wrap"><table><thead><tr><th>Medida</th>'+assessments.map(row=>'<th>'+escapeHtml(formatDate(row.measured_at))+'</th>').join('')+'<th>Variação no período</th></tr></thead><tbody>'+metricTableRows.join('')+compositionRows.join('')+'</tbody></table></div>'
