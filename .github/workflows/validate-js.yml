@@ -71,6 +71,7 @@ jobs:
           node --test tests/js/athlete-measurement-screen.test.js
           node --check src/measurements/athlete-assessment-report.js
           node --test tests/js/athlete-assessment-report.test.js
+          node --test tests/js/assessment-mobile-ux.test.js
           node --check src/measurements/athlete-assessment-ui.js
           node --test tests/js/athlete-assessment-ui.test.js
           node --check src/workouts/workout-dialog-view.js
