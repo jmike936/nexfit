@@ -137,7 +137,7 @@
   const previousAverage=average(previous),recentAverage=average(recent);
   if(previousAverage<=0)return Object.freeze({eligible:false,direction:'insufficient',changePercent:null,recentAverage,previousAverage,recentSessions:size,previousSessions:size});
   const changePercent=(recentAverage-previousAverage)/previousAverage*100;
-  const direction=changePercent>=threshold?'increase':changePercent<=-threshold?'decrease':'stable';
+  const direction=changePercent>0&&changePercent>=threshold?'increase':changePercent<0&&changePercent<=-threshold?'decrease':'stable';
   return Object.freeze({eligible:true,direction,changePercent,recentAverage,previousAverage,recentSessions:size,previousSessions:size});
  }
  return {canonicalMuscle,weekStartKey,aggregateWeeklyActivity,aggregateWeeklyVolume,estimateOneRepMax,compareCalendarActivity,summarizeRecentTrend};
