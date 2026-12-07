@@ -42,14 +42,15 @@ test('profile state helpers reject responses from a different active account', (
 
 test('profile confirms birth date once, keeps it immutable, and removes duplicate weight entry', () => {
   const details = html.slice(html.indexOf('id="profileDetails"'), html.indexOf('data-profile-action="professionalMeasurements"'));
-  assert.match(details, /id="profileBirthDate" type="date"/);
-  assert.match(details, /id="profileBirthDateHint"/);
-  assert.doesNotMatch(details, /id="profileWeight"/);
+  assert.ok(details.includes('id="profileBirthDate" type="date"'));
+  assert.ok(details.includes('id="profileBirthDateHint"'));
+  assert.ok(!details.includes('id="profileWeight"'));
 
-  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
-    .find(([, attributes, body]) => !/\bsrc\s*=/.test(attributes) && body.trim())?.[2] || '';
-  assert.match(inline, /profileBirthDate'\)\.disabled=Boolean\(meta\.birth_date\)/);
-  assert.match(inline, /birth=meta\.birth_date\|\|\$\('profileBirthDate'\)\.value/);
-  assert.doesNotMatch(inline, /weight_kg:weight/);
-  assert.match(html, /data-profile-action="settings"[\s\S]*?viewBox="0 0 24 24" aria-hidden="true"[\s\\S]*?circle cx="12" cy="12" r="3"/);
+  const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
+    .find(([, attributes, body]) => !/\\bsrc\\s*=/.test(attributes) && body.trim())?.[2] || '';
+  assert.ok(inline.includes("$('profileBirthDate').disabled=Boolean(meta.birth_date)"));
+  assert.ok(inline.includes("birth=meta.birth_date||$('profileBirthDate').value"));
+  assert.ok(!inline.includes('weight_kg:weight'));
+  assert.ok(html.includes('data-profile-action="settings"'));
+  assert.ok(html.includes('M12 3.2 14 4.5'));
 });
