@@ -46,7 +46,7 @@
   (Array.isArray(athletes)?athletes:[]).forEach(item=>{
    const id=String(typeof item==='string'?item:(item?.athlete_id||item?.id)||'').trim();
    if(!id)return;
-   const displayName=String(typeof item==='object'?(item?.display_name||item?.name||''):'').normalize('NFC').replace(/\\s+/gu,' ').trim();
+   const displayName=String(typeof item==='object'?(item?.display_name||item?.name||''):'').normalize('NFC').replace(/\s+/gu,' ').trim();
    const previous=byId.get(id);
    if(!previous||(!previous.displayName&&displayName))byId.set(id,{id,displayName});
   });
