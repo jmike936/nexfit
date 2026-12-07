@@ -41,10 +41,22 @@
  function escapeHtml(value){
   return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  }
- function renderProfessionalAthleteSelector(athleteIds=[],selectedAthleteId=''){
-  const ids=[...new Set((Array.isArray(athleteIds)?athleteIds:[]).map(id=>String(id||'').trim()).filter(Boolean))].sort();
-  if(!ids.length)return '';
-  const options=ids.map((id,index)=>'<option value="'+escapeHtml(id)+'"'+(id===selectedAthleteId?' selected':'')+'>Atleta vinculado '+(index+1)+'</option>').join('');
+ function renderProfessionalAthleteSelector(athletes=[],selectedAthleteId=''){
+  const byId=new Map();
+  (Array.isArray(athletes)?athletes:[]).forEach(item=>{
+   const id=String(typeof item==='string'?item:(item?.athlete_id||item?.id)||'').trim();
+   if(!id)return;
+   const displayName=String(typeof item==='object'?(item?.display_name||item?.name||''):'').normalize('NFC').replace(/\\s+/gu,' ').trim();
+   const previous=byId.get(id);
+   if(!previous||(!previous.displayName&&displayName))byId.set(id,{id,displayName});
+  });
+  const rows=[...byId.values()].sort((a,b)=>a.displayName.localeCompare(b.displayName,'pt-BR')||a.id.localeCompare(b.id));
+  if(!rows.length)return '';
+  const nameCounts=new Map();rows.forEach(row=>{if(row.displayName)nameCounts.set(row.displayName,(nameCounts.get(row.displayName)||0)+1)});
+  const options=rows.map((row,index)=>{
+   const label=row.displayName?(nameCounts.get(row.displayName)>1?row.displayName+' · '+row.id.slice(-6):row.displayName):'Atleta vinculado '+(index+1);
+   return '<option value="'+escapeHtml(row.id)+'"'+(row.id===selectedAthleteId?' selected':'')+'>'+escapeHtml(label)+'</option>';
+  }).join('');
   return '<div class="weekly-agenda-athlete-picker"><label for="weeklyScheduleAthleteSelect">Agenda do atleta<select id="weeklyScheduleAthleteSelect">'+options+'</select></label><small>Consulta somente leitura conforme o vínculo profissional ativo.</small></div>';
  }
  function renderWeeklyScheduleMarkup({week,slots=[],programs=[],workouts=[],canEdit=false,canManageExisting=false,notice='',timeZone='',detectedTimeZone='',showTimeZoneSetup=false,timeZoneReadOnly=false,adherence=null}={}){
