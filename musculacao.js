@@ -695,20 +695,19 @@
     });
    }
    const performanceSince=new Date(overviewNow.getTime()-60*86400000).toISOString();
-   const [performanceActivitiesQuery,performanceSessionsQuery]=await Promise.all([
-    db.from('activities').select('user_id,notes').in('user_id',professionalAthleteIds).eq('sport','Musculação').limit(10000),
+   const [performanceLinksQuery,performanceSessionsQuery]=await Promise.all([
+    db.rpc('nexfit_professional_history_session_links',{p_athlete_ids:professionalAthleteIds}),
     db.from('training_sessions').select('id,athlete_id,started_at,status')
      .in('athlete_id',professionalAthleteIds).eq('status','completed')
      .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
    ]);
    if(!isCurrent())return;
-   let performanceByAthlete={},performanceError=Boolean(performanceActivitiesQuery.error||performanceSessionsQuery.error)
-    ||!Array.isArray(performanceActivitiesQuery.data)||!Array.isArray(performanceSessionsQuery.data);
+   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
+    ||!Array.isArray(performanceLinksQuery.data)||!Array.isArray(performanceSessionsQuery.data);
    if(!performanceError){
     const allowedIds=new Set(professionalAthleteIds),linkedSessions=new Set();
-    performanceActivitiesQuery.data.forEach(activity=>{
-     const athleteId=String(activity.user_id||'');
-     const sessionId=String(activity.notes||'').match(/\[NEXFIT_SESSION:([a-f0-9-]+)\]/i)?.[1];
+    performanceLinksQuery.data.forEach(link=>{
+     const athleteId=String(link.athlete_id||''),sessionId=String(link.session_id||'');
      if(allowedIds.has(athleteId)&&sessionId)linkedSessions.add(athleteId+'|'+sessionId);
     });
     const performanceSessions=performanceSessionsQuery.data.filter(session=>
