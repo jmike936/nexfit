@@ -71,3 +71,8 @@ test('sport icons recognize the supported activity categories',()=>{
  assert.equal(view.sportIcon('Yoga'),'🧘');
  assert.equal(view.sportIcon('Modalidade personalizada'),'🏅');
 });
+
+test('empty months explain that no activity has been registered yet',()=>{
+ const html=view.renderActivityCalendarMarkup({month:'2026-12',activities:[]});
+ assert.match(html,/Nenhuma atividade registrada neste mês/);
+});
