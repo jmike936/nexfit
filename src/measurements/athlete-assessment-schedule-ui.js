@@ -3,6 +3,14 @@
  const state={db:null,user:null,userId:null,role:'athlete',busy:false,ready:false};
  const $=id=>document.getElementById(id);
  const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+ function isValidCalendarDate(value){
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+  const [year,month,day]=value.split('-').map(Number);
+  if(year<2000||month<1||month>12||day<1)return false;
+  const leap=year%4===0&&(year%100!==0||year%400===0);
+  const days=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  return day<=days[month-1];
+ }
  const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const dateLabel=value=>{if(!value)return '—';const d=new Date(value+'T12:00:00');return Number.isNaN(d.getTime())?'—':d.toLocaleDateString('pt-BR')};
  const cadenceLabel=value=>({monthly:'Mensal',quarterly:'Trimestral',custom:'Personalizada'}[value]||'Personalizada');
@@ -54,7 +62,7 @@
  async function save(event){
   event?.preventDefault();if(!current()||state.role!=='athlete')return;
   const date=$('assessmentScheduleDate')?.value,cadence=$('assessmentScheduleCadence')?.value||'custom',notes=$('assessmentScheduleNotes')?.value.trim()||'';
-  if(!date||!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(new Date(date+'T12:00:00').getTime())){feedback('assessmentScheduleFeedback','Informe uma data válida.',true);return}
+  if(!isValidCalendarDate(date)){feedback('assessmentScheduleFeedback','Informe uma data válida.',true);return}
   if(date<today()){feedback('assessmentScheduleFeedback','A data da reavaliação deve ser hoje ou futura.',true);return}
   if(notes.length>500){feedback('assessmentScheduleFeedback','As observações devem ter até 500 caracteres.',true);return}
   const button=$('saveAssessmentSchedule');if(button)button.disabled=true;
@@ -96,5 +104,5 @@
   loadAthlete();
  }
  function refresh(){return state.role==='professional'?loadProfessional():loadAthlete()}
- root.NexfitAssessmentScheduleUI={initialize,reset,refresh};
+ root.NexfitAssessmentScheduleUI={initialize,reset,refresh,isValidCalendarDate};
 })(typeof window!=='undefined'?window:this);
