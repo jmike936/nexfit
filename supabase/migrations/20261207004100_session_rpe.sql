@@ -1,6 +1,6 @@
 -- Optional session-level perceived exertion (sRPE), distinct from per-set RPE.
 alter table public.training_sessions
-  add column if not exists session_rpe numeric(3,1);
+  add column if not exists session_rpe smallint;
 
 do $$
 begin
