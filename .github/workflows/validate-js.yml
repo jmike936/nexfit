@@ -1,5 +1,5 @@
 name: Validate application scripts
-# Revalidate athlete calendar fixes on the current PR head.
+# Revalidate athlete calendar fixes and regression coverage on the current PR head.
 on:
   push:
     branches:
