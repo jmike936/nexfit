@@ -44,8 +44,8 @@ test('returns an explicit empty-state report when no measurements or photos exis
  const html=report.buildHtml({assessments:[{id:'a1',measured_at:'2026-03-01'}]});
  assert.match(html,/Não há medidas registradas/);
  assert.match(html,/Relatório de evolução física/);
- assert.match(html,/class="brand-logo" src="\\.\\/assets\\/nexfit-neon-logo\\.svg" alt="NEXFIT"/);
- assert.doesNotMatch(html,/<div class="brand">NEXFIT<\\/div>/);
+ assert.match(html,/class="brand-logo" src="\.\/assets\/nexfit-neon-logo\.svg" alt="NEXFIT"/);
+ assert.doesNotMatch(html,/<div class="brand">NEXFIT<\/div>/);
 });
 
 
