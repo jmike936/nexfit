@@ -197,8 +197,8 @@ test('renders performance comparison as exercise counts without claiming unavail
   now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],
   performanceByAthlete:{a:{status:'available',improved:2,stable:1,declined:0,comparedExercises:3}}
  });
- assert.match(html,/2 exercícios melhoraram/);
- assert.match(html,/1 estáveis/);
+ assert.match(html,/2 em evolução/);
+ assert.match(html,/1 estável/);
  const unavailable=overview.renderProfessionalAthleteOverview({
   now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],performanceError:true
  });
