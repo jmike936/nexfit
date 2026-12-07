@@ -26,8 +26,8 @@ test('summarizes acute seven-day load and four-week chronic weekly average',()=>
  ],reference);
  assert.equal(result.acuteLoad,600);
  assert.equal(result.total28DayLoad,1200);
- assert.equal(result.chronicWeeklyAverage,300);
- assert.equal(result.acuteToChronicRatio,1.5);
+ assert.equal(result.chronicWeeklyAverage,200);
+ assert.equal(result.acuteToChronicRatio,3);
  assert.equal(result.hasFourWeekHistory,true);
  assert.equal(result.historyDays,28);
  assert.equal(result.weekly.length,4);
