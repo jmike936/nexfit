@@ -5,7 +5,7 @@
  if(root)root.NexfitWorkoutCompletionSummaryBuilder=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
- function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced}){
+ function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced,sessionRpe=null}){
   const completedLogs=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0);
   const completedSets=completedLogs.length;
   const completedExercises=progress.filter(item=>item.status==='done').length;
@@ -32,11 +32,14 @@
     bestLoadKg:loads.length?Math.max(...loads):0
    };
   }).filter(Boolean);
+  const validSessionRpe=Number.isFinite(Number(sessionRpe))&&Number(sessionRpe)>=1&&Number(sessionRpe)<=10?Number(sessionRpe):null;
+  const durationSeconds=Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime())/1000));
+  const sessionLoad=validSessionRpe!==null&&durationSeconds>0?Math.round(validSessionRpe*(durationSeconds/60)*10)/10:null;
   return {
    workoutTitle,
    startedAt:startedAt||finishedAt,
    finishedAt,
-   durationSeconds:Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime())/1000)),
+   durationSeconds,sessionRpe:validSessionRpe,sessionLoad,
    completedSets,totalSets,completedExercises,totalExercises:progress.length,
    skippedExercises:progress.filter(item=>item.status!=='done').length,
    allExercisesDone:progress.length>0&&progress.every(item=>item.status==='done'),
