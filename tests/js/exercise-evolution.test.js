@@ -55,3 +55,15 @@ test('weekly progress insights use conservative plateau thresholds and explain i
  assert.match(evolution,/renderWeeklyProgressInsights\(cache\)/);
  assert.match(evolution,/não diagnosticam platô, fadiga ou necessidade de deload/);
 });
+
+
+test('session load evolution uses persisted sRPE and the real session duration',()=>{
+ assert.match(evolution,/select\('id,started_at,finished_at,session_rpe'\)/);
+ assert.match(evolution,/NexfitSessionLoadCore/);
+ assert.match(evolution,/durationSeconds:\(Date\.parse\(session\.finished_at\)-Date\.parse\(session\.started_at\)\)\/1000/);
+ assert.match(evolution,/function renderSessionLoadPanel\(summary\)/);
+ assert.match(evolution,/sRPE × duração real em minutos/);
+ assert.match(evolution,/São necessários 28 dias de histórico válido/);
+ assert.match(evolution,/não é diagnóstico de fadiga, previsão de lesão/);
+ assert.match(evolution,/renderSessionLoadPanel\(cache\.sessionLoadSummary\)/);
+});
