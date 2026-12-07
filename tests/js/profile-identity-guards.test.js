@@ -38,3 +38,18 @@ test('profile state helpers reject responses from a different active account', (
   assert.equal(context.currentUser.id, 'user-b');
   assert.equal(context.userName, 'Conta B');
 });
+
+
+test('profile confirms birth date once, keeps it immutable, and removes duplicate weight entry', () => {
+  const details = html.slice(html.indexOf('id="profileDetails"'), html.indexOf('data-profile-action="professionalMeasurements"'));
+  assert.match(details, /id="profileBirthDate" type="date"/);
+  assert.match(details, /id="profileBirthDateHint"/);
+  assert.doesNotMatch(details, /id="profileWeight"/);
+
+  const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
+    .find(([, attributes, body]) => !/\\bsrc\\s*=/.test(attributes) && body.trim())?.[2] || '';
+  assert.match(inline, /profileBirthDate'\\)\\.disabled=Boolean\\(meta\\.birth_date\\)/);
+  assert.match(inline, /birth=meta\\.birth_date\\|\\|\\$\\('profileBirthDate'\\)\\.value/);
+  assert.doesNotMatch(inline, /weight_kg:weight/);
+  assert.match(html, /data-profile-action="settings"[\\s\\S]*?viewBox="0 0 24 24" aria-hidden="true"[\\s\\S]*?circle cx="12" cy="12" r="3"/);
+});
