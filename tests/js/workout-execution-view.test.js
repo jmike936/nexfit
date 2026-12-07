@@ -95,3 +95,12 @@ test('execution view adds a compact optional VBT section only for repetition-bas
  const timed=view.renderWorkoutExecutionMarkup(baseState,dependencies);
  assert.ok(!timed.includes('id="vbtPanel"'));
 });
+
+
+test('execution shell persists manual VBT drafts and syncs velocity without overwriting existing server data',()=>{
+ assert.match(shell,/sessionVelocityDrafts/);
+ assert.match(shell,/renderVelocityInputs\(/);
+ assert.match(shell,/velocitySource:'manual'/);
+ assert.match(shell,/delete sessionVelocityDrafts\[/);
+ assert.match(shell,/\.is\('velocity_reps',null\)/);
+});
