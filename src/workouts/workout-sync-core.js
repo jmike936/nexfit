@@ -18,6 +18,23 @@
   }
   return [...merged.values()];
  }
+ function isValidVelocityMeasurement(row){
+  if(row.velocity_reps===undefined)return row.velocity_source===undefined||row.velocity_source===null;
+  if(row.velocity_reps===null)return row.velocity_source===undefined||row.velocity_source===null;
+  if(!Array.isArray(row.velocity_reps)||row.velocity_reps.length>50)return false;
+  if(row.velocity_reps.length===0)return row.velocity_source===undefined||row.velocity_source===null;
+  if(!['manual','bluetooth','camera'].includes(row.velocity_source))return false;
+  const seen=new Set();
+  for(const rep of row.velocity_reps){
+   if(!rep||typeof rep!=='object'||Array.isArray(rep))return false;
+   const number=rep.rep_number,mean=rep.mean_velocity_mps,peak=rep.peak_velocity_mps;
+   if(!Number.isInteger(number)||number<1||number>50||seen.has(number))return false;
+   if(typeof mean!=='number'||!Number.isFinite(mean)||mean<=0||mean>5)return false;
+   if(peak!==null&&peak!==undefined&&(typeof peak!=='number'||!Number.isFinite(peak)||peak<=0||peak>6||peak<mean))return false;
+   seen.add(number);
+  }
+  return true;
+ }
  function isOwnedSessionSnapshot(saved,userId){
   if(!saved||typeof saved!=='object'||Array.isArray(saved)||!userId||saved.userId!==userId||typeof saved.sessionId!=='string'||!saved.sessionId.trim())return false;
   if(saved.session!==undefined&&saved.session!==null){
@@ -27,7 +44,7 @@
   for(const key of ['sessionSetLogs','sessionExerciseRows','skippedSetKeys','skippedExerciseIndices','subworkouts']){
    if(saved[key]!==undefined&&!Array.isArray(saved[key]))return false;
   }
-  if(saved.sessionSetLogs?.some(row=>!row||typeof row!=='object'||Array.isArray(row)))return false;
+  if(saved.sessionSetLogs?.some(row=>!row||typeof row!=='object'||Array.isArray(row)||!isValidVelocityMeasurement(row)))return false;
   if(saved.sessionExerciseRows?.some(row=>!row||typeof row!=='object'||Array.isArray(row)||(row.sets!==undefined&&(!Array.isArray(row.sets)||row.sets.some(set=>!set||typeof set!=='object'||Array.isArray(set))))))return false;
   if(saved.skippedSetKeys?.some(key=>typeof key!=='string'))return false;
   if(saved.skippedExerciseIndices?.some(index=>!Number.isInteger(index)||index<0))return false;
@@ -58,7 +75,7 @@
    reps_completed:row.reps_completed,load_kg:row.load_kg??null,
    duration_seconds:row.duration_seconds??null,distance_m:row.distance_m??null,
    rpe:row.rpe??null,rir:row.rir??null,
-   notes:row.notes??null,completed_at:row.completed_at||fallbackCompletedAt||new Date().toISOString()
+   notes:row.notes??null,completed_at:row.completed_at||fallbackCompletedAt||new Date().toISOString(),...(Array.isArray(row.velocity_reps)&&row.velocity_reps.length?{velocity_reps:row.velocity_reps,velocity_source:row.velocity_source}: {})
   }));
  }
  function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
@@ -214,5 +231,5 @@
   if(!activityId)return {ok:false,reason:'activity_missing_id'};
   return {ok:true,completed:true,activityId,activityPayload};
  }
-  return {mergeSetLogs,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,resolveWorkoutActivityPeriod,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,cancelOwnedWorkoutSession,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
+  return {mergeSetLogs,isValidVelocityMeasurement,isOwnedSessionSnapshot,parseOwnedSessionSnapshot,buildSessionPayload,buildSetLogPayloads,resolveWorkoutActivityPeriod,buildCompletedActivityPayload,isValidCancellationSessionId,isValidCancellationTimestamp,parseOwnedCancellationQueue,queueCancellation,removePendingCancellation,cancelOwnedWorkoutSession,createOnce,isCurrentWorkoutStep,createSyncCoordinator,withCrossContextLock,syncWorkoutSnapshot};
 });
