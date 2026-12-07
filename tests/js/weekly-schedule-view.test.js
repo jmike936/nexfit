@@ -1,0 +1,31 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const view=require('../../src/workouts/weekly-schedule-view.js');
+
+test('builds Monday to Sunday range without UTC date drift',()=>{
+ assert.deepEqual(view.getWeekRange(new Date(2026,11,7,0,15)),{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'});
+ assert.deepEqual(view.getWeekRange('2026-12-06',0),{start:'2026-11-30',end:'2026-12-06',today:'2026-12-06'});
+});
+test('shifts date-only weeks across month and year boundaries',()=>{
+ assert.equal(view.shiftDate('2026-12-31',1),'2027-01-01');
+ assert.equal(view.shiftDate('invalid',1),null);
+ assert.deepEqual(view.getWeekRange('2027-01-01',-1),{start:'2026-12-21',end:'2026-12-27',today:'2027-01-01'});
+});
+test('renders escaped program and workout data and keeps date-only values',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13'},
+  programs:[{id:'p1',current_version_id:'v1',title:'Plano <A>'}],
+  workouts:[{id:'w1',program_id:'p1',version_id:'v1',title:'Treino & força'}],
+  slots:[{id:'s1',planned_for:'2026-12-09',workout_title:'Treino & força',program_title:'Plano <A>'}],
+  canEdit:true
+ });
+ assert.match(html,/Plano &lt;A&gt;/);
+ assert.match(html,/Treino &amp; força/);
+ assert.match(html,/type="date" min="2026-12-07" max="2026-12-13"/);
+ assert.match(html,/data-agenda-week="-1"/);
+});
+test('does not expose editor for read-only or missing schema states',()=>{
+ const html=view.renderWeeklyScheduleMarkup({week:{start:'2026-12-07',end:'2026-12-13'},notice:'Agenda indisponível',canEdit:false});
+ assert.doesNotMatch(html,/weeklyScheduleForm/);
+ assert.match(html,/Agenda indisponível/);
+});
