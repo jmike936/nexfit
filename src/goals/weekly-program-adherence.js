@@ -32,7 +32,7 @@
  }
  function formatDate(date){return date.toISOString().slice(0,10)}
  function summarizeWeeklyAdherence({plannedSessions,completedSessions,referenceDate=new Date(),timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}={}){
-  if(!Array.isArray(plannedSessions))return {available:false,reason:'no-plan'};
+  if(!Array.isArray(plannedSessions)||!Array.isArray(completedSessions))return {available:false,reason:'incomplete-data'};
   if(typeof timeZone!=='string'||!timeZone.trim())throw new TypeError('Fuso horário inválido.');
   try{new Intl.DateTimeFormat('en-US',{timeZone}).format(new Date(0))}catch{throw new TypeError('Fuso horário inválido.')}
   const referenceKey=dateKey(referenceDate,timeZone);
