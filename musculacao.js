@@ -702,7 +702,7 @@
      .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
    ]);
    if(!isCurrent())return;
-   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
+   let performanceSessions=[],performanceLogs=[],performanceExerciseById=new Map();\n   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
     ||!Array.isArray(performanceLinksQuery.data)||!Array.isArray(performanceSessionsQuery.data);
    if(!performanceError){
     const allowedIds=new Set(professionalAthleteIds),linkedSessions=new Set();
@@ -710,7 +710,7 @@
      const athleteId=String(link.athlete_id||''),sessionId=String(link.session_id||'');
      if(allowedIds.has(athleteId)&&sessionId)linkedSessions.add(athleteId+'|'+sessionId);
     });
-    const performanceSessions=performanceSessionsQuery.data.filter(session=>
+    performanceSessions=performanceSessionsQuery.data.filter(session=>
      allowedIds.has(String(session.athlete_id||''))&&linkedSessions.has(String(session.athlete_id)+'|'+String(session.id))
     );
     const performanceSessionIds=[...new Set(performanceSessions.map(session=>String(session.id)))];
@@ -728,9 +728,9 @@
       if(!isCurrent())return;
       if(performanceExercisesQuery.error||!Array.isArray(performanceExercisesQuery.data))performanceError=true;
       else{
-       const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));
+       const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));\n       performanceExerciseById=exerciseById;
        const performanceCore=window.NexfitProfessionalAthletePerformance;
-       const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogsQuery.data,exerciseById,now:overviewNow});
+       const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById,now:overviewNow});
        if(!result?.available)performanceError=true;
        else performanceByAthlete=result.byAthlete;
       }
@@ -740,7 +740,7 @@
    if(!performanceError&&typeof window.NexfitProfessionalAthleteExerciseDetail?.summarizeExerciseHistory==='function'){
     try{
      const detailCore=window.NexfitProfessionalAthleteExerciseDetail;
-     const detailResult=detailCore.summarizeExerciseHistory({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogsQuery.data,exerciseById,now:overviewNow,days:60,maxExercises:20,maxSessions:12});
+     const detailResult=detailCore.summarizeExerciseHistory({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById,now:overviewNow,days:60,maxExercises:20,maxSessions:12});
      if(detailResult?.available)exerciseDetailByAthlete=detailResult.byAthlete;else exerciseDetailError=true;
     }catch{exerciseDetailError=true}
    }else if(performanceError)exerciseDetailError=true;
