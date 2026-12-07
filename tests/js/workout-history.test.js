@@ -91,7 +91,7 @@ test('history renders an accessible per-repetition velocity bar chart with stabl
 
 
 test('history calculates internal session load only from valid session RPE and duration and limits edits to the athlete',()=>{
- assert.match(history,/sessionLoadCore\.calculateSessionLoad\(\{rpe:session\.session_rpe,durationSeconds:sessionDurationSeconds\}\)/);
+ assert.match(history,/sessionLoadCore\.calculateSessionLoad\(\{rpe:current\.session_rpe,durationSeconds:sessionDurationSeconds\}\)/);
  assert.match(history,/Date\.parse\(session\.finished_at\)-Date\.parse\(session\.started_at\)/);
  assert.doesNotMatch(history,/Number\(session\.session_rpe\)\*Number\(activity\.duration\)/);
  assert.match(history,/Carga interna estimada:/);
