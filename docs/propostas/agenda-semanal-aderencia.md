@@ -89,6 +89,33 @@ Campos propostos:
 5. Solicitar aprovação explícita antes de aplicar qualquer migration no Supabase real.
 6. Só depois integrar a UI e ativar os indicadores de aderência.
 
+## Revisão do schema real — 07/12/2026
+
+Auditoria somente leitura do projeto Supabase NEXFIT:
+
+- `training_programs` possui `id`, `athlete_id`, `created_by` e `current_version_id`.
+- `training_program_versions` possui `id`, `program_id` e unicidade `(program_id, version_number)`.
+- `training_subworkouts` possui `id`, `version_id` e `identity_id`. A identidade lógica sobrevive à cópia do treino entre versões, mas a execução e a agenda devem manter o ID exato da versão/treino para não remapear compromissos históricos.
+- `training_sessions` possui `athlete_id`, `program_id`, `version_id`, `subworkout_id`, `started_at` e `status`; a sessão não tem uma FK composta que garanta, isoladamente, a coerência entre os quatro IDs.
+- As tabelas acima já têm RLS ativo. As policies de programa/sessão/subtreino usam as funções existentes `nexfit_can_read_program` e `nexfit_can_manage_program`, além de validar vínculo profissional ativo e permissões.
+- As funções auxiliares existentes são `SECURITY DEFINER` no schema `public`. Não criar outra função privilegiada pública nem ampliar essas funções para esta entrega.
+
+### Ajustes técnicos recomendados antes da migration
+
+1. Manter os quatro vínculos no slot e reforçar a coerência com FKs compostas:
+   - `(program_id, athlete_id) -> training_programs(id, athlete_id)`
+   - `(version_id, program_id) -> training_program_versions(id, program_id)`
+   - `(subworkout_id, version_id) -> training_subworkouts(id, version_id)`
+   Para isso, criar índices/constraints UNIQUE compostos nos pais, se ainda não existirem. As chaves primárias simples existentes não garantem essas combinações.
+2. Usar `created_by` como autor original, sem permitir que uma edição futura troque o proprietário do slot.
+3. Políticas de leitura devem exigir atleta proprietário ou profissional com vínculo ativo e `can_view_history`; não usar somente `nexfit_can_read_program`, pois essa função também reconhece programas públicos ativos e a agenda não deve ser pública.
+4. Políticas de escrita devem exigir atleta proprietário ou profissional com vínculo ativo e `can_manage_programs`, além da coerência garantida pelas FKs compostas. UPDATE precisa de `USING` e `WITH CHECK`.
+5. O índice `(athlete_id, planned_for)` deve apoiar a consulta semanal; a unicidade `(athlete_id, planned_for, subworkout_id)` evita duplicação do mesmo treino no dia.
+6. Nenhuma policy deve confiar em `user_metadata`; usar `auth.uid()` e os vínculos persistidos existentes.
+7. Validar com JWTs separados para atleta A, atleta B, profissional autorizado, profissional somente leitura e usuário anônimo. Testar também IDs cruzados (programa de A + versão de B; versão válida + treino de outra versão).
+
+A revisão confirmou que o modelo pode ser aditivo, mas não deve ser aplicado até que a migration, as constraints compostas, os testes RLS e o rollback estejam preparados.
+
 ## Estado
 
-Proposta técnica apenas. Nenhuma migration foi criada ou aplicada, nenhuma tabela/policy/grant foi alterada e nenhum dado Supabase foi modificado.
+Proposta técnica e auditoria read-only. Nenhuma migration foi criada ou aplicada, nenhuma tabela/policy/grant foi alterada e nenhum dado Supabase foi modificado.
