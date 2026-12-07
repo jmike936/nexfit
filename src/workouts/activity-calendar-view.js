@@ -40,11 +40,17 @@
   return '🏅';
  };
  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+ const isValidDate=value=>{
+  const date=String(value||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;
+  const timestamp=Date.parse(date+'T00:00:00.000Z');
+  return Number.isFinite(timestamp)&&new Date(timestamp).toISOString().slice(0,10)===date;
+ };
  const groupActivities=activities=>{
   const grouped=new Map();
   for(const activity of Array.isArray(activities)?activities:[]){
    const date=String(activity?.activity_date||'').slice(0,10);
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+   if(!isValidDate(date))continue;
    if(!grouped.has(date))grouped.set(date,[]);
    grouped.get(date).push(activity);
   }
@@ -78,5 +84,5 @@
   }).join(''):'<p class="muted">Nenhuma atividade registrada nesta data.</p>')+'</section>':'<p class="activity-calendar-hint">Toque em um dia marcado para consultar o histórico e o resumo das atividades.</p>';
   return '<section class="activity-calendar"><header class="activity-calendar-header"><div><span class="eyebrow">SEU HISTÓRICO</span><h3>Calendário de atividades</h3><p>'+escape(formatMonth(month))+'</p></div><div class="activity-calendar-nav"><button type="button" data-calendar-refresh aria-label="Atualizar atividades">Atualizar</button><button type="button" data-calendar-month="-1" aria-label="Mês anterior">‹</button><button type="button" data-calendar-month="0">Hoje</button><button type="button" data-calendar-month="1" aria-label="Próximo mês">›</button></div></header>'+(notice?'<p class="activity-calendar-notice" role="status">'+escape(notice)+'</p>':'')+'<div class="activity-calendar-grid" role="grid" aria-label="Calendário mensal">'+headers.map(day=>'<span class="activity-calendar-weekday">'+day+'</span>').join('')+cells+'</div><div class="activity-calendar-legend"><span>🏊 Natação</span><span>🏋️ Musculação</span><span>🚴 Ciclismo</span><span><b>N</b> Mais de uma atividade</span></div>'+details+'</section>';
  };
- return Object.freeze({parseMonth,shiftMonth,monthBounds,sportIcon,groupActivities,renderActivityCalendarMarkup});
+ return Object.freeze({parseMonth,shiftMonth,monthBounds,sportIcon,isValidDate,groupActivities,renderActivityCalendarMarkup});
 });
