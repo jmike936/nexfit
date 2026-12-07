@@ -174,7 +174,7 @@ A migration cria a tabela `training_schedule_slots` sem backfill e sem alterar r
 
 - Atleta: pode ler e inserir seus próprios slots e alterar somente a data planejada.
 - Profissional com vínculo ativo e `can_view_history`: pode ler a agenda.
-- Profissional com vínculo ativo e `can_manage_programs`: pode inserir/alterar slots.
+- Profissional com vínculo ativo e ambas as permissões `can_manage_programs` e `can_view_history`: pode inserir/alterar slots.
 - `created_by` e os IDs de relacionamento não são atualizáveis pelo papel `authenticated`.
 - Nenhum privilégio de tabela é concedido a `anon`.
 - O helper administrativo existente é detectado de forma condicional; a migration continua compatível com a cadeia de instalação limpa, na qual esse helper legado pode não existir.
