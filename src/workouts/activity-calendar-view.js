@@ -61,7 +61,7 @@
    const day=index-offset+1;
    if(day<1||day>bounds.days)return '<span class="activity-calendar-day outside" aria-hidden="true"></span>';
    const date=dateKey(Number(month.slice(0,4)),Number(month.slice(5,7)),day),rows=grouped.get(date)||[],multi=rows.length>1,icon=multi?'N':rows.length?sportIcon(rows[0].sport):'';
-   return '<button type="button" class="activity-calendar-day'+(rows.length?' has-activity':'')+(date===selectedDate?' selected':'')+'" data-calendar-date="'+date+'" aria-label="'+date+(rows.length?', '+rows.length+' atividade(s)':'')+'"><span class="activity-calendar-number">'+day+'</span>'+(rows.length?'<span class="activity-calendar-marker'+(multi?' nexfit':'')+'" aria-hidden="true">'+escape(icon)+'</span>':'')+'</button>';
+   return '<button type="button" class="activity-calendar-day'+(rows.length?' has-activity':'')+(date===selectedDate?' selected':'')+'" data-calendar-date="'+date+'" aria-label="'+date+(rows.length?', '+rows.length+' atividade(s)':'')+'"><span class="activity-calendar-number">'+day+'</span>'+(rows.length?(multi?'<img class="activity-calendar-marker nexfit" src="./assets/nexfit-pwa.svg" alt="NEXFIT">':'<span class="activity-calendar-marker" aria-hidden="true">'+escape(icon)+'</span>'):'')+'</button>';
   }).join('');
   const selected=grouped.get(selectedDate)||[];
   const details=selectedDate?'<section class="activity-calendar-details"><header><div><span class="eyebrow">HISTÓRICO DO DIA</span><h3>'+escape(formatDate(selectedDate))+'</h3></div><span>'+selected.length+' atividade(s)</span></header>'+(selected.length?selected.map(activity=>{
