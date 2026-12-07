@@ -1,4 +1,5 @@
 /* NEXFIT | Musculação — programas versionados */
+// Protect calendar rendering from stale asynchronous responses.
 (()=>{
  if(window.__nexfitStrengthLoaded||window.__nexfitStrengthLoading)return;window.__nexfitStrengthLoading=true;
  try{
