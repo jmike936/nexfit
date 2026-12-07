@@ -192,3 +192,13 @@ test('counts current-week progress only from the goal creation date',()=>{
 });
 
 test('rejects date strings with non-date suffixes',()=>{assert.equal(core.parseDateOnly('2026-11-25oops'),null)});
+
+
+test('session load calculator is loaded before evolution and cached for offline use',()=>{
+ const asset='./src/wellness/session-load-core.js?v='+release.build;
+ const evolution='./src/evolution/exercise-evolution.js?v='+release.build;
+ assert.ok(index.includes('src="'+asset+'"'));
+ assert.ok(serviceWorker.includes(asset));
+ assert.ok(index.indexOf('src="'+asset+'"')<index.indexOf('src="'+evolution+'"'));
+ assert.match(serviceWorker,/nexfit-app-shell-v267/);
+});
