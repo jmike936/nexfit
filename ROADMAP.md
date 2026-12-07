@@ -469,7 +469,7 @@ Evolução planejada da Biblioteca NEXFIT:
 
 ## Prioridade 8 — Wellness e controle de carga
 
-- [ ] Questionário diário rápido (menos de 1 minuto): sono, fadiga, dor, humor, prontidão.
+- [ ] Questionário diário rápido (menos de 1 minuto): sono, fadiga, desconforto muscular, humor e prontidão. Proposta de escopo, modelo aditivo, consentimento específico, RLS privada, sincronização offline e critérios de aceite registrada em `docs/propostas/check-in-diario-bem-estar.md`; nenhuma coleta ou migration iniciada.
 - [ ] Carga interna por sessão (sRPE × duração) e acumulado semanal.
   - [x] Criar núcleo puro e testado para calcular carga por sessão (sRPE × minutos) e resumir carga aguda de 7 dias versus média semanal das 4 semanas; o agrupamento diário usa o fuso local do navegador por padrão e aceita um fuso IANA explícito. O cálculo também rejeita campos de esforço/duração ausentes ou vazios, evitando converter entrada vazia em esforço zero.
   - [x] Preservar datas ISO sem horário como datas de calendário, sem deslocá-las para o dia anterior ao aplicar fusos negativos; datas impossíveis são rejeitadas. Testes cobrem `America/Fortaleza` e datas inválidas.
