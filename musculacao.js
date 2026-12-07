@@ -688,9 +688,11 @@
     completedSessions:sessionsQuery.data,referenceDate:new Date(),timeZone
    });
   }
-  const canEdit=week.end>=week.today;
+  const weekIsEditable=week.end>=week.today;
+  const canEdit=weekIsEditable&&Boolean(timeZone);
   const notices=[];
-  if(!canEdit)notices.push('Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.');
+  if(!weekIsEditable)notices.push('Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.');
+  else if(!timeZone&&!preferenceQuery.error)notices.push('Confirme seu fuso horário para adicionar, remarcar ou cancelar treinos.');
   if(missingTimeZoneTable)notices.push('A preferência de fuso horário ainda aguarda ativação no banco; a aderência não será calculada.');
   else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
   host.innerHTML=renderWeeklyScheduleMarkup({
