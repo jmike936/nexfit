@@ -6,6 +6,12 @@ test('builds Monday to Sunday range without UTC date drift',()=>{
  assert.deepEqual(view.getWeekRange(new Date(2026,11,7,0,15)),{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'});
  assert.deepEqual(view.getWeekRange('2026-12-06',0),{start:'2026-11-30',end:'2026-12-06',today:'2026-12-06'});
 });
+test('calculates the athlete-local week from an explicit IANA time zone',()=>{
+ const instant=new Date('2026-12-07T02:00:00.000Z');
+ assert.deepEqual(view.getWeekRange(instant,0,'America/Fortaleza'),{start:'2026-11-30',end:'2026-12-06',today:'2026-12-06'});
+ assert.deepEqual(view.getWeekRange(instant,0,'Asia/Tokyo'),{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'});
+});
+
 test('shifts date-only weeks across month and year boundaries',()=>{
  assert.equal(view.shiftDate('2026-12-31',1),'2027-01-01');
  assert.equal(view.shiftDate('invalid',1),null);
@@ -24,6 +30,27 @@ test('renders escaped program and workout data and keeps date-only values',()=>{
  assert.match(html,/type="date" min="2026-12-07" max="2026-12-13"/);
  assert.match(html,/data-agenda-week="-1"/);
 });
+test('renders an explicit timezone confirmation form and adherence summary',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'},
+  timeZone:'America/Fortaleza',detectedTimeZone:'America/Sao_Paulo',showTimeZoneSetup:true,
+  adherence:{available:true,percent:75,completedCount:3,dueCount:4,upcomingCount:2,missedCount:1,extraCompletedCount:1}
+ });
+ assert.match(html,/weeklyScheduleTimeZoneForm/);
+ assert.match(html,/value="America\/Fortaleza"/);
+ assert.match(html,/75%/);
+ assert.match(html,/3 de 4 treinos vencidos concluídos/);
+ assert.match(html,/Não realizados/);
+});
+test('distinguishes no plan from incomplete adherence data',()=>{
+ const week={start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'};
+ const noPlan=view.renderWeeklyScheduleMarkup({week,adherence:{available:false,reason:'no-plan'}});
+ const incomplete=view.renderWeeklyScheduleMarkup({week,adherence:{available:false,reason:'incomplete-data'}});
+ assert.match(noPlan,/Sem planejamento cadastrado/);
+ assert.match(incomplete,/Aderência indisponível/);
+ assert.match(incomplete,/Nenhum percentual parcial/);
+});
+
 test('does not expose editor for read-only or missing schema states',()=>{
  const html=view.renderWeeklyScheduleMarkup({week:{start:'2026-12-07',end:'2026-12-13'},notice:'Agenda indisponível',canEdit:false});
  assert.doesNotMatch(html,/weeklyScheduleForm/);
