@@ -15,7 +15,7 @@ test('activity calendar module loads before the strength shell and is cached by 
  assert.ok(index.includes('src="'+modulePath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes("'"+modulePath+"'"));
- assert.match(serviceWorker,/nexfit-app-shell-v284/);
+ assert.match(serviceWorker,/nexfit-app-shell-v285/);
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
