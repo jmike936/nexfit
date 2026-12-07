@@ -52,7 +52,7 @@
     :cancelled?'<small class="weekly-agenda-cancelled">Cancelado</small>':'';
    return '<article class="weekly-agenda-slot"><div><strong>'+escapeHtml(formatDateLabel(slot.planned_for,{weekday:true}))+'</strong><span>'+escapeHtml(slot.workout_title||'Treino')+'</span><small>'+escapeHtml(slot.program_title||'Programa')+'</small></div>'+actions+'</article>';
   }).join('');
-  const tomorrow=shiftDate(week.today,1);
+  const tomorrow=week.today?shiftDate(week.today,1):week.start;
   const editableStart=week.start>tomorrow?week.start:tomorrow;
   const form=canEdit?'<form id="weeklyScheduleForm" class="weekly-agenda-form"><div class="weekly-agenda-fields"><label>Data<input id="weeklyScheduleDate" name="planned_for" type="date" min="'+escapeHtml(editableStart)+'" max="'+escapeHtml(week.end)+'" value="'+escapeHtml(week.start)+'" required></label><label>Programa<select id="weeklyScheduleProgram" required><option value="">Selecione</option>'+programOptions+'</select></label><label>Treino<select id="weeklyScheduleWorkout" required><option value="">Selecione</option>'+workoutOptions+'</select></label></div><button class="btn" id="weeklyScheduleSave" type="submit" '+(!programs.length||!workouts.length?'disabled':'')+'>Adicionar à agenda</button></form>':'';
   const noPrograms=canEdit&&!programs.length?'<p class="muted">Para montar a agenda, primeiro crie um programa ativo com pelo menos um treino.</p>':'';
