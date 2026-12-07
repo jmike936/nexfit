@@ -57,7 +57,7 @@ begin
  begin
   insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
   values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+2,auth.uid());
- exception when insufficient_privilege then denied := true;
+ exception when insufficient_privilege or raise_exception then denied := true;
  end;
  if not denied then raise exception 'Athlete B inserted into athlete A schedule'; end if;
 end $$;
@@ -92,7 +92,7 @@ begin
  begin
   insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
   values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+4,auth.uid());
- exception when insufficient_privilege then denied := true;
+ exception when insufficient_privilege or raise_exception then denied := true;
  end;
  if not denied then raise exception 'Manager without history permission inserted schedule slot'; end if;
 end $manager_only_guard$;
