@@ -702,7 +702,8 @@
      .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
    ]);
    if(!isCurrent())return;
-   let performanceSessions=[],performanceLogs=[],performanceExerciseById=new Map();\n   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
+   let performanceSessions=[],performanceLogs=[],performanceExerciseById=new Map();
+   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
     ||!Array.isArray(performanceLinksQuery.data)||!Array.isArray(performanceSessionsQuery.data);
    if(!performanceError){
     const allowedIds=new Set(professionalAthleteIds),linkedSessions=new Set();
