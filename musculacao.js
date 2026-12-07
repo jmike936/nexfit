@@ -421,7 +421,18 @@
  #strengthPage .weekly-agenda-empty{display:grid;gap:5px;padding:25px 16px;text-align:center;background:#1a232e;border:1px dashed #354454;border-radius:14px}
  #strengthPage .weekly-agenda-empty span,#strengthPage .weekly-agenda-notice{color:#91a0af;font-size:13px}
  #strengthPage .weekly-agenda-notice{padding:12px 14px;border:1px solid #526b32;border-radius:12px;background:#1c2919}
- @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}
+ #strengthPage .weekly-timezone-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:14px;background:#1a232e;border:1px solid #2b3948;border-radius:14px}
+ #strengthPage .weekly-timezone-form label{margin:0;color:#91a0af;font-size:12px}
+ #strengthPage .weekly-timezone-form input{margin-top:6px}
+ #strengthPage .weekly-timezone-form small{grid-column:1/-1;color:#91a0af;font-size:11px}
+ #strengthPage .weekly-adherence-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px;background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:15px}
+ #strengthPage .weekly-adherence-card>div:first-child{display:grid;gap:3px}
+ #strengthPage .weekly-adherence-card>div:first-child>strong{font-size:30px;line-height:1.1}
+ #strengthPage .weekly-adherence-card small{color:#91a0af;font-size:12px}
+ #strengthPage .weekly-adherence-stats{display:grid;gap:5px;min-width:130px}
+ #strengthPage .weekly-adherence-stats span{display:flex;justify-content:space-between;gap:10px;color:#91a0af;font-size:12px}
+ #strengthPage .weekly-adherence-stats b{color:#f4f7fa}
+ @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}@media(max-width:650px){#strengthPage .weekly-timezone-form{grid-template-columns:1fr}#strengthPage .weekly-adherence-card{align-items:flex-start;flex-direction:column}#strengthPage .weekly-adherence-stats{width:100%}}
  `;
  const st=document.createElement('style');st.textContent=css;document.head.append(st);
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
