@@ -204,3 +204,16 @@ test('renders performance comparison as exercise counts without claiming unavail
  });
  assert.match(unavailable,/Evolução de força indisponível/);
 });
+
+ 
+test('professional history reference RPC enforces active history permission and returns no activity details',()=>{
+ const sql=fs.readFileSync('supabase/migrations/20261207160000_professional_history_session_links.sql','utf8');
+ assert.match(sql,/security definer/i);
+ assert.match(sql,/link\.status = 'active'/);
+ assert.match(sql,/link\.can_view_history = true/);
+ assert.match(sql,/session\.status = 'completed'/);
+ assert.match(sql,/returns table\(athlete_id uuid, session_id uuid\)/);
+ assert.doesNotMatch(sql,/returns table\([^)]*notes/i);
+ assert.match(sql,/revoke all on function public\.nexfit_professional_history_session_links/);
+ assert.match(sql,/grant execute on function public\.nexfit_professional_history_session_links\(uuid\[\]\) to authenticated/);
+});
