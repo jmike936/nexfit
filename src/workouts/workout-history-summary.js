@@ -19,7 +19,7 @@
   for(const log of uniqueLogs.values()){
    const duration=Number(log?.duration_seconds),reps=Number(log?.reps_completed),load=Number(log?.load_kg);
    if(Number.isFinite(duration)&&duration>0){timedSetCount++;continue}
-   if(Number.isFinite(reps)&&reps>0&&Number.isFinite(load)&&load>=0){volumeKg+=reps*load;volumeSetCount++}
+   if(log?.reps_completed!==null&&log?.reps_completed!==undefined&&log?.load_kg!==null&&log?.load_kg!==undefined&&Number.isFinite(reps)&&reps>0&&Number.isFinite(load)&&load>=0){volumeKg+=reps*load;volumeSetCount++}
   }
   return Object.freeze({exerciseCount:rows.length,plannedSetCount,completedSetCount:uniqueLogs.size,volumeKg:Number(volumeKg.toFixed(2)),volumeSetCount,timedSetCount});
  }
