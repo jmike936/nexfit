@@ -72,6 +72,17 @@ test('sport icons recognize the supported activity categories',()=>{
  assert.equal(view.sportIcon('Modalidade personalizada'),'🏅');
 });
 
+test('calendar dates expose localized accessible labels and selected state',()=>{
+ const html=view.renderActivityCalendarMarkup({
+  month:'2026-12',selectedDate:'2026-12-01',
+  activities:[{id:'a',activity_date:'2026-12-01',sport:'Musculação'}]
+ });
+ assert.match(html,/aria-label="terça-feira, 1 de dezembro de 2026, 1 atividade\(s\)" aria-pressed="true"/);
+ assert.match(html,/aria-pressed="false"/);
+ assert.match(html,/role="group" aria-label="Dias do mês"/);
+ assert.doesNotMatch(html,/role="grid"/);
+});
+
 test('empty months explain that no activity has been registered yet',()=>{
  const html=view.renderActivityCalendarMarkup({month:'2026-12',activities:[]});
  assert.match(html,/Nenhuma atividade registrada neste mês/);
