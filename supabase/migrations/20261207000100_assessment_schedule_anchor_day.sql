@@ -11,6 +11,10 @@ update public.athlete_assessment_schedules
 alter table public.athlete_assessment_schedules
   alter column recurrence_anchor_day set not null;
 
+-- The table is RLS-protected; authenticated clients also need SQL privileges
+-- for the owner-scoped policies to authorize schedule CRUD operations.
+grant select, insert, update, delete on public.athlete_assessment_schedules to authenticated;
+
 do $$
 begin
   if not exists (
