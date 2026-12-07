@@ -652,6 +652,18 @@
    return;
   }
   host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
+  let professionalOverviewMarkup='';
+  if(isProfessional){
+   const overviewNow=new Date(),overviewSince=new Date(overviewNow.getTime()-30*86400000).toISOString();
+   const overviewQuery=await db.from('training_sessions').select('id,athlete_id,started_at,status')
+    .in('athlete_id',professionalAthleteIds).eq('status','completed')
+    .gte('started_at',overviewSince).order('started_at',{ascending:false}).limit(5000);
+   if(!isCurrent())return;
+   professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
+    athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
+    error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data)
+   })||'';
+  }
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
   if(!isCurrent())return;
   const missingTimeZoneTable=preferenceQuery.error&&/athlete_time_zone_preferences|PGRST205|42P01|schema cache/i.test(preferenceQuery.error.message||'');
@@ -717,7 +729,7 @@
   else if(!timeZone&&!preferenceQuery.error)notices.push('Confirme seu fuso horário para adicionar, remarcar ou cancelar treinos.');
   if(missingTimeZoneTable)notices.push('A preferência de fuso horário ainda aguarda ativação no banco; a aderência não será calculada.');
   else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
-  host.innerHTML=(isProfessional?weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthletes,targetAthleteId):'')+renderWeeklyScheduleMarkup({
+  host.innerHTML=(isProfessional?professionalOverviewMarkup+weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthletes,targetAthleteId):'')+renderWeeklyScheduleMarkup({
    week,slots,programs,workouts,canEdit,canManageExisting:!isProfessional&&Boolean(timeZone)&&canEdit,notice:notices.join(' '),
    timeZone,detectedTimeZone,showTimeZoneSetup:!isProfessional&&!preferenceQuery.error,timeZoneReadOnly:isProfessional,adherence
   });
