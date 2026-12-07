@@ -180,6 +180,7 @@ values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-00000000
 
 -- Past records are immutable even when an authenticated owner tries to create or move them.
 reset role;
+reset request.jwt.claim.sub;
 insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
 values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date-2,'20000000-0000-4000-8000-000000000001');
 set role authenticated;
