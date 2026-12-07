@@ -642,7 +642,10 @@
    host.innerHTML=renderWeeklyScheduleMarkup({week,notice:missing?'A agenda está preparada, mas a estrutura segura ainda aguarda ativação no banco. Nenhum dado foi gravado.':'Não foi possível consultar a agenda. Verifique a conexão e tente novamente.'});
    return;
   }
-  const slotRows=slotsQuery.data||[];
+  if(!Array.isArray(slotsQuery.data)){
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os dados da agenda. Nenhum cálculo parcial foi exibido.'});return;
+  }
+  const slotRows=slotsQuery.data;
   const allVersionIds=[...new Set(versionIds.concat(slotRows.map(slot=>String(slot.version_id))))];
   const workoutsQuery=allVersionIds.length
    ?await db.from('training_subworkouts').select('id,title,version_id').in('version_id',allVersionIds).order('position')
@@ -654,7 +657,10 @@
   }
   const programById=new Map(allPrograms.map(p=>[String(p.id),p]));
   const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
-  const subworkouts=workoutsQuery.data||[];
+  if(!Array.isArray(workoutsQuery.data)){
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os treinos dos programas.'});return;
+  }
+  const subworkouts=workoutsQuery.data;
   const subworkoutById=new Map(subworkouts.map(w=>[String(w.id),w]));
   const workouts=subworkouts.map(w=>({id:w.id,title:w.title,version_id:w.version_id,program_id:programByVersion.get(String(w.version_id))?.id})).filter(w=>w.program_id);
   const slots=slotRows.map(slot=>({
@@ -670,10 +676,10 @@
     .eq('athlete_id',renderUserId).eq('status','completed')
     .gte('started_at',fromDate+'T00:00:00Z').lte('started_at',toDate+'T23:59:59Z');
    if(!isSameAccount())return;
-   if(sessionsQuery.error)adherence={available:false,reason:'incomplete-data'};
+   if(sessionsQuery.error||!Array.isArray(sessionsQuery.data))adherence={available:false,reason:'incomplete-data'};
    else adherence=summarizeWeeklyAdherence({
     plannedSessions:slots.map(slot=>({date:slot.planned_for,subworkoutId:slot.subworkout_id})),
-    completedSessions:sessionsQuery.data||[],referenceDate:new Date(),timeZone
+    completedSessions:sessionsQuery.data,referenceDate:new Date(),timeZone
    });
   }
   const canEdit=week.end>=week.today;
