@@ -43,6 +43,8 @@ test('execution view preserves countdown timer, MR input, previous load and effo
  assert.ok(html.includes('id="sessionReps"'));
  assert.ok(html.includes('id="sessionEffortType"'));
  assert.ok(html.includes('id="sessionEffortValue"'));
+ assert.ok(html.includes('id="sessionEffortHelp"'));
+ assert.ok(html.includes('acompanhar seu esforço'));
  assert.ok(html.includes('Registrar tempo'));
  assert.ok(html.includes('Não realizar série'));
  assert.ok(html.includes('Pular exercício'));
@@ -103,4 +105,13 @@ test('execution shell persists manual VBT drafts and syncs velocity without over
  assert.match(shell,/velocitySource:'manual'/);
  assert.match(shell,/delete sessionVelocityDrafts\[/);
  assert.match(shell,/\.is\('velocity_reps',null\)/);
+});
+
+
+test('effort guidance stays optional and explains RPE and RIR in athlete-friendly language',()=>{
+ const html=view.renderWorkoutExecutionMarkup(baseState,dependencies);
+ assert.match(html,/Opcional/);
+ assert.match(html,/id="sessionEffortType"/);
+ assert.match(html,/id="sessionEffortHelp"/);
+ assert.doesNotMatch(html,/RPE: 1–10 · RIR/);
 });
