@@ -31,7 +31,7 @@ test('calendar uses modality icon for one activity and NEXFIT mark for multiple 
  });
  assert.match(html,/🏊/);
  assert.match(html,/🏋️/);
- assert.match(html,/activity-calendar-marker nexfit.*nexfit-pwa\\.svg/);
+ assert.ok(html.includes('class="activity-calendar-marker nexfit" src="./assets/nexfit-pwa.svg"'));
  assert.match(html,/data-calendar-date="2026-12-02"/);
 });
 
