@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const schedule=require('../../src/measurements/athlete-assessment-schedule-ui.js');
+const schedule=require('../../src/measurements/athlete-assessment-schedule-ui.js').NexfitAssessmentScheduleUI;
 
 test('accepts valid calendar dates at the database minimum and across leap years',()=>{
  assert.equal(schedule.isValidCalendarDate('2000-01-01'),true);
