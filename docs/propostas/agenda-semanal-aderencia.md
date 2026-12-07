@@ -227,3 +227,8 @@ Regras no PostgreSQL:
 - DELETE continua indisponível para clientes. O histórico permanece preservado.
 
 A interface mostra Remarcar/Cancelar somente para slots futuros quando o fuso já foi confirmado. O cálculo de aderência ignora slots cancelados. Testes PostgreSQL cobrem transições, auditoria, imutabilidade de datas passadas, unicidade parcial e isolamento.
+
+
+## Repetição semanal de slots — 07/12/2026
+
+A interface permite agora repetir o mesmo treino no mesmo dia da semana por 2, 4, 8 ou 12 semanas. A operação envia os slots em uma única inserção: se qualquer semana já possuir o mesmo treino/data, a restrição única parcial rejeita o lote inteiro, sem criar uma série incompleta. Cada ocorrência permanece um registro independente e pode ser remarcada ou cancelada pelas regras de fuso e histórico já descritas.
