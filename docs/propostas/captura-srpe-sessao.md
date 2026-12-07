@@ -70,6 +70,10 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 - Testes RLS confirmam isolamento entre atletas e acesso de profissional apenas quando autorizado.
 - Migration validada primeiro em ambiente descartável/preview com backup e plano de rollback.
 
+## Evolução da carga interna
+
+A PR #645 acrescentou à aba Evolução um painel semanal baseado nos mesmos registros sRPE. A carga é somada em quatro janelas móveis de sete dias, sempre usando a duração real da sessão. A comparação dos últimos sete dias com a média das três semanas anteriores só é apresentada quando existe histórico válido cobrindo 28 dias completos e uma base anterior não nula. A relação é descritiva, sem limites de risco, diagnóstico de fadiga, previsão de lesão ou recomendação automática.
+
 ## Estado
 
-Entregue na PR #642 e publicada em produção (NEXFIT 1.5.140, build `20261207.140`, SW v266). A migration foi aplicada e verificada no Supabase; o arquivo versionado corresponde à versão registrada no histórico de migrations após a correção da PR #643. CI de JavaScript, Chromium offline e smoke tests PostgreSQL aprovados.
+Captura, persistência e edição entregues na PR #642 e publicadas em produção (NEXFIT 1.5.140, build `20261207.140`, SW v266). Painel semanal de carga interna entregue na PR #645 e publicado em produção (NEXFIT 1.5.141, build `20261207.141`, SW v267). A migration foi aplicada e verificada no Supabase; o arquivo versionado corresponde à versão registrada no histórico de migrations após a correção da PR #643. CI de JavaScript, Chromium offline e smoke tests PostgreSQL aprovados.
