@@ -111,10 +111,15 @@ grant select, insert on public.training_schedule_slots to authenticated;
 grant update (planned_for) on public.training_schedule_slots to authenticated;
 grant all on public.training_schedule_slots to service_role;
 
-drop policy if exists training_schedule_slots_admin_all on public.training_schedule_slots;
-create policy training_schedule_slots_admin_all
-on public.training_schedule_slots for all to authenticated
-using (public.nexfit_is_admin())
-with check (public.nexfit_is_admin());
+-- The admin helper exists in the audited production project but is not part of every
+-- historical clean-install chain. Add the admin policy only where that helper exists.
+do $
+begin
+  if to_regprocedure('public.nexfit_is_admin()') is not null then
+    execute 'drop policy if exists training_schedule_slots_admin_all on public.training_schedule_slots';
+    execute 'create policy training_schedule_slots_admin_all on public.training_schedule_slots for all to authenticated using (public.nexfit_is_admin()) with check (public.nexfit_is_admin())';
+  end if;
+end
+$;
 
 commit;
