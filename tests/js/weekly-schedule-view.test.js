@@ -1,6 +1,5 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const view=require('../../src/workouts/weekly-schedule-view.js');
 
 test('builds Monday to Sunday range without UTC date drift',()=>{
