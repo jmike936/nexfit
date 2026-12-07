@@ -40,10 +40,31 @@ declare
 begin
   -- Trusted service-role maintenance is not subject to end-user scheduling rules.
   if auth.uid() is null then
-    if new.status='cancelled' and old.status is distinct from new.status then
+    if tg_op='UPDATE' and new.status='cancelled' and old.status is distinct from new.status then
       new.cancelled_at := pg_catalog.now();
       new.cancelled_by := null;
     end if;
+    return new;
+  end if;
+
+  if tg_op='INSERT' then
+    select preference.time_zone
+      into v_time_zone
+    from public.athlete_time_zone_preferences preference
+    where preference.athlete_id=new.athlete_id;
+
+    if v_time_zone is null then
+      raise exception 'Confirme o fuso horário do atleta antes de planejar a agenda.';
+    end if;
+    v_today := (pg_catalog.now() at time zone v_time_zone)::date;
+    if new.planned_for < v_today then
+      raise exception 'Não é permitido criar um planejamento em uma data passada.';
+    end if;
+    if new.status <> 'planned' then
+      raise exception 'Um novo slot deve iniciar como planejado.';
+    end if;
+    new.cancelled_at := null;
+    new.cancelled_by := null;
     return new;
   end if;
 
@@ -79,8 +100,26 @@ revoke all on function public.nexfit_guard_training_schedule_slot_change() from 
 
 drop trigger if exists training_schedule_slots_guard_changes on public.training_schedule_slots;
 create trigger training_schedule_slots_guard_changes
-before update on public.training_schedule_slots
+before insert or update on public.training_schedule_slots
 for each row execute function public.nexfit_guard_training_schedule_slot_change();
+
+drop policy if exists training_schedule_slots_insert on public.training_schedule_slots;
+create policy training_schedule_slots_insert
+on public.training_schedule_slots for insert to authenticated
+with check (
+  created_by=(select auth.uid())
+  and (
+    athlete_id=(select auth.uid())
+    or exists (
+      select 1 from public.athlete_professional_access link
+      where link.athlete_id=training_schedule_slots.athlete_id
+        and link.professional_id=(select auth.uid())
+        and link.status='active'
+        and link.can_manage_programs
+        and link.can_view_history
+    )
+  )
+);
 
 drop policy if exists training_schedule_slots_update on public.training_schedule_slots;
 create policy training_schedule_slots_update
