@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Adicionar ao NEXFIT a medição de velocidade por repetição, sem confundir dados de sensor/câmera com entradas manuais. O núcleo matemático, a persistência, a captura manual opcional e o resumo no histórico já estão implementados. O perfil carga–velocidade na interface e as integrações de hardware permanecem etapas futuras.
+Adicionar ao NEXFIT a medição de velocidade por repetição, sem confundir dados de sensor/câmera com entradas manuais. O núcleo matemático, a persistência, a captura manual opcional e o resumo no histórico já estão implementados. O perfil carga–velocidade e a estimativa limitada à faixa medida já estão disponíveis no histórico do exercício. As integrações de hardware permanecem etapas futuras.
 
 ## Modelo de medição
 
@@ -52,7 +52,7 @@ A origem da medição deve ser visível na interface. Valores manuais não podem
 
 1. [x] Registro manual opcional de velocidade por repetição ao concluir uma série, sem bloquear o fluxo normal de treino.
 2. [x] Resumo no histórico com média, pico, perda percentual e origem.
-3. [ ] Perfil carga–velocidade por exercício, faixa observada, qualidade do ajuste e estimativa de carga-alvo.
+3. [x] Perfil carga–velocidade por exercício, com pelo menos três cargas distintas, indicação de R² e estimativa de carga-alvo estritamente dentro da faixa observada. Ajustes fracos ou não decrescentes não geram estimativas.
 4. [ ] Integração Bluetooth e câmera somente após validar dispositivos, permissões, calibração e experiência offline.
 
 ## Estado implementado
