@@ -46,6 +46,23 @@ create table if not exists public.training_schedule_slots (
 create index if not exists training_schedule_slots_athlete_date_idx
   on public.training_schedule_slots (athlete_id, planned_for);
 
+create or replace function public.nexfit_touch_training_schedule_slot()
+returns trigger
+language plpgsql
+set search_path = pg_catalog
+as $
+begin
+  new.updated_at := pg_catalog.now();
+  return new;
+end
+$;
+revoke all on function public.nexfit_touch_training_schedule_slot() from public, anon, authenticated, service_role;
+
+drop trigger if exists training_schedule_slots_touch_updated_at on public.training_schedule_slots;
+create trigger training_schedule_slots_touch_updated_at
+before update on public.training_schedule_slots
+for each row execute function public.nexfit_touch_training_schedule_slot();
+
 alter table public.training_schedule_slots enable row level security;
 
 drop policy if exists training_schedule_slots_read on public.training_schedule_slots;
