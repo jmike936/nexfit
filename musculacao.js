@@ -694,9 +694,53 @@
      }catch{adherenceByAthlete[athleteId]={status:'unavailable'}}
     });
    }
+   const performanceSince=new Date(overviewNow.getTime()-60*86400000).toISOString();
+   const [performanceLinksQuery,performanceSessionsQuery]=await Promise.all([
+    db.rpc('nexfit_professional_history_session_links',{p_athlete_ids:professionalAthleteIds,p_since:performanceSince}),
+    db.from('training_sessions').select('id,athlete_id,started_at,status')
+     .in('athlete_id',professionalAthleteIds).eq('status','completed')
+     .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
+   ]);
+   if(!isCurrent())return;
+   let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
+    ||!Array.isArray(performanceLinksQuery.data)||!Array.isArray(performanceSessionsQuery.data);
+   if(!performanceError){
+    const allowedIds=new Set(professionalAthleteIds),linkedSessions=new Set();
+    performanceLinksQuery.data.forEach(link=>{
+     const athleteId=String(link.athlete_id||''),sessionId=String(link.session_id||'');
+     if(allowedIds.has(athleteId)&&sessionId)linkedSessions.add(athleteId+'|'+sessionId);
+    });
+    const performanceSessions=performanceSessionsQuery.data.filter(session=>
+     allowedIds.has(String(session.athlete_id||''))&&linkedSessions.has(String(session.athlete_id)+'|'+String(session.id))
+    );
+    const performanceSessionIds=[...new Set(performanceSessions.map(session=>String(session.id)))];
+    if(performanceSessionIds.length){
+     const performanceLogsQuery=await db.from('training_set_logs')
+      .select('session_id,exercise_id,load_kg,reps_completed')
+      .in('session_id',performanceSessionIds).limit(30000);
+     if(!isCurrent())return;
+     if(performanceLogsQuery.error||!Array.isArray(performanceLogsQuery.data))performanceError=true;
+     else{
+      const exerciseIds=[...new Set(performanceLogsQuery.data.map(log=>String(log.exercise_id||'')).filter(Boolean))];
+      const performanceExercisesQuery=exerciseIds.length
+       ?await db.from('training_exercises').select('id,name').in('id',exerciseIds)
+       :{data:[],error:null};
+      if(!isCurrent())return;
+      if(performanceExercisesQuery.error||!Array.isArray(performanceExercisesQuery.data))performanceError=true;
+      else{
+       const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));
+       const performanceCore=window.NexfitProfessionalAthletePerformance;
+       const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogsQuery.data,exerciseById,now:overviewNow});
+       if(!result?.available)performanceError=true;
+       else performanceByAthlete=result.byAthlete;
+      }
+     }
+    }else performanceByAthlete=Object.fromEntries(professionalAthleteIds.map(id=>[id,{status:'insufficient',improved:0,stable:0,declined:0,comparedExercises:0}]));
+   }
    professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
     athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
-    error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError
+    error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError,
+    performanceByAthlete,performanceError
    })||'';
   }
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();

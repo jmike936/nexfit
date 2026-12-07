@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const overview=require('../../src/workouts/professional-athlete-overview.js');
+const performance=require('../../src/workouts/professional-athlete-performance.js');
 
 const now=new Date('2026-12-07T12:00:00.000Z');
 
@@ -115,4 +116,107 @@ test('professional adherence queries only authorized athlete IDs and requires ex
  assert.match(schedule,/\.in\('athlete_id',professionalAthleteIds\)/);
  assert.match(schedule,/if\(!timeZone\)\{adherenceByAthlete\[athleteId\]=\{status:'timezone-missing'\}/);
  assert.match(schedule,/summarizeWeeklyAdherence\(/);
+});
+
+ 
+test('compares strength estimates for the same exercise across two 30-day periods',()=>{
+ const result=performance.summarizePerformance({
+  now:new Date('2026-12-07T12:00:00.000Z'),athletes:[{athlete_id:'a'}],
+  sessions:[
+   {id:'p1',athlete_id:'a',status:'completed',started_at:'2026-10-15T12:00:00.000Z'},
+   {id:'p2',athlete_id:'a',status:'completed',started_at:'2026-10-25T12:00:00.000Z'},
+   {id:'c1',athlete_id:'a',status:'completed',started_at:'2026-11-15T12:00:00.000Z'},
+   {id:'c2',athlete_id:'a',status:'completed',started_at:'2026-11-25T12:00:00.000Z'}
+  ],
+  logs:[
+   {session_id:'p1',exercise_id:'e',load_kg:50,reps_completed:8},
+   {session_id:'p2',exercise_id:'e',load_kg:52,reps_completed:8},
+   {session_id:'c1',exercise_id:'e',load_kg:60,reps_completed:8},
+   {session_id:'c2',exercise_id:'e',load_kg:62,reps_completed:8}
+  ],exerciseById:new Map([['e',{name:'Supino reto'}]])
+ });
+ assert.deepEqual(result.byAthlete.a,{status:'available',improved:1,stable:0,declined:0,comparedExercises:1});
+});
+ 
+test('requires two valid sessions in each period and excludes outsiders and future sessions',()=>{
+ const result=performance.summarizePerformance({
+  now:new Date('2026-12-07T12:00:00.000Z'),athletes:[{athlete_id:'a'}],
+  sessions:[
+   {id:'p1',athlete_id:'a',status:'completed',started_at:'2026-10-15T12:00:00.000Z'},
+   {id:'c1',athlete_id:'a',status:'completed',started_at:'2026-11-15T12:00:00.000Z'},
+   {id:'c2',athlete_id:'outsider',status:'completed',started_at:'2026-11-25T12:00:00.000Z'},
+   {id:'future',athlete_id:'a',status:'completed',started_at:'2026-12-08T12:00:00.000Z'}
+  ],
+  logs:[
+   {session_id:'p1',exercise_id:'e',load_kg:50,reps_completed:8},
+   {session_id:'c1',exercise_id:'e',load_kg:60,reps_completed:8},
+   {session_id:'c2',exercise_id:'e',load_kg:90,reps_completed:8},
+   {session_id:'future',exercise_id:'e',load_kg:90,reps_completed:8},
+   {session_id:'c1',exercise_id:'e',load_kg:0,reps_completed:8},
+   {session_id:'c1',exercise_id:'e',load_kg:90,reps_completed:20}
+  ],exerciseById:new Map([['e',{name:'Supino reto'}]])
+ });
+ assert.deepEqual(result.byAthlete.a,{status:'insufficient',improved:0,stable:0,declined:0,comparedExercises:0});
+});
+ 
+test('classifies changes under 2.5 percent as stable',()=>{
+ const result=performance.summarizePerformance({
+  now:new Date('2026-12-07T12:00:00.000Z'),athletes:[{athlete_id:'a'}],
+  sessions:[
+   {id:'p1',athlete_id:'a',status:'completed',started_at:'2026-10-15T12:00:00.000Z'},
+   {id:'p2',athlete_id:'a',status:'completed',started_at:'2026-10-25T12:00:00.000Z'},
+   {id:'c1',athlete_id:'a',status:'completed',started_at:'2026-11-15T12:00:00.000Z'},
+   {id:'c2',athlete_id:'a',status:'completed',started_at:'2026-11-25T12:00:00.000Z'}
+  ],
+  logs:[
+   {session_id:'p1',exercise_id:'e',load_kg:50,reps_completed:8},
+   {session_id:'p2',exercise_id:'e',load_kg:50,reps_completed:8},
+   {session_id:'c1',exercise_id:'e',load_kg:50.5,reps_completed:8},
+   {session_id:'c2',exercise_id:'e',load_kg:50.5,reps_completed:8}
+  ],exerciseById:new Map([['e',{name:'Supino reto'}]])
+ });
+ assert.deepEqual(result.byAthlete.a,{status:'available',improved:0,stable:1,declined:0,comparedExercises:1});
+});
+ 
+test('performance history uses the permission-checked RPC and authorized athlete IDs',()=>{
+ const source=fs.readFileSync('musculacao.js','utf8');
+ const start=source.indexOf('async function renderWeeklySchedule(){');
+ const end=source.indexOf('async function home(){',start);
+ const schedule=source.slice(start,end);
+ assert.match(schedule,/rpc\('nexfit_professional_history_session_links'/);
+ assert.match(schedule,/p_athlete_ids:professionalAthleteIds,p_since:performanceSince/);
+ assert.match(schedule,/from\('training_sessions'\)/);
+ assert.match(schedule,/from\('training_set_logs'\)/);
+ assert.match(schedule,/from\('training_exercises'\)/);
+ assert.match(schedule,/NexfitProfessionalAthletePerformance/);
+ assert.match(schedule,/linkedSessions\.has\(/);
+ assert.doesNotMatch(schedule,/from\('activities'\)\.select\('user_id,notes'\)/);
+});
+
+ 
+test('renders performance comparison as exercise counts without claiming unavailable progress',()=>{
+ const html=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],
+  performanceByAthlete:{a:{status:'available',improved:2,stable:1,declined:0,comparedExercises:3}}
+ });
+ assert.match(html,/2 em evolução/);
+ assert.match(html,/1 estável/);
+ const unavailable=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],performanceError:true
+ });
+ assert.match(unavailable,/Evolução de força indisponível/);
+});
+
+ 
+test('professional history reference RPC enforces active history permission and returns no activity details',()=>{
+ const sql=fs.readFileSync('supabase/migrations/20261207160000_professional_history_session_links.sql','utf8');
+ assert.match(sql,/security definer/i);
+ assert.match(sql,/link\.status = 'active'/);
+ assert.match(sql,/link\.can_view_history = true/);
+ assert.match(sql,/session\.status = 'completed'/);
+ assert.match(sql,/returns table\(athlete_id uuid, session_id uuid\)/);
+ assert.doesNotMatch(sql,/returns table\([^)]*notes/i);
+ assert.match(sql,/revoke all on function public\.nexfit_professional_history_session_links/);
+ assert.match(sql,/grant execute on function public\.nexfit_professional_history_session_links\(uuid\[\], timestamptz\) to authenticated/);
+ assert.match(sql,/session\.started_at >= greatest\(p_since/);
 });
