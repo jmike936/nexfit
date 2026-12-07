@@ -124,10 +124,10 @@ begin
  if not denied then raise exception 'Subworkout/version mismatch was accepted'; end if;
 end $$;
 
--- The authenticated role cannot rewrite attribution or delete slots.
+-- The authenticated role cannot rewrite attribution, move history or delete slots.
 set role authenticated;
 set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000001';
-do $$
+do $history_guard$
 declare denied boolean := false;
 begin
  begin
@@ -136,7 +136,14 @@ begin
  exception when insufficient_privilege then denied := true;
  end;
  if not denied then raise exception 'Authenticated user changed slot attribution'; end if;
-end $$;
+ denied := false;
+ begin
+  update public.training_schedule_slots set planned_for=current_date+8
+  where athlete_id=auth.uid();
+ exception when insufficient_privilege then denied := true;
+ end;
+ if not denied then raise exception 'Authenticated user moved a historical schedule slot'; end if;
+end $history_guard$;
 reset role;
 
 rollback;

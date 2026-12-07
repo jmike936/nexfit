@@ -15,12 +15,13 @@ test('workout home view preserves tabs and active state',()=>{
  assert.ok(html.includes('class="active" data-training-tab="models"'));
  assert.ok(html.includes('data-training-tab="mine"'));
  assert.ok(html.includes('data-training-tab="evolution"'));
+ assert.ok(html.includes('data-training-tab="agenda"'));
  assert.ok(html.includes('aria-label="Treinos"'));
 });
 
 test('workout home view preserves search, program management and access controls',()=>{
  const html=view.renderWorkoutHomeMarkup('mine',field);
- for(const id of ['exerciseEvolution','programSearch','programList','programCategory','programTitle','programDesc','createProgram','professionalProgramFields','athleteEmail','createForAthlete','programManagement','trainingManagementDetails','workoutProgram','workoutTitle','workoutDescription','createWorkout','trainingManagement','professionalAccessDetails','professionalEmail','accessType','requestAccess','accessList','notifications'])assert.ok(html.includes('id="'+id+'"'),id);
+ for(const id of ['exerciseEvolution','weeklyTrainingSchedule','programSearch','programList','programCategory','programTitle','programDesc','createProgram','professionalProgramFields','athleteEmail','createForAthlete','programManagement','trainingManagementDetails','workoutProgram','workoutTitle','workoutDescription','createWorkout','trainingManagement','professionalAccessDetails','professionalEmail','accessType','requestAccess','accessList','notifications'])assert.ok(html.includes('id="'+id+'"'),id);
 });
 
 test('workout home view delegates the four dynamic fields to the supplied field renderer',()=>{
@@ -35,6 +36,15 @@ test('workout home view exposes a frozen CommonJS and browser-global API',()=>{
  assert.equal(globalThis.NexfitWorkoutHomeView,view);
  assert.equal(Object.isFrozen(view),true);
  assert.equal(typeof view.renderWorkoutHomeMarkup,'function');
+});
+
+test('agenda view module is loaded and cached before the strength shell',()=>{
+ const modulePath='./src/workouts/weekly-schedule-view.js?v='+release.build;
+ const strengthPath='./musculacao.js?v='+release.build;
+ assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(serviceWorker.includes(modulePath));
+ assert.match(shell,/NexfitWeeklyScheduleView/);
+ assert.match(shell,/renderWeeklySchedule\(\)/);
 });
 
 test('browser loads and caches workout home view before the strength shell',()=>{

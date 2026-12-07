@@ -97,6 +97,9 @@
  const workoutHomeView=window.NexfitWorkoutHomeView;
  if(!workoutHomeView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de treinos.';return}
  const {renderWorkoutHomeMarkup}=workoutHomeView;
+ const weeklyScheduleView=window.NexfitWeeklyScheduleView;
+ if(!weeklyScheduleView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a agenda semanal.';return}
+ const {getWeekRange,renderWeeklyScheduleMarkup}=weeklyScheduleView;
  const workoutListSorting=window.NexfitWorkoutListSorting;
  if(!workoutListSorting){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a ordenação dos treinos.';return}
  const {sortWorkoutsByLastExecution}=workoutListSorting;
@@ -396,6 +399,26 @@
   #strengthPage .execution-stat>strong{font-size:19px}
   #strengthPage .execution-actions{grid-template-columns:1fr 1fr}
 }
+ #strengthPage .weekly-agenda{display:grid;gap:14px}
+ #strengthPage .weekly-agenda-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:16px}
+ #strengthPage .weekly-agenda-header h3{margin:3px 0;font-size:19px}
+ #strengthPage .weekly-agenda-header p{margin:0;color:#91a0af;font-size:12px}
+ #strengthPage .weekly-agenda-nav{display:flex;align-items:center;gap:6px}
+ #strengthPage .weekly-agenda-nav button{min-width:38px;height:38px;border:1px solid #354454;border-radius:10px;background:#111922;color:#f4f7fa;font-weight:800}
+ #strengthPage .weekly-agenda-form{padding:16px;background:#1a232e;border:1px solid #2b3948;border-radius:16px}
+ #strengthPage .weekly-agenda-fields{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:10px}
+ #strengthPage .weekly-agenda-fields label{margin:0;color:#91a0af;font-size:12px}
+ #strengthPage .weekly-agenda-fields input,#strengthPage .weekly-agenda-fields select{margin-top:6px}
+ #strengthPage .weekly-agenda-list{display:grid;gap:8px}
+ #strengthPage .weekly-agenda-slot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;background:#1a232e;border:1px solid #2b3948;border-radius:13px}
+ #strengthPage .weekly-agenda-slot>div{display:grid;gap:2px}
+ #strengthPage .weekly-agenda-slot strong{color:#b7f34a;font-size:12px;text-transform:capitalize}
+ #strengthPage .weekly-agenda-slot span{font-weight:700}
+ #strengthPage .weekly-agenda-slot small{color:#91a0af}
+ #strengthPage .weekly-agenda-empty{display:grid;gap:5px;padding:25px 16px;text-align:center;background:#1a232e;border:1px dashed #354454;border-radius:14px}
+ #strengthPage .weekly-agenda-empty span,#strengthPage .weekly-agenda-notice{color:#91a0af;font-size:13px}
+ #strengthPage .weekly-agenda-notice{padding:12px 14px;border:1px solid #526b32;border-radius:12px;background:#1c2919}
+ @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}
  `;
  const st=document.createElement('style');st.textContent=css;document.head.append(st);
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
@@ -569,6 +592,90 @@
   await startSession(workoutId,snapshot?.exercises||null,userId,db);
  }
 
+
+ let weeklyScheduleWeekOffset=0;
+ async function renderWeeklySchedule(){
+  const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
+  if(!host||!u||!db)return;
+  const renderUserId=u.id,isSameAccount=()=>userRef()?.id===renderUserId;
+  const week=getWeekRange(new Date(),weeklyScheduleWeekOffset);
+  host.hidden=false;
+  if((u.user_metadata?.account_type||'athlete')==='professional'){
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'A agenda semanal é pessoal do atleta. Abra esta área com a conta do atleta para consultar ou planejar os dias.'});
+   return;
+  }
+  if(!navigator.onLine||window.__nexfitOfflineMode){
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'A agenda precisa de conexão para carregar os dados com segurança. Ela não usa uma cópia offline compartilhada entre contas.'});
+   return;
+  }
+  host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
+  const programs=plans.filter(p=>String(p.athlete_id)===String(renderUserId)&&p.status==='active'&&p.current_version_id);
+  const versionIds=[...new Set(programs.map(p=>String(p.current_version_id)))];
+  const [slotsQuery,workoutsQuery]=await Promise.all([
+   db.from('training_schedule_slots').select('id,athlete_id,program_id,version_id,subworkout_id,planned_for').eq('athlete_id',renderUserId).gte('planned_for',week.start).lte('planned_for',week.end).order('planned_for'),
+   versionIds.length?db.from('training_subworkouts').select('id,title,version_id').in('version_id',versionIds).order('position'):{data:[],error:null}
+  ]);
+  if(!isSameAccount())return;
+  if(slotsQuery.error){
+   const missing=/training_schedule_slots|PGRST205|42P01|schema cache/i.test(slotsQuery.error.message||'');
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:missing?'A agenda está preparada, mas a estrutura segura ainda aguarda ativação no banco. Nenhum dado foi gravado.':'Não foi possível consultar a agenda. Verifique a conexão e tente novamente.'});
+   return;
+  }
+  if(workoutsQuery.error){
+   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível carregar os treinos dos programas ativos.'});
+   return;
+  }
+  const programById=new Map(programs.map(p=>[String(p.id),p]));
+  const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
+  const workouts=(workoutsQuery.data||[]).map(w=>({id:w.id,title:w.title,version_id:w.version_id,program_id:programByVersion.get(String(w.version_id))?.id})).filter(w=>w.program_id);
+  const workoutById=new Map(workouts.map(w=>[String(w.id),w]));
+  const slots=(slotsQuery.data||[]).map(slot=>({
+   ...slot,
+   program_title:programById.get(String(slot.program_id))?.title||'Programa',
+   workout_title:workoutById.get(String(slot.subworkout_id))?.title||'Treino'
+  }));
+  const canEdit=week.end>=week.today;
+  host.innerHTML=renderWeeklyScheduleMarkup({week,slots,programs,workouts,canEdit,notice:canEdit?'':'Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.'});
+  host.querySelectorAll('[data-agenda-week]').forEach(button=>button.onclick=()=>{
+   const delta=Number(button.dataset.agendaWeek);
+   weeklyScheduleWeekOffset=delta===0?0:weeklyScheduleWeekOffset+delta;
+   renderWeeklySchedule();
+  });
+  const form=$('weeklyScheduleForm');
+  if(!form)return;
+  const programSelect=$('weeklyScheduleProgram'),workoutSelect=$('weeklyScheduleWorkout');
+  const filterWorkouts=()=>{
+   const options=Array.from(workoutSelect.options).filter(option=>option.value);
+   options.forEach(option=>{option.hidden=option.dataset.programId!==programSelect.value});
+   const available=options.find(option=>option.dataset.programId===programSelect.value);
+   workoutSelect.value=available?.value||'';
+  };
+  programSelect.onchange=filterWorkouts;
+  filterWorkouts();
+  form.onsubmit=async event=>{
+   event.preventDefault();
+   if(!isSameAccount()||!navigator.onLine)return;
+   const date=$('weeklyScheduleDate').value,selected=workoutSelect.selectedOptions[0];
+   if(!date||date<week.start||date>week.end||!selected||selected.dataset.programId!==programSelect.value){
+    await showWorkoutDialog({title:'Confira o planejamento',message:'Selecione uma data desta semana, um programa e um treino válido.',confirmLabel:'Entendi'});return;
+   }
+   const save=$('weeklyScheduleSave');if(save)save.disabled=true;
+   const result=await db.from('training_schedule_slots').insert({
+    athlete_id:renderUserId,program_id:programSelect.value,version_id:selected.dataset.versionId,
+    subworkout_id:selected.value,planned_for:date,created_by:renderUserId
+   });
+   if(!isSameAccount())return;
+   if(result.error){
+    const duplicate=result.error.code==='23505';
+    await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:duplicate?'Esse treino já está planejado para essa data. Escolha outro dia ou treino.':(result.error.message||'Tente novamente.'),confirmLabel:'Entendi',danger:true});
+    if(save)save.disabled=false;
+    return;
+   }
+   await showWorkoutDialog({title:'Treino planejado',message:'O treino foi adicionado à sua agenda semanal.',confirmLabel:'Continuar'});
+   if(!isSameAccount())return;
+   await renderWeeklySchedule();
+  };
+ }
  async function home(){
   const db=dbRef(),u=userRef();if(!db||!u){shell('Meus Treinos','<div class="panel muted">Faça login para acessar seus programas.</div>');return}
   const isSameAccount=()=>userRef()?.id===u.id;
@@ -625,18 +732,25 @@
   if(q.error){
    window.__nexfitOfflineMode=true;
    try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch{plans=[]}
+   if(activeTrainingTab==='agenda'){
+    $('weeklyTrainingSchedule').hidden=false;$('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=true;$('programList').hidden=true;
+    await renderWeeklySchedule();return;
+   }
    if(!plans.length){$('programList').textContent='Não foi possível carregar os programas. Conecte-se à internet e tente novamente.';return}
    $('programList').innerHTML='<p class="muted">Modo offline · programas salvos neste aparelho.</p>';
-   $('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=false;$('programList').hidden=false;
+   $('exerciseEvolution').hidden=true;$('weeklyTrainingSchedule').hidden=true;$('programSearch').parentElement.hidden=false;$('programList').hidden=false;
    await renderProgramList();
    return;
   }
   plans=q.data||[];
   try{localStorage.setItem('nexfit-offline-programs:'+u.id,JSON.stringify(plans))}catch(error){console.warn('Não foi possível guardar os programas offline',error)}
   populateProgramSelectors();renderProgramManagement();if(!isSameAccount())return;
-  const evolutionView=activeTrainingTab==='evolution';
-  $('exerciseEvolution').hidden=!evolutionView;$('programSearch').parentElement.hidden=evolutionView;$('programList').hidden=evolutionView;
-  if(evolutionView){
+  const evolutionView=activeTrainingTab==='evolution',agendaView=activeTrainingTab==='agenda';
+  $('exerciseEvolution').hidden=!evolutionView;$('weeklyTrainingSchedule').hidden=!agendaView;
+  $('programSearch').parentElement.hidden=evolutionView||agendaView;$('programList').hidden=evolutionView||agendaView;
+  if(agendaView){
+   await renderWeeklySchedule();if(!isSameAccount())return;
+  }else if(evolutionView){
    try{
     if(typeof window.renderNexfitExerciseEvolution!=='function'){
      $('exerciseEvolution').textContent='Preparando histórico de evolução…';
