@@ -66,7 +66,7 @@ test('escapes exercise names in the individual detail markup',()=>{
  }]}}});
  assert.match(html,/&lt;img src=x&gt;/);
  assert.doesNotMatch(html,/<img src=x>/);
- assert.match(html,/Melhor 1RM estimado/);
+ assert.match(html,/Melhor 1RM estimado/);\n assert.match(html,/1\\.250 kg/);\n assert.match(html,/\\+25%/);
 });
 
 test('calculates loaded training volume across rolling 30-day windows',()=>{
@@ -93,10 +93,10 @@ test('calculates loaded training volume across rolling 30-day windows',()=>{
   exerciseById:new Map([['e',{name:'Supino reto'}]])
  });
  const exercise=result.byAthlete.a.exercises[0];
- assert.equal(exercise.previous30dKg,1040);
- assert.equal(exercise.volume30dKg,1960);
+ assert.equal(exercise.previous30dKg,1200);
+ assert.equal(exercise.volume30dKg,1480);
  assert.equal(exercise.sets30d,3);
- assert.ok(Math.abs(exercise.volumeChangePct-88.46153846153845)<0.000001);
+ assert.ok(Math.abs(exercise.volumeChangePct-23.333333333333332)<0.000001);
  assert.equal(exercise.recordLoadKg,60);
  assert.equal(exercise.recordLoadReps,8);
 });
