@@ -53,7 +53,7 @@
   const catalog=options.catalog||null;
   const athleteName=escapeHtml(options.athleteName||'Atleta');
   const returnUrl=escapeHtml(options.returnUrl||'./');
-  const logoUrl=escapeHtml(options.logoUrl||'./assets/nexfit-neon-logo.svg');
+  const logoUrl=escapeHtml(options.logoUrl||'./assets/nexfit-neon-logo-black.webp');
   const metricRows=assessments.map(assessment=>measurements.filter(row=>row.assessment_id===assessment.id));
   const knownMetrics=catalog?.METRICS||[];
   const metricKeys=[...new Set(metricRows.flat().map(row=>row.metric_key))];
