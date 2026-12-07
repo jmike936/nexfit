@@ -62,16 +62,16 @@
   let acuteLoad=0,total28DayLoad=0;
   const weekly=[];
   for(let offset=0;offset<28;offset++){
-   const day=reference-offset,load=daily.get(day)||0;
+   const day=reference-offset*DAY_MS,load=daily.get(day)||0;
    total28DayLoad+=load;
    if(offset<7)acuteLoad+=load;
   }
   for(let week=0;week<4;week++){
    let load=0;
-   for(let offset=week*7;offset<(week+1)*7;offset++)load+=daily.get(reference-offset)||0;
+   for(let offset=week*7;offset<(week+1)*7;offset++)load+=daily.get(reference-offset*DAY_MS)||0;
    weekly.push({daysAgo:week*7,load});
   }
-  let previousThreeWeekLoad=0;for(let offset=7;offset<28;offset++)previousThreeWeekLoad+=daily.get(reference-offset)||0;
+  let previousThreeWeekLoad=0;for(let offset=7;offset<28;offset++)previousThreeWeekLoad+=daily.get(reference-offset*DAY_MS)||0;
   const chronicWeeklyAverage=previousThreeWeekLoad/3,historyDays=oldestDay===null?0:Math.floor((reference-oldestDay)/DAY_MS)+1,hasFourWeekHistory=historyDays>=28;
   return {acuteLoad,chronicWeeklyAverage,acuteToChronicRatio:hasFourWeekHistory&&chronicWeeklyAverage>0?acuteLoad/chronicWeeklyAverage:null,total28DayLoad,weekly,historyDays,hasFourWeekHistory,sessionCount};
  }
