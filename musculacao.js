@@ -638,7 +638,8 @@
    #strengthPage .activity-calendar-marker.nexfit{width:24px;height:24px;object-fit:contain;background:transparent;border-radius:5px}
    #strengthPage .activity-calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:#91a0af;font-size:11px}
    #strengthPage .activity-calendar-legend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#b7f34a;color:#17200b}
-   #strengthPage .activity-calendar-hint,#strengthPage .activity-calendar-notice{color:#91a0af;font-size:13px;margin:0}
+   #strengthPage .activity-calendar-hint,#strengthPage .activity-calendar-notice,#strengthPage .activity-calendar-empty{color:#91a0af;font-size:13px;margin:0}
+   #strengthPage .activity-calendar-empty{padding:13px 15px;border:1px dashed #354454;border-radius:12px;background:#18212b}
    #strengthPage .activity-calendar-details{padding:15px;background:#18212b;border:1px solid #2b3948;border-radius:14px}
    #strengthPage .activity-calendar-details>header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
    #strengthPage .activity-calendar-details h3{margin:3px 0}
