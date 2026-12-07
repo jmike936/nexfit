@@ -620,7 +620,7 @@
   const renderUserId=u.id,renderGeneration=++weeklyScheduleRenderGeneration,isCurrent=()=>userRef()?.id===renderUserId&&weeklyScheduleRenderGeneration===renderGeneration;
   const detectedTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
   const isProfessional=(u.user_metadata?.account_type||'athlete')==='professional';
-  let targetAthleteId=renderUserId,professionalAthleteIds=[];
+  let targetAthleteId=renderUserId,professionalAthleteIds=[],professionalAthletes=[];
   host.hidden=false;
   if(isProfessional){
    const [accessQuery,partiesQuery]=await Promise.all([
@@ -638,7 +638,7 @@
    const partyNames=new Map((Array.isArray(partiesQuery.data)?partiesQuery.data:[])
     .filter(party=>party?.party_role==='athlete'&&allowedAthleteIds.has(String(party.party_id||'')))
     .map(party=>[String(party.party_id),String(party.display_name||'').trim()]));
-   const professionalAthletes=professionalAthleteIds.map(athlete_id=>({athlete_id,display_name:partyNames.get(athlete_id)||''}));
+   professionalAthletes=professionalAthleteIds.map(athlete_id=>({athlete_id,display_name:partyNames.get(athlete_id)||''}));
    if(!professionalAthleteIds.length){
     const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
     host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Nenhum atleta com vínculo ativo e permissão de consulta ao histórico.'});return;
