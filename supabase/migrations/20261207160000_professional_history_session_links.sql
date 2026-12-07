@@ -1,6 +1,6 @@
 -- NEXFIT | Return only session references for explicitly authorized professional history.
 -- The function crosses activities RLS without exposing activity notes or other fields.
-create or replace function public.nexfit_professional_history_session_links(p_athlete_ids uuid[])
+create or replace function public.nexfit_professional_history_session_links(p_athlete_ids uuid[], p_since timestamptz)
 returns table(athlete_id uuid, session_id uuid)
 language sql
 stable
@@ -24,6 +24,8 @@ as $$
     on session.id = marker.referenced_session_id::uuid
    and session.athlete_id = activity.user_id
    and session.status = 'completed'
+   and session.started_at >= pg_catalog.greatest(p_since, pg_catalog.now() - interval '60 days')
+   and session.started_at <= pg_catalog.now()
   where (select auth.uid()) is not null
     and coalesce(pg_catalog.cardinality(p_athlete_ids), 0) between 1 and 500
     and activity.user_id = any(p_athlete_ids)
@@ -31,5 +33,5 @@ as $$
     and marker.referenced_session_id is not null;
 $$;
 
-revoke all on function public.nexfit_professional_history_session_links(uuid[]) from public;
+revoke all on function public.nexfit_professional_history_session_links(uuid[], timestamptz) from public;
 grant execute on function public.nexfit_professional_history_session_links(uuid[]) to authenticated;
