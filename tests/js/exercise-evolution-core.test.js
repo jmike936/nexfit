@@ -205,3 +205,33 @@ test('recent trend applies the neutral threshold symmetrically',()=>{
  assert.equal(summarizeRecentTrend(points.map(point=>({...point,value:point.sessionId[0]==='p'?100:97})),3,3).direction,'decrease');
  assert.equal(summarizeRecentTrend(points.map(point=>({...point,value:point.sessionId[0]==='p'?100:102.9})),3,3).direction,'stable');
 });
+
+
+test('recent trend ignores missing and empty values instead of treating them as zero',()=>{
+ const points=[
+  {sessionId:'a',date:'2026-01-01',value:100},
+  {sessionId:'b',date:'2026-01-02',value:100},
+  {sessionId:'c',date:'2026-01-03',value:100},
+  {sessionId:'d',date:'2026-01-04',value:null},
+  {sessionId:'e',date:'2026-01-05',value:''},
+  {sessionId:'f',date:'2026-01-06',value:'   '}
+ ];
+ const result=summarizeRecentTrend(points);
+ assert.equal(result.eligible,false);
+ assert.equal(result.recentSessions,0);
+ assert.equal(result.previousSessions,3);
+});
+
+test('recent trend keeps numeric strings and real zero values valid',()=>{
+ const points=[
+  {sessionId:'a',date:'2026-01-01',value:'10'},
+  {sessionId:'b',date:'2026-01-02',value:'10'},
+  {sessionId:'c',date:'2026-01-03',value:'10'},
+  {sessionId:'d',date:'2026-01-04',value:0},
+  {sessionId:'e',date:'2026-01-05',value:0},
+  {sessionId:'f',date:'2026-01-06',value:0}
+ ];
+ const result=summarizeRecentTrend(points);
+ assert.equal(result.eligible,true);
+ assert.equal(result.direction,'decrease');
+});
