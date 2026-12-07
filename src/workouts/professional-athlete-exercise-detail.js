@@ -113,7 +113,7 @@
   return {available:true,byAthlete};
  }
  function escapeHtml(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
- function renderExerciseDetail({athleteId,detailByAthlete={},volumeByAthlete={},error=false}={}){
+ function renderExerciseDetail({athleteId,detailByAthlete={},volumeByAthlete={},volumeError=false,error=false}={}){
   if(error)return '<p class="professional-athlete-detail-note">Histórico por exercício indisponível no momento.</p>';
   const summary=detailByAthlete?.[String(athleteId||'')];
   if(!summary||summary.status!=='available')return '<p class="professional-athlete-detail-note">Ainda não há sessões suficientes com cargas válidas para detalhar os exercícios.</p>';
@@ -123,7 +123,7 @@
    const coords=values.map((value,index)=>{const x=8+(index/(Math.max(1,values.length-1)))*184,y=48-((value-min)/range)*34;return {x,y}});
    const polyline=coords.map(point=>point.x+','+point.y).join(' ');
    const latest=item.latest,record=item.record,volume=volumeByAthlete?.[String(athleteId||'')]?.exercises?.find(entry=>String(entry.exerciseId)===String(item.exerciseId));
-   const volumeLabel=volume?fmt(volume.volume30dKg)+' kg':'—',previousLabel=volume&&volume.previous30dKg>0?fmt(volume.previous30dKg)+' kg':'Sem base anterior',changeLabel=volume&&volume.volumeChangePct!==null?(volume.volumeChangePct>0?'+':'')+fmt(volume.volumeChangePct)+'%':'—';
+   const volumeLabel=volumeError?'Indisponível':volume?fmt(volume.volume30dKg)+' kg':'—',previousLabel=volumeError?'Indisponível':volume&&volume.previous30dKg>0?fmt(volume.previous30dKg)+' kg':'Sem base anterior',changeLabel=volumeError?'Indisponível':volume&&volume.volumeChangePct!==null?(volume.volumeChangePct>0?'+':'')+fmt(volume.volumeChangePct)+'%':'—';
    return '<article class="professional-athlete-detail-exercise"><div class="professional-athlete-detail-heading"><strong>'+escapeHtml(item.name)+'</strong><small>'+item.sessionCount+' sessões · '+item.points.length+' recentes</small></div><svg class="professional-athlete-detail-chart" viewBox="0 0 200 56" role="img" aria-label="Tendência da força estimada de '+escapeHtml(item.name)+'"><line x1="8" y1="49" x2="192" y2="49"></line><polyline points="'+polyline+'"></polyline>'+coords.map(point=>'<circle cx="'+point.x+'" cy="'+point.y+'" r="2.8"></circle>').join('')+'</svg><div class="professional-athlete-detail-metrics"><span><small>Última carga</small><b>'+fmt(latest.loadKg)+' kg × '+latest.reps+'</b></span><span><small>Melhor 1RM estimado</small><b>'+fmt(record.estimated1RM)+' kg</b></span><span><small>Volume · 30 dias</small><b>'+volumeLabel+'</b></span><span><small>30 dias anteriores</small><b>'+previousLabel+'</b></span><span><small>Variação de volume</small><b>'+changeLabel+'</b></span></div><small class="professional-athlete-detail-foot">Melhor marca em '+new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium'}).format(new Date(record.date))+' · estimativa Epley</small></article>';
   }).join('')+'</div>';
  }
