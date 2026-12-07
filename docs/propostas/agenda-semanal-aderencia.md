@@ -193,3 +193,12 @@ A migration cria a tabela `training_schedule_slots` sem backfill e sem alterar r
 ### Limites desta entrega
 
 Esta é a camada de persistência e autorização. Ainda não há tela, repetição semanal, cancelamento, sincronização offline nem indicador visual ligado à nova tabela. A migration não foi aplicada no Supabase real. O rollback preparado remove primeiro a tabela e depois as constraints auxiliares; ele falhará de forma segura se outro objeto passar a depender delas.
+
+
+## Ajuste de proteção do histórico — 07/12/2026
+
+Na revisão da primeira migration, a data planejada foi confirmada como uma data local do atleta, enquanto o banco não possui ainda uma fonte confiável do fuso IANA atual por atleta. Por isso, usar `CURRENT_DATE` do PostgreSQL para decidir se um slot é passado poderia permitir ou bloquear alterações no dia errado.
+
+A migration complementar `20261207130000_training_schedule_slots_lock_history.sql` remove a policy de UPDATE e revoga UPDATE de `authenticated`. Até existir um contrato de fuso horário por atleta e semântica explícita de cancelamento, o cliente pode consultar e inserir slots, mas não mover nem apagar registros. Isso protege o histórico em vez de presumir que o fuso da conexão corresponde ao fuso do atleta.
+
+A interface inicial adiciona somente slots em datas a partir de hoje e deixa semanas anteriores em modo de consulta. A repetição semanal, edição, cancelamento e cálculo de aderência ficam para uma fatia posterior, com o fuso IANA resolvido de ponta a ponta.
