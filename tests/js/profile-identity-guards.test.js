@@ -46,8 +46,9 @@ test('profile confirms birth date once, keeps it immutable, and removes duplicat
   assert.ok(details.includes('id="profileBirthDateHint"'));
   assert.ok(!details.includes('id="profileWeight"'));
 
-  const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-    .find(([, attributes, body]) => !/\\bsrc\\s*=/.test(attributes) && body.trim())?.[2] || '';
+  const inlineStart = html.lastIndexOf('<script>');
+  const inlineEnd = html.indexOf('</script>', inlineStart);
+  const inline = inlineStart >= 0 && inlineEnd > inlineStart ? html.slice(inlineStart + 8, inlineEnd) : '';
   assert.ok(inline.includes("$('profileBirthDate').disabled=Boolean(meta.birth_date)"));
   assert.ok(inline.includes("birth=meta.birth_date||$('profileBirthDate').value"));
   assert.ok(!inline.includes('weight_kg:weight'));
