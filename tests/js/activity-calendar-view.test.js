@@ -14,10 +14,13 @@ test('activities are grouped by local activity date and invalid dates are ignore
  const grouped=view.groupActivities([
   {id:'a',activity_date:'2026-12-01',sport:'Natação'},
   {id:'b',activity_date:'2026-12-01',sport:'Musculação'},
-  {id:'c',activity_date:'invalid',sport:'Corrida'}
+  {id:'c',activity_date:'invalid',sport:'Corrida'},
+  {id:'d',activity_date:'2026-02-30',sport:'Corrida'},
+  {id:'e',activity_date:'2026-13-01',sport:'Corrida'},
+  {id:'f',activity_date:'2024-02-29T12:00:00Z',sport:'Corrida'}
  ]);
  assert.equal(grouped.get('2026-12-01').length,2);
- assert.equal(grouped.size,1);
+ assert.equal(grouped.size,2);\n assert.equal(grouped.get('2024-02-29').length,1);\n assert.equal(view.isValidDate('2024-02-29'),true);\n assert.equal(view.isValidDate('2026-02-29'),false);\n assert.equal(view.isValidDate('2026-02-30'),false);
 });
 
 test('calendar uses modality icon for one activity and NEXFIT mark for multiple activities',()=>{
