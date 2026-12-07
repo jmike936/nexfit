@@ -409,7 +409,7 @@
  #strengthPage .weekly-agenda-nav{display:flex;align-items:center;gap:6px}
  #strengthPage .weekly-agenda-nav button{min-width:38px;height:38px;border:1px solid #354454;border-radius:10px;background:#111922;color:#f4f7fa;font-weight:800}
  #strengthPage .weekly-agenda-form{padding:16px;background:#1a232e;border:1px solid #2b3948;border-radius:16px}
- #strengthPage .weekly-agenda-fields{display:grid;grid-template-columns:1fr 1.2fr 1.2fr;gap:10px}
+ #strengthPage .weekly-agenda-fields{display:grid;grid-template-columns:1fr 1.2fr 1.2fr .8fr;gap:10px}
  #strengthPage .weekly-agenda-fields label{margin:0;color:#91a0af;font-size:12px}
  #strengthPage .weekly-agenda-fields input,#strengthPage .weekly-agenda-fields select{margin-top:6px}
  #strengthPage .weekly-agenda-list{display:grid;gap:8px}
