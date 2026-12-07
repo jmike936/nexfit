@@ -85,3 +85,12 @@ test('does not expose editor for read-only or missing schema states',()=>{
  assert.doesNotMatch(html,/weeklyScheduleForm/);
  assert.match(html,/Agenda indisponível/);
 });
+
+test('renders only linked professional athletes and escapes selector values',()=>{
+ const html=view.renderProfessionalAthleteSelector(['athlete-b','athlete-a','athlete-a'],'athlete-b');
+ assert.match(html,/Atleta vinculado 1/);
+ assert.match(html,/Atleta vinculado 2/);
+ assert.match(html,/value="athlete-b" selected/);
+ assert.equal((html.match(/<option/g)||[]).length,2);
+ assert.equal(view.renderProfessionalAthleteSelector([],''),'');
+});
