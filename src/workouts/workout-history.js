@@ -119,7 +119,8 @@ async function show(id,editing=false){
    if(!isCurrent()||button.disabled)return;
    const exerciseId=button.dataset.vbtProfile,resultBox=m.querySelector('[data-vbt-profile-result="'+exerciseId+'"]');
    if(!resultBox)return;
-   button.disabled=true;button.textContent='Calculando perfil…';resultBox.hidden=false;resultBox.textContent='Buscando séries com velocidade registrada…';
+   const setProfileButtonState=(disabled,label)=>{const currentButton=m.querySelector('[data-vbt-profile="'+exerciseId+'"]');if(currentButton){currentButton.disabled=disabled;currentButton.textContent=label}};
+   setProfileButtonState(true,'Calculando perfil…');resultBox.hidden=false;resultBox.textContent='Buscando séries com velocidade registrada…';
    try{
     const query=await dbx.from('training_set_logs').select('load_kg,velocity_reps,velocity_source').eq('exercise_id',exerciseId).not('velocity_reps','is',null).not('load_kg','is',null);
     if(!isCurrent())return;
@@ -143,7 +144,7 @@ async function show(id,editing=false){
     const target=resultBox.querySelector('[data-vbt-target]'),estimate=resultBox.querySelector('[data-vbt-estimate]'),output=resultBox.querySelector('[data-vbt-estimate-result]');
     estimate.onclick=()=>{const value=Number(String(target.value).replace(',','.'));if(!target.value.trim()||!Number.isFinite(value)){output.textContent='Informe uma velocidade-alvo válida.';return}const load=core.estimateLoadAtVelocity(profile,value);output.textContent=load===null?'Velocidade fora da faixa medida. Não será feita extrapolação.':'Carga estimada: '+fmt(load)+' kg. Use como referência do modelo, não como prescrição automática.'};
    }catch(error){if(isCurrent())resultBox.textContent='Não foi possível calcular o perfil: '+String(error?.message||error)}
-   finally{if(isCurrent()){button.disabled=false;button.textContent='Atualizar perfil carga–velocidade'}}
+   finally{if(isCurrent())setProfileButtonState(false,'Atualizar perfil carga–velocidade')}
   }));
  m.querySelector('#whEdit').style.display=editing?'none':'inline-block';m.querySelector('#whEditTimes').style.display=editing?'none':'inline-grid';m.querySelector('#whSave').style.display=editing?'inline-block':'none';m.querySelector('#whEdit').onclick=()=>{if(isCurrent())show(id,true)};m.querySelector('#whEditTimes').style.display=editing?'none':'inline-grid';m.querySelector('#whEditTimes').onclick=()=>{if(isCurrent())showTimeEditor(id)};
  const previousSaveButton=m.querySelector('#whSave');
