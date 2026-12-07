@@ -60,13 +60,15 @@ test('requires at least two valid sessions and caps the number of exercises and 
  assert.equal(result.byAthlete.a.exercises[0].points.length,5);
 });
 
-test('escapes exercise names in the individual detail markup',()=>{
+test('escapes exercise names and renders exercise volume metrics',()=>{
  const html=detail.renderExerciseDetail({athleteId:'a',detailByAthlete:{a:{status:'available',exercises:[{
-  name:'<img src=x>',sessionCount:2,latest:{loadKg:50,reps:8},record:{estimated1RM:63.3,date:'2026-12-05T12:00:00.000Z'},points:[{estimated1RM:60},{estimated1RM:63}]
- }]}}});
+  exerciseId:'e',name:'<img src=x>',sessionCount:2,latest:{loadKg:50,reps:8},record:{estimated1RM:63.3,date:'2026-12-05T12:00:00.000Z'},points:[{estimated1RM:60},{estimated1RM:63}]
+ }]}},volumeByAthlete:{a:{exercises:[{exerciseId:'e',volume30dKg:1250,previous30dKg:1000,volumeChangePct:25}]}}});
  assert.match(html,/&lt;img src=x&gt;/);
  assert.doesNotMatch(html,/<img src=x>/);
- assert.match(html,/Melhor 1RM estimado/);\n assert.match(html,/1\\.250 kg/);\n assert.match(html,/\\+25%/);
+ assert.match(html,/Melhor 1RM estimado/);
+ assert.match(html,/1\.250 kg/);
+ assert.match(html,/\+25%/);
 });
 
 test('calculates loaded training volume across rolling 30-day windows',()=>{
