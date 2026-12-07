@@ -46,10 +46,10 @@ test('profile confirms birth date once, keeps it immutable, and removes duplicat
   assert.match(details, /id="profileBirthDateHint"/);
   assert.doesNotMatch(details, /id="profileWeight"/);
 
-  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\\S]*?)<\/script\s*>/gi)]
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
     .find(([, attributes, body]) => !/\bsrc\s*=/.test(attributes) && body.trim())?.[2] || '';
   assert.match(inline, /profileBirthDate'\)\.disabled=Boolean\(meta\.birth_date\)/);
   assert.match(inline, /birth=meta\.birth_date\|\|\$\('profileBirthDate'\)\.value/);
   assert.doesNotMatch(inline, /weight_kg:weight/);
-  assert.match(html, /data-profile-action="settings"[\s\\S]*?viewBox="0 0 24 24" aria-hidden="true"[\s\\S]*?circle cx="12" cy="12" r="3"/);
+  assert.match(html, /data-profile-action="settings"[\s\S]*?viewBox="0 0 24 24" aria-hidden="true"[\s\\S]*?circle cx="12" cy="12" r="3"/);
 });
