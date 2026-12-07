@@ -55,4 +55,11 @@ test('sport icons recognize the supported activity categories',()=>{
  assert.equal(view.sportIcon('Corrida'),'🏃');
  assert.equal(view.sportIcon('Ciclismo'),'🚴');
  assert.equal(view.sportIcon('Caminhada'),'🚶');
+ assert.equal(view.sportIcon('Futebol'),'⚽');
+ assert.equal(view.sportIcon('Basquete'),'🏀');
+ assert.equal(view.sportIcon('Vôlei'),'🏐');
+ assert.equal(view.sportIcon('Tênis'),'🎾');
+ assert.equal(view.sportIcon('Boxe'),'🥊');
+ assert.equal(view.sportIcon('Yoga'),'🧘');
+ assert.equal(view.sportIcon('Modalidade personalizada'),'🏅');
 });
