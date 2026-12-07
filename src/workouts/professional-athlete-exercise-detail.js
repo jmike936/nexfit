@@ -6,7 +6,7 @@
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
  'use strict';
  const DAY_MS=86400000;
- const normalize=value=>String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/\\s+/g,' ').trim().toLocaleLowerCase('pt-BR');
+ const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR');
  const median=values=>{const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b);if(!sorted.length)return null;const mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2};
  function summarizeExerciseHistory({athletes=[],sessions=[],logs=[],exerciseById=new Map(),now=new Date(),days=90,maxExercises=20,maxSessions=12}={}){
   const reference=now instanceof Date?now:new Date(now);
