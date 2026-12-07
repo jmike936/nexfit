@@ -1,9 +1,10 @@
 /* NEXFIT | Pure builder for a completed workout session summary. */
 (function(root,factory){
- const api=factory();
+ const loadCore=typeof module==='object'&&module.exports?require('../wellness/session-load-core.js'):null;
+ const api=factory(typeof globalThis!=='undefined'?globalThis:null,loadCore);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.NexfitWorkoutCompletionSummaryBuilder=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(){
+})(typeof globalThis!=='undefined'?globalThis:null,function(root,loadCore){
  'use strict';
  function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced,sessionRpe=null}){
   const completedLogs=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0);
@@ -32,9 +33,13 @@
     bestLoadKg:loads.length?Math.max(...loads):0
    };
   }).filter(Boolean);
-  const validSessionRpe=Number.isFinite(Number(sessionRpe))&&Number(sessionRpe)>=1&&Number(sessionRpe)<=10?Number(sessionRpe):null;
-  const durationSeconds=Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime())/1000));
-  const sessionLoad=validSessionRpe!==null&&durationSeconds>0?Math.round(validSessionRpe*(durationSeconds/60)*10)/10:null;
+  const elapsedMs=new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime();
+  const durationSeconds=Number.isFinite(elapsedMs)?Math.max(0,Math.round(elapsedMs/1000)):0;
+  const core=loadCore||root?.NexfitSessionLoadCore;
+  let validSessionRpe=null,sessionLoad=null;
+  if(core&&sessionRpe!==null&&sessionRpe!==undefined&&durationSeconds>0){
+   try{const calculated=core.calculateSessionLoad({rpe:sessionRpe,durationSeconds});validSessionRpe=calculated.rpe;sessionLoad=Math.round(calculated.load*10)/10}catch{}
+  }
   return {
    workoutTitle,
    startedAt:startedAt||finishedAt,
