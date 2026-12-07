@@ -120,5 +120,25 @@
   const weeks=[...weekSet].sort();
   return {weeks,groups:[...groups.values()].sort((a,b)=>b.totalSets-a.totalSets||a.muscle.localeCompare(b.muscle,'pt-BR'))};
  }
- return {canonicalMuscle,weekStartKey,aggregateWeeklyActivity,aggregateWeeklyVolume,estimateOneRepMax,compareCalendarActivity};
+ function summarizeRecentTrend(points=[],windowSize=3,neutralThresholdPercent=3){
+  const size=Number.isInteger(windowSize)&&windowSize>0?windowSize:3;
+  const threshold=Number.isFinite(Number(neutralThresholdPercent))&&Number(neutralThresholdPercent)>=0?Number(neutralThresholdPercent):3;
+  const bySession=new Map();
+  for(const point of Array.isArray(points)?points:[]){
+   const id=String(point?.sessionId??''),value=Number(point?.value);
+   if(!id||!Number.isFinite(value)||value<0)continue;
+   const previous=bySession.get(id);
+   if(!previous||String(point.date||'')>String(previous.date||''))bySession.set(id,{sessionId:id,date:String(point.date||''),value});
+  }
+  const ordered=[...bySession.values()].sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  if(ordered.length<size*2)return Object.freeze({eligible:false,direction:'insufficient',changePercent:null,recentAverage:null,previousAverage:null,recentSessions:Math.min(size,ordered.length),previousSessions:Math.max(0,ordered.length-size)});
+  const previous=ordered.slice(-(size*2),-size),recent=ordered.slice(-size);
+  const average=rows=>rows.reduce((sum,row)=>sum+row.value,0)/rows.length;
+  const previousAverage=average(previous),recentAverage=average(recent);
+  if(previousAverage<=0)return Object.freeze({eligible:false,direction:'insufficient',changePercent:null,recentAverage,previousAverage,recentSessions:size,previousSessions:size});
+  const changePercent=(recentAverage-previousAverage)/previousAverage*100;
+  const direction=changePercent>=threshold?'increase':changePercent<=-threshold?'decrease':'stable';
+  return Object.freeze({eligible:true,direction,changePercent,recentAverage,previousAverage,recentSessions:size,previousSessions:size});
+ }
+ return {canonicalMuscle,weekStartKey,aggregateWeeklyActivity,aggregateWeeklyVolume,estimateOneRepMax,compareCalendarActivity,summarizeRecentTrend};
 });
