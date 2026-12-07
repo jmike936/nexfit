@@ -733,18 +733,25 @@
   if(q.error){
    window.__nexfitOfflineMode=true;
    try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch{plans=[]}
+   if(activeTrainingTab==='agenda'){
+    $('weeklyTrainingSchedule').hidden=false;$('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=true;$('programList').hidden=true;
+    await renderWeeklySchedule();return;
+   }
    if(!plans.length){$('programList').textContent='Não foi possível carregar os programas. Conecte-se à internet e tente novamente.';return}
    $('programList').innerHTML='<p class="muted">Modo offline · programas salvos neste aparelho.</p>';
-   $('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=false;$('programList').hidden=false;
+   $('exerciseEvolution').hidden=true;$('weeklyTrainingSchedule').hidden=true;$('programSearch').parentElement.hidden=false;$('programList').hidden=false;
    await renderProgramList();
    return;
   }
   plans=q.data||[];
   try{localStorage.setItem('nexfit-offline-programs:'+u.id,JSON.stringify(plans))}catch(error){console.warn('Não foi possível guardar os programas offline',error)}
   populateProgramSelectors();renderProgramManagement();if(!isSameAccount())return;
-  const evolutionView=activeTrainingTab==='evolution';
-  $('exerciseEvolution').hidden=!evolutionView;$('programSearch').parentElement.hidden=evolutionView;$('programList').hidden=evolutionView;
-  if(evolutionView){
+  const evolutionView=activeTrainingTab==='evolution',agendaView=activeTrainingTab==='agenda';
+  $('exerciseEvolution').hidden=!evolutionView;$('weeklyTrainingSchedule').hidden=!agendaView;
+  $('programSearch').parentElement.hidden=evolutionView||agendaView;$('programList').hidden=evolutionView||agendaView;
+  if(agendaView){
+   await renderWeeklySchedule();if(!isSameAccount())return;
+  }else if(evolutionView){
    try{
     if(typeof window.renderNexfitExerciseEvolution!=='function'){
      $('exerciseEvolution').textContent='Preparando histórico de evolução…';
