@@ -9,7 +9,8 @@ test('calculates session load as sRPE multiplied by duration in minutes',()=>{
  assert.equal(result.load,420);
 });
 test('accepts RPE boundaries and rejects invalid effort or duration',()=>{
- assert.equal(calculateSessionLoad({rpe:0,durationSeconds:60}).load,0);
+ assert.equal(calculateSessionLoad({rpe:1,durationSeconds:60}).load,1);
+ assert.throws(()=>calculateSessionLoad({rpe:0,durationSeconds:60}),RangeError);
  assert.equal(calculateSessionLoad({rpe:10,durationSeconds:60}).load,10);
  assert.throws(()=>calculateSessionLoad({rpe:10.1,durationSeconds:60}),RangeError);
  assert.throws(()=>calculateSessionLoad({rpe:-1,durationSeconds:60}),RangeError);
@@ -21,13 +22,15 @@ test('summarizes acute seven-day load and four-week chronic weekly average',()=>
   {date:'2026-12-03T09:00:00Z',rpe:5,durationSeconds:3600},
   {date:'2026-11-30T09:00:00Z',rpe:5,durationSeconds:3600},
   {date:'2026-11-20T09:00:00Z',rpe:5,durationSeconds:3600},
-  {date:'2026-11-10T09:00:00Z',rpe:5,durationSeconds:3600},
+  {date:'2026-11-06T09:00:00Z',rpe:5,durationSeconds:3600},
   {date:'2026-11-01T09:00:00Z',rpe:10,durationSeconds:3600}
  ],reference);
  assert.equal(result.acuteLoad,600);
  assert.equal(result.total28DayLoad,1200);
- assert.equal(result.chronicWeeklyAverage,300);
- assert.equal(result.acuteToChronicRatio,2);
+ assert.equal(result.chronicWeeklyAverage,200);
+ assert.equal(result.acuteToChronicRatio,3);
+ assert.equal(result.hasFourWeekHistory,true);
+ assert.equal(result.historyDays,28);
  assert.equal(result.weekly.length,4);
 });
 test('ignores invalid, future and older-than-28-day records',()=>{
@@ -169,4 +172,15 @@ test('rejects impossible calendar dates inside ISO timestamps',()=>{
  ],'2026-03-10T12:00:00Z','UTC');
  assert.equal(result.total28DayLoad,300);
  assert.equal(result.acuteLoad,0);
+});
+
+test('withholds the acute-to-chronic comparison until a full 28-day history exists',()=>{
+ const result=summarizeLoad([
+  {date:'2026-12-03',rpe:7,durationSeconds:3600},
+  {date:'2026-11-20',rpe:5,durationSeconds:3600}
+ ],'2026-12-03','UTC');
+ assert.equal(result.historyDays,14);
+ assert.equal(result.hasFourWeekHistory,false);
+ assert.equal(result.acuteToChronicRatio,null);
+ assert.equal(result.sessionCount,2);
 });
