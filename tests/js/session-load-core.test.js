@@ -9,7 +9,8 @@ test('calculates session load as sRPE multiplied by duration in minutes',()=>{
  assert.equal(result.load,420);
 });
 test('accepts RPE boundaries and rejects invalid effort or duration',()=>{
- assert.equal(calculateSessionLoad({rpe:0,durationSeconds:60}).load,0);
+ assert.equal(calculateSessionLoad({rpe:1,durationSeconds:60}).load,1);
+ assert.throws(()=>calculateSessionLoad({rpe:0,durationSeconds:60}),RangeError);
  assert.equal(calculateSessionLoad({rpe:10,durationSeconds:60}).load,10);
  assert.throws(()=>calculateSessionLoad({rpe:10.1,durationSeconds:60}),RangeError);
  assert.throws(()=>calculateSessionLoad({rpe:-1,durationSeconds:60}),RangeError);
