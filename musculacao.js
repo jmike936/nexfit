@@ -98,8 +98,10 @@
  if(!workoutHomeView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de treinos.';return}
  const {renderWorkoutHomeMarkup}=workoutHomeView;
  const weeklyScheduleView=window.NexfitWeeklyScheduleView;
- if(!weeklyScheduleView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a agenda semanal.';return}
- const {getWeekRange,renderWeeklyScheduleMarkup}=weeklyScheduleView;
+ if(!weeklyScheduleView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o módulo de calendário.';return}
+ const activityCalendarView=window.NexfitActivityCalendarView;
+ if(!activityCalendarView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o calendário de atividades.';return}
+ const {renderActivityCalendarMarkup,monthBounds,shiftMonth}=activityCalendarView;
  const weeklyAdherenceEngine=window.NexfitWeeklyProgramAdherence;
  if(!weeklyAdherenceEngine){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o cálculo de aderência semanal.';return}
  const {summarizeWeeklyAdherence}=weeklyAdherenceEngine;
@@ -553,7 +555,11 @@
    const lastDate=dateLabel(last);
    return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
-  host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
+  const nextWorkout=workouts[0];
+  const nextMarkup=nextWorkout&&cards.length
+   ?'<section class="next-workout-prompt"><div class="eyebrow">SEU PRÓXIMO TREINO</div><p class="muted" style="margin:0 0 8px">'+esc(nextWorkout.program.title||'Programa')+' · '+esc(nextWorkout.workout.title||'Treino')+'</p>'+cards[0]+'</section>'
+   :'';
+  host.innerHTML=cards.length?nextMarkup+'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
@@ -613,6 +619,85 @@
  }
 
 
+ let activityCalendarMonth='',activityCalendarSelectedDate='';
+ const activityCalendarCache=new Map();
+ function ensureActivityCalendarStyles(){
+  if(document.getElementById('nexfitActivityCalendarStyles'))return;
+  const style=document.createElement('style');style.id='nexfitActivityCalendarStyles';
+  style.textContent=`
+   #strengthPage .activity-calendar{display:grid;gap:16px}
+   #strengthPage .activity-calendar-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+   #strengthPage .activity-calendar-header h3{margin:4px 0;text-transform:capitalize}
+   #strengthPage .activity-calendar-header p{margin:0;color:#91a0af;font-size:13px;text-transform:capitalize}
+   #strengthPage .activity-calendar-nav{display:flex;gap:6px}
+   #strengthPage .activity-calendar-nav button{min-width:38px;height:36px;border:1px solid #354454;border-radius:10px;background:#202c39;color:#f4f7fa}
+   #strengthPage .activity-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+   #strengthPage .activity-calendar-weekday{text-align:center;color:#91a0af;font-size:11px;padding:5px 0}
+   #strengthPage .activity-calendar-day{min-width:0;min-height:62px;border:1px solid #2b3948;border-radius:11px;background:#18212b;color:#f4f7fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:5px}
+   #strengthPage .activity-calendar-day.outside{visibility:hidden}
+   #strengthPage .activity-calendar-day.has-activity{border-color:#536c32;background:#202d20}
+   #strengthPage .activity-calendar-day.selected{outline:2px solid #b7f34a;outline-offset:1px}
+   #strengthPage .activity-calendar-number{font-size:13px}
+   #strengthPage .activity-calendar-marker{font-size:19px;line-height:1.1}
+   #strengthPage .activity-calendar-marker.nexfit{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:#b7f34a;color:#17200b;font-size:15px;font-weight:950;font-style:italic}
+   #strengthPage .activity-calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:#91a0af;font-size:11px}
+   #strengthPage .activity-calendar-legend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#b7f34a;color:#17200b}
+   #strengthPage .activity-calendar-hint,#strengthPage .activity-calendar-notice{color:#91a0af;font-size:13px;margin:0}
+   #strengthPage .activity-calendar-details{padding:15px;background:#18212b;border:1px solid #2b3948;border-radius:14px}
+   #strengthPage .activity-calendar-details>header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+   #strengthPage .activity-calendar-details h3{margin:3px 0}
+   #strengthPage .activity-calendar-details>header>span{color:#91a0af;font-size:12px}
+   #strengthPage .activity-calendar-entry{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #2b3948}
+   #strengthPage .activity-calendar-entry-icon{font-size:20px}
+   #strengthPage .activity-calendar-entry>div{min-width:0;flex:1;display:grid;gap:3px}
+   #strengthPage .activity-calendar-entry small,#strengthPage .activity-calendar-entry p{color:#91a0af;font-size:12px;margin:0}
+   #strengthPage .activity-calendar-entry button{border:1px solid #526b32;border-radius:9px;padding:8px 10px;background:#263444;color:#b7f34a;font-weight:700}
+   #strengthPage .activity-calendar-entry-done{font-size:11px;color:#91a0af}
+   #strengthPage .next-workout-prompt{margin:0 0 16px;padding:15px;border:1px solid #536c32;border-radius:16px;background:linear-gradient(145deg,#202d20,#17211b)}
+   #strengthPage .next-workout-prompt>.eyebrow{margin-bottom:8px}
+   @media(max-width:480px){#strengthPage .activity-calendar-day{min-height:52px}#strengthPage .activity-calendar-entry{align-items:flex-start;flex-wrap:wrap}#strengthPage .activity-calendar-entry button{margin-left:30px}}
+  `;
+  document.head.append(style);
+ }
+ async function renderActivityCalendar(){
+  const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
+  if(!host||!u||!db)return;
+  const renderUserId=u.id,isSameAccount=()=>userRef()?.id===renderUserId;
+  ensureActivityCalendarStyles();host.hidden=false;
+  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  if(!activityCalendarMonth)activityCalendarMonth=today.slice(0,7);
+  const bounds=monthBounds(activityCalendarMonth),cacheKey=renderUserId+'|'+activityCalendarMonth;
+  if(!navigator.onLine||window.__nexfitOfflineMode){
+   host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,notice:'O calendário histórico precisa de conexão para consultar as atividades com segurança.'});
+   return;
+  }
+  let activities=activityCalendarCache.get(cacheKey);
+  if(!activities){
+   host.innerHTML='<div class="training-empty">Carregando histórico do mês…</div>';
+   const query=await db.from('activities').select('id,sport,activity_date,duration_minutes,distance_km,notes,created_at')
+    .eq('user_id',renderUserId).gte('activity_date',bounds.start).lte('activity_date',bounds.end)
+    .order('activity_date',{ascending:true}).order('created_at',{ascending:true});
+   if(!isSameAccount())return;
+   if(query.error){
+    host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,notice:'Não foi possível carregar o histórico. Verifique a conexão e tente novamente.'});
+    return;
+   }
+   activities=Array.isArray(query.data)?query.data:[];
+   activityCalendarCache.set(cacheKey,activities);
+  }
+  if(!isSameAccount())return;
+  host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,activities,selectedDate:activityCalendarSelectedDate});
+  host.querySelectorAll('[data-calendar-month]').forEach(button=>button.onclick=()=>{
+   const delta=Number(button.dataset.calendarMonth);
+   activityCalendarMonth=delta===0?today.slice(0,7):shiftMonth(activityCalendarMonth,delta);
+   activityCalendarSelectedDate='';
+   renderActivityCalendar();
+  });
+  host.querySelectorAll('[data-calendar-date]').forEach(button=>button.onclick=()=>{
+   activityCalendarSelectedDate=button.dataset.calendarDate;
+   renderActivityCalendar();
+  });
+ }
  let weeklyScheduleWeekOffset=0,weeklyScheduleAthleteId='';
  async function renderWeeklySchedule(){
   const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
@@ -860,7 +945,7 @@
    try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch{plans=[]}
    if(activeTrainingTab==='agenda'){
     $('weeklyTrainingSchedule').hidden=false;$('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=true;$('programList').hidden=true;
-    await renderWeeklySchedule();return;
+    await renderActivityCalendar();return;
    }
    if(!plans.length){$('programList').textContent='Não foi possível carregar os programas. Conecte-se à internet e tente novamente.';return}
    $('programList').innerHTML='<p class="muted">Modo offline · programas salvos neste aparelho.</p>';
@@ -875,7 +960,7 @@
   $('exerciseEvolution').hidden=!evolutionView;$('weeklyTrainingSchedule').hidden=!agendaView;
   $('programSearch').parentElement.hidden=evolutionView||agendaView;$('programList').hidden=evolutionView||agendaView;
   if(agendaView){
-   await renderWeeklySchedule();if(!isSameAccount())return;
+   await renderActivityCalendar();if(!isSameAccount())return;
   }else if(evolutionView){
    try{
     if(typeof window.renderNexfitExerciseEvolution!=='function'){
