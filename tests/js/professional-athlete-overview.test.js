@@ -80,3 +80,39 @@ test('professional agenda queries session history only for active history-author
  assert.match(schedule,/renderProfessionalAthleteOverview/);
  assert.match(schedule,/isCurrent\(\)/);
 });
+
+ 
+test('renders weekly adherence only from explicit authorized athlete data',()=>{
+ const html=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],
+  sessions:[],
+  adherenceByAthlete:{a:{status:'available',percent:75,completedCount:3,dueCount:4}}
+ });
+ assert.match(html,/Aderência semanal: 75%/);
+ assert.match(html,/3\/4 treinos vencidos/);
+});
+ 
+test('does not infer adherence when timezone is missing or schedule data is incomplete',()=>{
+ const missingZone=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],
+  adherenceByAthlete:{a:{status:'timezone-missing'}}
+ });
+ assert.match(missingZone,/fuso não confirmado/);
+ const failed=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],adherenceError:true
+ });
+ assert.match(failed,/Aderência semanal indisponível/);
+ assert.doesNotMatch(failed,/Aderência semanal: [0-9]+%/);
+});
+ 
+test('professional adherence queries only authorized athlete IDs and requires explicit time zones',()=>{
+ const source=fs.readFileSync('musculacao.js','utf8');
+ const start=source.indexOf('async function renderWeeklySchedule(){');
+ const end=source.indexOf('async function home(){',start);
+ const schedule=source.slice(start,end);
+ assert.match(schedule,/from\('training_schedule_slots'\)\.select\('athlete_id,planned_for,subworkout_id,status'\)/);
+ assert.match(schedule,/from\('athlete_time_zone_preferences'\)\.select\('athlete_id,time_zone'\)/);
+ assert.match(schedule,/\.in\('athlete_id',professionalAthleteIds\)/);
+ assert.match(schedule,/if\(!timeZone\)\{adherenceByAthlete\[athleteId\]=\{status:'timezone-missing'\}/);
+ assert.match(schedule,/summarizeWeeklyAdherence\(/);
+});
