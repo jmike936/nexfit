@@ -104,6 +104,7 @@ async function show(id,editing=false){
   activity=lookup.data;
  }
  if(!isCurrent()||String(activity.user_id||userId)!==String(userId))return;
+ activity={...activity,date:activity.date||activity.activity_date,duration:activity.duration??activity.duration_minutes};
  activeActivity=activity;activeSession=null;
  const m=modal();m.style.display='flex';m.querySelector('#whTitle').textContent='Carregando…';m.querySelector('#whBody').textContent='Buscando séries e cargas.';m.querySelector('#whEdit').style.display='none';m.querySelector('#whEditTimes').style.display='none';m.querySelector('#whSave').style.display='none';
  const session=await findSession(activity,userId,dbx,isCurrent);
