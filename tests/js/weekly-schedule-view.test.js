@@ -132,7 +132,7 @@ test('professional schedule wiring is limited to active history-authorized athle
  assert.match(schedule,/\.eq\('professional_id',renderUserId\)\.eq\('status','active'\)\.eq\('can_view_history',true\)/);
  assert.match(schedule,/db\.rpc\('nexfit_assessment_parties'\)/);
  assert.match(schedule,/party\?\.party_role==='athlete'/);
- assert.match(schedule,/allowedAthleteIds\.has\(String\(party\.party_id\|\|' '\)\)/);
+ assert.ok(schedule.includes("allowedAthleteIds.has(String(party.party_id||''))"));
  assert.match(schedule,/targetAthleteId=weeklyScheduleAthleteId/);
  assert.match(schedule,/weeklyScheduleRenderGeneration/);
  assert.match(schedule,/isCurrent=\(\)=>userRef\(\)\?\.id===renderUserId&&weeklyScheduleRenderGeneration===renderGeneration/);
