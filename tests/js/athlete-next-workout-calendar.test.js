@@ -32,6 +32,16 @@ test('home workout recommendation uses the least recently executed workout first
  assert.match(shell,/cards\.slice\(1\)\.join\(''\)/);
 });
 
+test('calendar ignores stale month requests after navigation or account changes',()=>{
+ assert.match(shell,/activityCalendarRenderGeneration=0/);
+ assert.match(shell,/const renderGeneration=\+\+activityCalendarRenderGeneration/);
+ assert.match(shell,/const renderMonth=activityCalendarMonth,renderSelectedDate=activityCalendarSelectedDate/);
+ assert.match(shell,/renderGeneration===activityCalendarRenderGeneration&&activityCalendarMonth===renderMonth/);
+ assert.match(shell,/if\(!isCurrent\(\)\)return;[\s\S]*?if\(query\.error\)/);
+ assert.match(shell,/host\.innerHTML=renderActivityCalendarMarkup\(\{month:renderMonth,activities,selectedDate:renderSelectedDate\}\)/);
+ assert.match(shell,/button\.onclick=\(\)=>\{\s*if\(!isCurrent\(\)\)return;/);
+});
+
 test('calendar date selection opens the activity detail and strength history actions use activity ids',()=>{
  assert.match(shell,/\[data-calendar-date\]/);
  assert.match(calendar,/data-view-workout/);
