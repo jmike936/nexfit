@@ -72,4 +72,4 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 
 ## Estado
 
-Implementação em andamento na PR #642: captura opcional 1–10, snapshot offline, sincronização de conclusão, edição no histórico e carga interna estimada por sRPE × duração real. A migration `20261207004100_session_rpe.sql` está incluída na PR, ainda aguardando CI e aplicação no Supabase de produção.
+Implementação em andamento na PR #642: captura opcional 1–10, snapshot offline, sincronização de conclusão, edição no histórico e carga interna estimada por sRPE × duração real. A migration `20261207103150_session_rpe.sql` está incluída na PR, ainda aguardando CI e aplicação no Supabase de produção.
