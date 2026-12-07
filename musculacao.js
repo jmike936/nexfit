@@ -711,7 +711,7 @@
   else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
   host.innerHTML=(isProfessional?weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthleteIds,targetAthleteId):'')+renderWeeklyScheduleMarkup({
    week,slots,programs,workouts,canEdit,canManageExisting:!isProfessional&&Boolean(timeZone)&&canEdit,notice:notices.join(' '),
-   timeZone,detectedTimeZone,showTimeZoneSetup:!isProfessional&&!preferenceQuery.error,adherence
+   timeZone,detectedTimeZone,showTimeZoneSetup:!isProfessional&&!preferenceQuery.error,timeZoneReadOnly:isProfessional,adherence
   });
   const athleteSelect=$('weeklyScheduleAthleteSelect');
   if(athleteSelect)athleteSelect.onchange=()=>{weeklyScheduleAthleteId=athleteSelect.value;weeklyScheduleWeekOffset=0;renderWeeklySchedule()};
