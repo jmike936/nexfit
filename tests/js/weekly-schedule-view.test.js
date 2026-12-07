@@ -87,11 +87,13 @@ test('does not expose editor for read-only or missing schema states',()=>{
 });
 
 test('renders only linked professional athletes and escapes selector values',()=>{
- const html=view.renderProfessionalAthleteSelector(['athlete-b','athlete-a','athlete-a'],'athlete-b');
+ const html=view.renderProfessionalAthleteSelector(['athlete-b','athlete-a','athlete-a','<img src=x>'],'athlete-b');
  assert.match(html,/Atleta vinculado 1/);
  assert.match(html,/Atleta vinculado 2/);
  assert.match(html,/value="athlete-b" selected/);
- assert.equal((html.match(/<option/g)||[]).length,2);
+ assert.equal((html.match(/<option/g)||[]).length,3);
+ assert.match(html,/&lt;img src=x&gt;/);
+ assert.doesNotMatch(html,/<img src=x>/);
  assert.equal(view.renderProfessionalAthleteSelector([],''),'');
 });
 
