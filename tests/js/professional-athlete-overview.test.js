@@ -184,7 +184,7 @@ test('performance history joins only surviving activity session references and a
  const end=source.indexOf('async function home(){',start);
  const schedule=source.slice(start,end);
  assert.match(schedule,/from\('activities'\)\.select\('user_id,notes'\)\.in\('user_id',professionalAthleteIds\)/);
- assert.match(schedule,/NEXFIT_SESSION:/);
+ assert.match(schedule,/p_athlete_ids:professionalAthleteIds/);
  assert.match(schedule,/from\('training_set_logs'\)/);
  assert.match(schedule,/from\('training_exercises'\)/);
  assert.match(schedule,/NexfitProfessionalAthletePerformance/);
