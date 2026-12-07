@@ -88,6 +88,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/vbt-set-log-persistence.sql
       - name: Verify optional session RPE constraint and null legacy compatibility
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/session-rpe-persistence.sql
+      - name: Verify persistent weekly schedule slot integrity and RLS
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-schedule-slots.sql
       - name: Verify schema objects and activity RLS isolation
         shell: bash
         run: |

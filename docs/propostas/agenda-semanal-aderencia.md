@@ -155,3 +155,41 @@ As policies existentes são permissivas e podem se combinar por OR. Portanto, a 
 5. O rollback deve remover primeiro as FKs da agenda, depois a tabela e, por último, as constraints auxiliares — somente se não estiverem sendo usadas por outras dependências.
 
 Esta segunda conferência foi exclusivamente de leitura. Nenhuma tabela, constraint, policy, grant, função ou dado foi alterado no Supabase.
+
+
+## Primeira fatia de implementação — 07/12/2026
+
+Branch de implementação: `feat/weekly-training-schedule-schema`.
+
+Arquivos preparados:
+
+- `supabase/migrations/20261207120000_training_schedule_slots.sql`
+- `tests/sql/training-schedule-slots.sql`
+- `supabase/operations/rollback_training_schedule_slots.sql`
+- workflow `.github/workflows/validate-supabase-migrations.yml` atualizado para executar o novo contrato SQL.
+
+A migration cria a tabela `training_schedule_slots` sem backfill e sem alterar registros existentes. Ela adiciona as três chaves únicas compostas auxiliares e FKs compostas para garantir a cadeia atleta → programa → versão → treino, além da unicidade por atleta/data/treino.
+
+### Permissões entregues nesta fatia
+
+- Atleta: pode ler e inserir seus próprios slots e alterar somente a data planejada.
+- Profissional com vínculo ativo e `can_view_history`: pode ler a agenda.
+- Profissional com vínculo ativo e `can_manage_programs`: pode inserir/alterar slots.
+- `created_by` e os IDs de relacionamento não são atualizáveis pelo papel `authenticated`.
+- Nenhum privilégio de tabela é concedido a `anon`.
+- O helper administrativo existente é detectado de forma condicional; a migration continua compatível com a cadeia de instalação limpa, na qual esse helper legado pode não existir.
+- O primeiro corte não concede DELETE ao cliente. Cancelamento/remoção de slots e proteção de datas passadas serão fechados junto com a semântica de cancelamento e o fuso local do atleta, evitando usar `CURRENT_DATE` do banco como se fosse o dia local do usuário.
+
+### Testes automatizados adicionados
+
+- Isolamento entre atleta A e atleta B.
+- Profissional somente leitura: lê, mas não insere.
+- Profissional com gestão: insere, mas não lê histórico sem a permissão específica.
+- Duplicidade atleta/data/treino.
+- Combinações inválidas de programa/atleta, versão/programa e treino/versão.
+- Imutabilidade de autoria para o papel `authenticated`.
+- A migration será aplicada duas vezes pelo workflow de smoke test já existente.
+
+### Limites desta entrega
+
+Esta é a camada de persistência e autorização. Ainda não há tela, repetição semanal, cancelamento, sincronização offline nem indicador visual ligado à nova tabela. A migration não foi aplicada no Supabase real. O rollback preparado remove primeiro a tabela e depois as constraints auxiliares; ele falhará de forma segura se outro objeto passar a depender delas.
