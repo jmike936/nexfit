@@ -65,7 +65,7 @@
   }).join('');
   const selected=grouped.get(selectedDate)||[];
   const details=selectedDate?'<section class="activity-calendar-details"><header><div><span class="eyebrow">HISTÓRICO DO DIA</span><h3>'+escape(formatDate(selectedDate))+'</h3></div><span>'+selected.length+' atividade(s)</span></header>'+(selected.length?selected.map(activity=>{
-   const sport=String(activity.sport||'Atividade'),duration=Number(activity.duration_minutes),distance=Number(activity.distance_km),strength=/musculacao|forca/i.test(sport);
+   const sport=String(activity.sport||'Atividade'),sportKey=sport.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR'),duration=Number(activity.duration_minutes),distance=Number(activity.distance_km),strength=/musculacao|forca/.test(sportKey);
    const summary=[Number.isFinite(duration)&&duration>0?duration+' min':'',Number.isFinite(distance)&&distance>0?distance.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km':''].filter(Boolean).join(' · ');
    const notes=String(activity.notes||'').replace(/\s*\[NEXFIT_SESSION:[^\]]+\]/i,'').trim();
    return '<article class="activity-calendar-entry"><span class="activity-calendar-entry-icon">'+escape(sportIcon(sport))+'</span><div><strong>'+escape(sport)+'</strong><small>'+escape(summary||'Registro de atividade')+'</small>'+(notes?'<p>'+escape(notes)+'</p>':'')+'</div>'+(strength?'<button type="button" data-view-workout="'+escape(activity.id)+'">Ver resumo</button>':'<span class="activity-calendar-entry-done">Registrado</span>')+'</article>';
