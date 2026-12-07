@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const index=fs.readFileSync('index.html','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 const shell=fs.readFileSync('musculacao.js','utf8');
+const calendar=fs.readFileSync('src/workouts/activity-calendar-view.js','utf8');
 const homeView=fs.readFileSync('src/workouts/workout-home-view.js','utf8');
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 
@@ -33,5 +34,5 @@ test('home workout recommendation uses the least recently executed workout first
 
 test('calendar date selection opens the activity detail and strength history actions use activity ids',()=>{
  assert.match(shell,/\[data-calendar-date\]/);
- assert.match(shell,/data-view-workout/);
+ assert.match(calendar,/data-view-workout/);
 });
