@@ -19,6 +19,7 @@ const summary={
  completedSets:8,totalSets:8,
  completedExercises:3,totalExercises:3,
  skippedExercises:0,
+ sessionRpe:7,sessionLoad:318.5,
  synced:true,
  personalRecords:[{exerciseName:' Supino   reto ',records:[
   {type:'duration',value:65,label:'Tempo'},
@@ -35,6 +36,10 @@ test('completion markup preserves successful completion state and escaped workou
  assert.doesNotMatch(html,/Treino <A>/);
  assert.match(html,/Você concluiu todas as etapas deste treino/);
  assert.match(html,/tempo:125/);
+ assert.match(html,/CARGA INTERNA DA SESSÃO/);
+ assert.match(html,/7\/10 × 2,1 min/);
+ assert.match(html,/318,5 UA/);
+ assert.match(html,/Não representa peso levantado/);
  assert.match(html,/8\/8/);
  assert.match(html,/3\/3/);
  assert.match(html,/completion-sync "/);
@@ -43,12 +48,13 @@ test('completion markup preserves successful completion state and escaped workou
 });
 
 test('completion markup preserves partial completion and offline sync messaging',()=>{
- const html=view.renderWorkoutCompletionMarkup({...summary,allExercisesDone:false,synced:false,personalRecords:[]},dependencies);
+ const html=view.renderWorkoutCompletionMarkup({...summary,allExercisesDone:false,synced:false,personalRecords:[],sessionRpe:null,sessionLoad:null},dependencies);
  assert.match(html,/<h1>Boa sessão!<\/h1>/);
  assert.match(html,/Seu treino foi finalizado e o que você realizou ficou registrado/);
  assert.match(html,/completion-sync pending/);
  assert.match(html,/A sincronização será concluída automaticamente/);
  assert.doesNotMatch(html,/Novos recordes pessoais/);
+ assert.doesNotMatch(html,/CARGA INTERNA DA SESSÃO/);
 });
 
 test('personal record celebration formats duration, reps and load and escapes labels',()=>{
