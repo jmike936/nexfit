@@ -232,3 +232,44 @@ A interface mostra Remarcar/Cancelar somente para slots futuros quando o fuso j�
 ## Repetição semanal de slots — 07/12/2026
 
 A interface permite agora repetir o mesmo treino no mesmo dia da semana por 2, 4, 8 ou 12 semanas. A operação envia os slots em uma única inserção: se qualquer semana já possuir o mesmo treino/data, a restrição única parcial rejeita o lote inteiro, sem criar uma série incompleta. Cada ocorrência permanece um registro independente e pode ser remarcada ou cancelada pelas regras de fuso e histórico já descritas.
+
+
+## Runbook de implantação e rollback — 07/12/2026
+
+### Preflight de produção (somente leitura)
+
+Última conferência no projeto Supabase de produção:
+
+- `training_schedule_slots`: ausente.
+- `athlete_time_zone_preferences`: ausente.
+- As três constraints candidatas compostas: ausentes, conforme esperado antes da migration.
+- Dados existentes preservados: 11 programas, 18 versões e 50 treinos/subtreinos.
+- Os fusos `America/Fortaleza`, `America/Sao_Paulo` e `UTC` estão presentes em `pg_timezone_names`.
+- `nexfit_is_admin()` existe e pode ser executado por `authenticated`; a policy administrativa condicional da agenda será criada neste projeto.
+- RLS ativo em `athlete_professional_access`; policies existentes permanecem inalteradas.
+
+Nenhuma escrita foi realizada no Supabase durante esse preflight.
+
+### Ordem de aplicação
+
+1. `20261207120000_training_schedule_slots.sql`
+2. `20261207130000_training_schedule_slots_lock_history.sql`
+3. `20261207140000_athlete_time_zone_preferences.sql`
+4. `20261207150000_training_schedule_safe_cancel.sql`
+
+A cadeia completa e a reaplicação idempotente passaram no workflow PostgreSQL. As migrations são aditivas, não fazem backfill e não alteram linhas de programas, versões ou treinos existentes.
+
+### Verificação após aplicação
+
+- Confirmar existência das duas tabelas, RLS ativo e policies esperadas.
+- Confirmar FKs compostas e índice parcial único de slots ativos.
+- Confirmar ausência de grants para `anon`, grants mínimos para `authenticated` e grants de serviço preservados.
+- Confirmar que as tabelas começam vazias e que o atleta precisa confirmar o fuso antes de inserir ou alterar slots.
+- Fazer smoke test autenticado com conta de teste autorizada, sem inserir dados de atletas reais.
+
+### Rollback
+
+- Rollback operacional preferido: reverter a aplicação para a versão anterior e, se necessário, executar `supabase/operations/disable_weekly_schedule_clients.sql`. Esse script revoga acesso de clientes e preserva schema e dados.
+- Desinstalação completa: `supabase/operations/rollback_training_schedule_slots.sql`. É destrutiva e recusa execução se existir qualquer slot ou preferência de fuso; exportação/arquivamento deve ocorrer antes. Constraints auxiliares só são removidas no final e sem `CASCADE`, para falhar com segurança se outra dependência surgir.
+
+**Estado:** migrations e runbook preparados, CI aprovado, preflight concluído. Nenhuma migration foi aplicada no Supabase de produção. A ativação continua condicionada à aprovação específica do responsável.
