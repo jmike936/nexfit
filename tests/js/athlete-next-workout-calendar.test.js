@@ -1,0 +1,37 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const index=fs.readFileSync('index.html','utf8');
+const serviceWorker=fs.readFileSync('sw.js','utf8');
+const shell=fs.readFileSync('musculacao.js','utf8');
+const homeView=fs.readFileSync('src/workouts/workout-home-view.js','utf8');
+const release=JSON.parse(fs.readFileSync('version.json','utf8'));
+
+test('activity calendar module loads before the strength shell and is cached by the service worker',()=>{
+ const modulePath='./src/workouts/activity-calendar-view.js?v='+release.build;
+ const strengthPath='./musculacao.js?v='+release.build;
+ assert.ok(index.includes('src="'+modulePath+'"'));
+ assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(serviceWorker.includes("'"+modulePath+"'"));
+ assert.match(serviceWorker,/nexfit-app-shell-v283/);
+});
+
+test('training tab presents historical calendar instead of future planning',()=>{
+ assert.match(homeView,/data-training-tab="agenda">Calendário<\\/button>/);
+ assert.match(shell,/renderActivityCalendarMarkup/);
+ assert.match(shell,/from\('activities'\)\.select\('id,sport,activity_date,duration_minutes,distance_km,notes,created_at'\)/);
+ assert.doesNotMatch(shell,/await renderWeeklySchedule\(\)/);
+});
+
+test('home workout recommendation uses the least recently executed workout first',()=>{
+ assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
+ assert.match(shell,/const nextWorkout=workouts\[0\]/);
+ assert.match(shell,/SEU PRÓXIMO TREINO/);
+ assert.match(shell,/cards\.slice\(1\)\.join\(''\)/);
+});
+
+test('calendar date selection opens the activity detail and strength history actions use activity ids',()=>{
+ assert.match(shell,/\[data-calendar-date\]/);
+ assert.match(shell,/data-view-workout/);
+});
