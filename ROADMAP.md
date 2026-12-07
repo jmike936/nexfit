@@ -2,6 +2,8 @@
 
 ## Melhorias solicitadas — 07/12/2026
 
+- [ ] **Agenda semanal de treinos:** schema persistente com FKs compostas, RLS por atleta/profissional, isolamento e rollback preparados; migration validada em PostgreSQL descartável e idempotência confirmada. UI inicial em construção: visualizar semana e adicionar treinos por data; semanas passadas ficam somente leitura. Ainda não aplicada no Supabase de produção; cancelamento, repetição semanal, sincronização offline e aderência serão etapas posteriores. PR #652 integrada; PR de interface em preparação.
+
 - [x] **Painel semanal de carga interna:** a aba Evolução consolida sRPE × duração real em UA, exibe quatro janelas móveis de 7 dias e compara os últimos 7 dias com a média das três semanas anteriores somente após 28 dias completos de histórico válido. Relação apenas descritiva, sem diagnóstico, previsão de lesão ou prescrição automática. PR #645 integrada e publicada em produção na versão 1.5.141 / build `20261207.141` / Service Worker v267; deployment `dpl_6j2dwgMjzXhT6UpWpzx7MxkZqeZq` READY.
 - [x] **Percepção de esforço global da sessão (sRPE):** nota opcional de 1 a 10 ao finalizar o treino, com opção de pular, persistência offline, sincronização segura e edição no histórico. Carga interna exibida como sRPE × duração real em minutos (UA), distinta do RPE/RIR por série. Migration `20261207103150_session_rpe.sql` aplicada e verificada no Supabase; RLS original preservada (atleta pode editar a própria sessão; profissional mantém apenas leitura autorizada). PR #642 integrada e publicada em produção na versão 1.5.140 / build `20261207.140` / Service Worker v266; deployment `dpl_N8vRgbv9AuVJLMowy1FjJkQrWBRr` READY.
 
