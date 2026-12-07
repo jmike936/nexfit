@@ -64,6 +64,11 @@
   const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||''));
   return match?match[3]+'/'+match[2]+'/'+match[1]:'';
  };
+ const formatAccessibleDate=value=>{
+  if(!isValidDate(value))return '';
+  const [year,month,day]=String(value).slice(0,10).split('-').map(Number);
+  return new Intl.DateTimeFormat('pt-BR',{dateStyle:'full',timeZone:'UTC'}).format(new Date(Date.UTC(year,month-1,day)));
+ };
  const renderActivityCalendarMarkup=({month,activities=[],selectedDate='',notice=''}={})=>{
   const bounds=monthBounds(month);if(!bounds)throw new TypeError('Mês inválido.');
   const grouped=groupActivities(activities),first=new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7))-1,1));
@@ -73,7 +78,8 @@
    const day=index-offset+1;
    if(day<1||day>bounds.days)return '<span class="activity-calendar-day outside" aria-hidden="true"></span>';
    const date=dateKey(Number(month.slice(0,4)),Number(month.slice(5,7)),day),rows=grouped.get(date)||[],multi=rows.length>1,icon=multi?'N':rows.length?sportIcon(rows[0].sport):'';
-   return '<button type="button" class="activity-calendar-day'+(rows.length?' has-activity':'')+(date===selectedDate?' selected':'')+'" data-calendar-date="'+date+'" aria-label="'+date+(rows.length?', '+rows.length+' atividade(s)':'')+'"><span class="activity-calendar-number">'+day+'</span>'+(rows.length?(multi?'<img class="activity-calendar-marker nexfit" src="./assets/nexfit-pwa.svg" alt="NEXFIT">':'<span class="activity-calendar-marker" aria-hidden="true">'+escape(icon)+'</span>'):'')+'</button>';
+   const accessibleDate=formatAccessibleDate(date),activityLabel=rows.length?', '+rows.length+' atividade(s)':'';
+   return '<button type="button" class="activity-calendar-day'+(rows.length?' has-activity':'')+(date===selectedDate?' selected':'')+'" data-calendar-date="'+date+'" aria-label="'+escape(accessibleDate+activityLabel)+'" aria-pressed="'+(date===selectedDate?'true':'false')+'"><span class="activity-calendar-number">'+day+'</span>'+(rows.length?(multi?'<img class="activity-calendar-marker nexfit" src="./assets/nexfit-pwa.svg" alt="NEXFIT">':'<span class="activity-calendar-marker" aria-hidden="true">'+escape(icon)+'</span>'):'')+'</button>';
   }).join('');
   const selected=grouped.get(selectedDate)||[];
   const details=selectedDate?'<section class="activity-calendar-details"><header><div><span class="eyebrow">HISTÓRICO DO DIA</span><h3>'+escape(formatDate(selectedDate))+'</h3></div><span>'+selected.length+' atividade(s)</span></header>'+(selected.length?selected.map(activity=>{
@@ -82,7 +88,7 @@
    const notes=String(activity.notes||'').replace(/\s*\[NEXFIT_SESSION:[^\]]+\]/i,'').trim();
    return '<article class="activity-calendar-entry"><span class="activity-calendar-entry-icon">'+escape(sportIcon(sport))+'</span><div><strong>'+escape(sport)+'</strong><small>'+escape(summary||'Registro de atividade')+'</small>'+(notes?'<p>'+escape(notes)+'</p>':'')+'</div>'+(strength?'<button type="button" data-view-workout="'+escape(activity.id)+'">Ver resumo</button>':'<span class="activity-calendar-entry-done">Registrado</span>')+'</article>';
   }).join(''):'<p class="muted">Nenhuma atividade registrada nesta data.</p>')+'</section>':'<p class="activity-calendar-hint">Toque em um dia marcado para consultar o histórico e o resumo das atividades.</p>';
-  return '<section class="activity-calendar"><header class="activity-calendar-header"><div><span class="eyebrow">SEU HISTÓRICO</span><h3>Calendário de atividades</h3><p>'+escape(formatMonth(month))+'</p></div><div class="activity-calendar-nav"><button type="button" data-calendar-refresh aria-label="Atualizar atividades">Atualizar</button><button type="button" data-calendar-month="-1" aria-label="Mês anterior">‹</button><button type="button" data-calendar-month="0">Hoje</button><button type="button" data-calendar-month="1" aria-label="Próximo mês">›</button></div></header>'+(notice?'<p class="activity-calendar-notice" role="status">'+escape(notice)+'</p>':'')+'<div class="activity-calendar-grid" role="grid" aria-label="Calendário mensal">'+headers.map(day=>'<span class="activity-calendar-weekday">'+day+'</span>').join('')+cells+'</div>'+(grouped.size===0?'<p class="activity-calendar-empty">Nenhuma atividade registrada neste mês. Quando você registrar um treino, ele aparecerá aqui.</p>':'')+'<div class="activity-calendar-legend"><span>🏊 Natação</span><span>🏋️ Musculação</span><span>🚴 Ciclismo</span><span><b>N</b> Mais de uma atividade</span></div>'+details+'</section>';
+  return '<section class="activity-calendar"><header class="activity-calendar-header"><div><span class="eyebrow">SEU HISTÓRICO</span><h3>Calendário de atividades</h3><p>'+escape(formatMonth(month))+'</p></div><div class="activity-calendar-nav"><button type="button" data-calendar-refresh aria-label="Atualizar atividades">Atualizar</button><button type="button" data-calendar-month="-1" aria-label="Mês anterior">‹</button><button type="button" data-calendar-month="0">Hoje</button><button type="button" data-calendar-month="1" aria-label="Próximo mês">›</button></div></header>'+(notice?'<p class="activity-calendar-notice" role="status">'+escape(notice)+'</p>':'')+'<div class="activity-calendar-grid" role="group" aria-label="Dias do mês">'+headers.map(day=>'<span class="activity-calendar-weekday" aria-hidden="true">'+day+'</span>').join('')+cells+'</div>'+(grouped.size===0?'<p class="activity-calendar-empty">Nenhuma atividade registrada neste mês. Quando você registrar um treino, ele aparecerá aqui.</p>':'')+'<div class="activity-calendar-legend"><span>🏊 Natação</span><span>🏋️ Musculação</span><span>🚴 Ciclismo</span><span><b>N</b> Mais de uma atividade</span></div>'+details+'</section>';
  };
  return Object.freeze({parseMonth,shiftMonth,monthBounds,sportIcon,isValidDate,groupActivities,renderActivityCalendarMarkup});
 });
