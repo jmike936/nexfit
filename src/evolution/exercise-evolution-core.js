@@ -125,8 +125,10 @@
   const threshold=Number.isFinite(Number(neutralThresholdPercent))&&Number(neutralThresholdPercent)>=0?Number(neutralThresholdPercent):3;
   const bySession=new Map();
   for(const point of Array.isArray(points)?points:[]){
-   const id=String(point?.sessionId??''),value=Number(point?.value);
-   if(!id||!Number.isFinite(value)||value<0)continue;
+   const id=String(point?.sessionId??''),rawValue=point?.value;
+   if(!id||rawValue===null||rawValue===undefined||(typeof rawValue==='string'&&!rawValue.trim()))continue;
+   const value=Number(rawValue);
+   if(!Number.isFinite(value)||value<0)continue;
    const previous=bySession.get(id);
    if(!previous||String(point.date||'')>String(previous.date||''))bySession.set(id,{sessionId:id,date:String(point.date||''),value});
   }
