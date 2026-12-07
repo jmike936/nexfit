@@ -94,3 +94,12 @@ test('renders only linked professional athletes and escapes selector values',()=
  assert.equal((html.match(/<option/g)||[]).length,2);
  assert.equal(view.renderProfessionalAthleteSelector([],''),'');
 });
+
+test('explains missing athlete timezone without asking the professional to configure it',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13'},timeZoneReadOnly:true
+ });
+ assert.match(html,/Fuso horário do atleta não confirmado/);
+ assert.match(html,/até que o atleta confirme/);
+ assert.doesNotMatch(html,/Configure seu fuso horário/);
+});
