@@ -61,7 +61,7 @@ begin
   end if;
 
   v_today := (pg_catalog.now() at time zone v_time_zone)::date;
-  if old.planned_for < v_today or new.planned_for < v_today then
+  if old.planned_for <= v_today or new.planned_for <= v_today then
     raise exception 'Somente treinos futuros podem ser remarcados ou cancelados.';
   end if;
 
