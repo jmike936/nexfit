@@ -614,7 +614,7 @@
  }
 
 
- let activityCalendarMonth='',activityCalendarSelectedDate='';
+ let activityCalendarMonth='',activityCalendarSelectedDate='',activityCalendarRenderGeneration=0;
  const activityCalendarCache=new Map();
  function ensureActivityCalendarStyles(){
   if(document.getElementById('nexfitActivityCalendarStyles'))return;
@@ -660,41 +660,47 @@
   const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
   if(!host||!u||!db)return;
   const renderUserId=u.id,isSameAccount=()=>userRef()?.id===renderUserId;
+  const renderGeneration=++activityCalendarRenderGeneration;
   ensureActivityCalendarStyles();host.hidden=false;
   const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
   if(!activityCalendarMonth)activityCalendarMonth=today.slice(0,7);
-  const bounds=monthBounds(activityCalendarMonth),cacheKey=renderUserId+'|'+activityCalendarMonth;
+  const renderMonth=activityCalendarMonth,renderSelectedDate=activityCalendarSelectedDate;
+  const isCurrent=()=>isSameAccount()&&renderGeneration===activityCalendarRenderGeneration&&activityCalendarMonth===renderMonth;
+  const bounds=monthBounds(renderMonth),cacheKey=renderUserId+'|'+renderMonth;
   if(!navigator.onLine||window.__nexfitOfflineMode){
-   host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,notice:'O calendário histórico precisa de conexão para consultar as atividades com segurança.'});
+   if(isCurrent())host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,notice:'O calendário histórico precisa de conexão para consultar as atividades com segurança.'});
    return;
   }
   let activities=activityCalendarCache.get(cacheKey);
   if(!activities){
-   host.innerHTML='<div class="training-empty">Carregando histórico do mês…</div>';
+   if(isCurrent())host.innerHTML='<div class="training-empty">Carregando histórico do mês…</div>';
    const query=await db.from('activities').select('id,sport,activity_date,duration_minutes,distance_km,notes,created_at')
     .eq('user_id',renderUserId).gte('activity_date',bounds.start).lte('activity_date',bounds.end)
     .order('activity_date',{ascending:true}).order('created_at',{ascending:true});
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(query.error){
-    host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,notice:'Não foi possível carregar o histórico. Verifique a conexão e tente novamente.'});
+    host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,notice:'Não foi possível carregar o histórico. Verifique a conexão e tente novamente.'});
     return;
    }
    activities=Array.isArray(query.data)?query.data:[];
    activityCalendarCache.set(cacheKey,activities);
   }
-  if(!isSameAccount())return;
-  host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,activities,selectedDate:activityCalendarSelectedDate});
+  if(!isCurrent())return;
+  host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,activities,selectedDate:renderSelectedDate});
   host.querySelector('[data-calendar-refresh]')?.addEventListener('click',()=>{
+   if(!isCurrent())return;
    activityCalendarCache.delete(cacheKey);
    renderActivityCalendar();
   });
   host.querySelectorAll('[data-calendar-month]').forEach(button=>button.onclick=()=>{
+   if(!isCurrent())return;
    const delta=Number(button.dataset.calendarMonth);
-   activityCalendarMonth=delta===0?today.slice(0,7):shiftMonth(activityCalendarMonth,delta);
+   activityCalendarMonth=delta===0?today.slice(0,7):shiftMonth(renderMonth,delta);
    activityCalendarSelectedDate='';
    renderActivityCalendar();
   });
   host.querySelectorAll('[data-calendar-date]').forEach(button=>button.onclick=()=>{
+   if(!isCurrent())return;
    activityCalendarSelectedDate=button.dataset.calendarDate;
    renderActivityCalendar();
   });
