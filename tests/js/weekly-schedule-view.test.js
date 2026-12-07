@@ -42,6 +42,33 @@ test('renders an explicit timezone confirmation form and adherence summary',()=>
  assert.match(html,/3 de 4 treinos vencidos concluídos/);
  assert.match(html,/Não realizados/);
 });
+test('shows reschedule and cancel controls only for future active slots with timezone permission',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'},
+  canManageExisting:true,
+  slots:[
+   {id:'future-1',planned_for:'2026-12-09',status:'planned',workout_title:'Treino A'},
+   {id:'cancelled-1',planned_for:'2026-12-10',status:'cancelled',workout_title:'Treino B'},
+   {id:'today-1',planned_for:'2026-12-07',status:'planned',workout_title:'Treino C'}
+  ]
+ });
+ assert.match(html,/data-agenda-reschedule="future-1"/);
+ assert.match(html,/data-agenda-cancel="future-1"/);
+ assert.match(html,/min="2026-12-08" max="2026-12-13"/);
+ assert.match(html,/Cancelado/);
+ assert.doesNotMatch(html,/data-agenda-reschedule="cancelled-1"/);
+ assert.doesNotMatch(html,/data-agenda-cancel="today-1"/);
+});
+test('does not expose lifecycle controls without a confirmed timezone',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'},
+  canManageExisting:false,
+  slots:[{id:'future-1',planned_for:'2026-12-09',status:'planned'}]
+ });
+ assert.doesNotMatch(html,/data-agenda-reschedule/);
+ assert.doesNotMatch(html,/data-agenda-cancel/);
+});
+
 test('distinguishes no plan from incomplete adherence data',()=>{
  const week={start:'2026-12-07',end:'2026-12-13',today:'2026-12-07'};
  const noPlan=view.renderWeeklyScheduleMarkup({week,adherence:{available:false,reason:'no-plan'}});

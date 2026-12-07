@@ -174,7 +174,7 @@ A migration cria a tabela `training_schedule_slots` sem backfill e sem alterar r
 
 - Atleta: pode ler e inserir seus próprios slots e alterar somente a data planejada.
 - Profissional com vínculo ativo e `can_view_history`: pode ler a agenda.
-- Profissional com vínculo ativo e `can_manage_programs`: pode inserir/alterar slots.
+- Profissional com vínculo ativo e ambas as permissões `can_manage_programs` e `can_view_history`: pode inserir/alterar slots.
 - `created_by` e os IDs de relacionamento não são atualizáveis pelo papel `authenticated`.
 - Nenhum privilégio de tabela é concedido a `anon`.
 - O helper administrativo existente é detectado de forma condicional; a migration continua compatível com a cadeia de instalação limpa, na qual esse helper legado pode não existir.
@@ -211,3 +211,19 @@ A inspeção read-only do schema de produção confirmou que não existe atualme
 Foi preparada a migration `20261207140000_athlete_time_zone_preferences.sql`, que cria uma preferência privada por atleta, valida o nome contra `pg_timezone_names`, permite leitura ao próprio atleta e a profissional com vínculo ativo e `can_view_history`, e permite alteração somente ao atleta. A tabela começa vazia: nenhum timezone padrão é inventado.
 
 O teste SQL cobre isolamento, profissional somente leitura, profissional com gestão sem histórico, rejeição de nomes inválidos e ausência de valor padrão. Esta migration também permanece fora do Supabase de produção até validação completa e aprovação específica.
+
+
+## Reagendamento e cancelamento com proteção de histórico — 07/12/2026
+
+A migration `20261207150000_training_schedule_safe_cancel.sql` adiciona estado `planned/cancelled`, timestamp e autor do cancelamento. A unicidade passa a valer apenas para slots ativos, permitindo planejar novamente o mesmo treino/data depois de cancelar o anterior, sem apagar o histórico.
+
+Regras no PostgreSQL:
+
+- Atleta pode remarcar ou cancelar somente slots com data estritamente posterior ao dia local atual.
+- A data local é calculada com o fuso IANA salvo para o atleta; sem preferência, a alteração é recusada.
+- Slots de hoje e do passado não podem ser alterados. Um slot cancelado é terminal e não pode ser reativado.
+- `cancelled_at` e `cancelled_by` são preenchidos pelo trigger; o cliente não pode forjar esses campos nem inserir diretamente um slot já cancelado.
+- Profissional só pode alterar se tiver vínculo ativo e ambas as permissões `can_manage_programs` e `can_view_history`; gestão isolada não permite alterar a agenda.
+- DELETE continua indisponível para clientes. O histórico permanece preservado.
+
+A interface mostra Remarcar/Cancelar somente para slots futuros quando o fuso já foi confirmado. O cálculo de aderência ignora slots cancelados. Testes PostgreSQL cobrem transições, auditoria, imutabilidade de datas passadas, unicidade parcial e isolamento.

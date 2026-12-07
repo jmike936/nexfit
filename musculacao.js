@@ -418,6 +418,12 @@
  #strengthPage .weekly-agenda-slot strong{color:#b7f34a;font-size:12px;text-transform:capitalize}
  #strengthPage .weekly-agenda-slot span{font-weight:700}
  #strengthPage .weekly-agenda-slot small{color:#91a0af}
+ #strengthPage .weekly-agenda-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ #strengthPage .weekly-agenda-actions form{display:flex;align-items:center;gap:5px}
+ #strengthPage .weekly-agenda-actions input{width:138px;min-width:0;padding:7px 8px;font-size:11px}
+ #strengthPage .weekly-agenda-actions button{min-height:32px;padding:6px 9px;border:1px solid #3b4c5e;border-radius:8px;background:#263444;color:#f4f7fa;font-size:11px;font-weight:700}
+ #strengthPage .weekly-agenda-actions .weekly-agenda-cancel{border-color:#704444;background:#382528;color:#ffc1c1}
+ #strengthPage .weekly-agenda-slot .weekly-agenda-cancelled{color:#ff9a9a;font-weight:700}
  #strengthPage .weekly-agenda-empty{display:grid;gap:5px;padding:25px 16px;text-align:center;background:#1a232e;border:1px dashed #354454;border-radius:14px}
  #strengthPage .weekly-agenda-empty span,#strengthPage .weekly-agenda-notice{color:#91a0af;font-size:13px}
  #strengthPage .weekly-agenda-notice{padding:12px 14px;border:1px solid #526b32;border-radius:12px;background:#1c2919}
@@ -432,7 +438,7 @@
  #strengthPage .weekly-adherence-stats{display:grid;gap:5px;min-width:130px}
  #strengthPage .weekly-adherence-stats span{display:flex;justify-content:space-between;gap:10px;color:#91a0af;font-size:12px}
  #strengthPage .weekly-adherence-stats b{color:#f4f7fa}
- @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}@media(max-width:650px){#strengthPage .weekly-timezone-form{grid-template-columns:1fr}#strengthPage .weekly-adherence-card{align-items:flex-start;flex-direction:column}#strengthPage .weekly-adherence-stats{width:100%}}
+ @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}@media(max-width:650px){#strengthPage .weekly-timezone-form{grid-template-columns:1fr}#strengthPage .weekly-adherence-card{align-items:flex-start;flex-direction:column}#strengthPage .weekly-adherence-stats{width:100%}}@media(max-width:650px){#strengthPage .weekly-agenda-slot{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-actions{width:100%}#strengthPage .weekly-agenda-actions form{flex:1}#strengthPage .weekly-agenda-actions input{width:100%}}
  `;
  const st=document.createElement('style');st.textContent=css;document.head.append(st);
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
@@ -634,7 +640,7 @@
   const programs=allPrograms.filter(p=>p.status==='active'&&p.current_version_id);
   const versionIds=[...new Set(programs.map(p=>String(p.current_version_id)))];
   const slotsQuery=await db.from('training_schedule_slots')
-   .select('id,athlete_id,program_id,version_id,subworkout_id,planned_for')
+   .select('id,athlete_id,program_id,version_id,subworkout_id,planned_for,status')
    .eq('athlete_id',renderUserId).gte('planned_for',week.start).lte('planned_for',week.end).order('planned_for');
   if(!isSameAccount())return;
   if(slotsQuery.error){
@@ -678,23 +684,51 @@
    if(!isSameAccount())return;
    if(sessionsQuery.error||!Array.isArray(sessionsQuery.data))adherence={available:false,reason:'incomplete-data'};
    else adherence=summarizeWeeklyAdherence({
-    plannedSessions:slots.map(slot=>({date:slot.planned_for,subworkoutId:slot.subworkout_id})),
+    plannedSessions:slots.filter(slot=>slot.status!=='cancelled').map(slot=>({date:slot.planned_for,subworkoutId:slot.subworkout_id})),
     completedSessions:sessionsQuery.data,referenceDate:new Date(),timeZone
    });
   }
-  const canEdit=week.end>=week.today;
+  const weekIsEditable=week.end>=week.today;
+  const canEdit=weekIsEditable&&Boolean(timeZone);
   const notices=[];
-  if(!canEdit)notices.push('Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.');
+  if(!weekIsEditable)notices.push('Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.');
+  else if(!timeZone&&!preferenceQuery.error)notices.push('Confirme seu fuso horário para adicionar, remarcar ou cancelar treinos.');
   if(missingTimeZoneTable)notices.push('A preferência de fuso horário ainda aguarda ativação no banco; a aderência não será calculada.');
   else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
   host.innerHTML=renderWeeklyScheduleMarkup({
-   week,slots,programs,workouts,canEdit,notice:notices.join(' '),
+   week,slots,programs,workouts,canEdit,canManageExisting:Boolean(timeZone)&&canEdit,notice:notices.join(' '),
    timeZone,detectedTimeZone,showTimeZoneSetup:!preferenceQuery.error,adherence
   });
   host.querySelectorAll('[data-agenda-week]').forEach(button=>button.onclick=()=>{
    const delta=Number(button.dataset.agendaWeek);
    weeklyScheduleWeekOffset=delta===0?0:weeklyScheduleWeekOffset+delta;
    renderWeeklySchedule();
+  });
+  host.querySelectorAll('[data-agenda-reschedule]').forEach(form=>form.addEventListener('submit',async event=>{
+   event.preventDefault();
+   if(!isSameAccount()||!navigator.onLine)return;
+   const date=form.querySelector('[data-agenda-reschedule-date]').value;
+   if(!date||date<week.start||date<=week.today||date>week.end){
+    await showWorkoutDialog({title:'Data indisponível',message:'Só é possível remarcar para outro dia futuro desta semana.',confirmLabel:'Entendi'});return;
+   }
+   const save=form.querySelector('button[type="submit"]');if(save)save.disabled=true;
+   const result=await db.from('training_schedule_slots').update({planned_for:date}).eq('id',form.dataset.agendaReschedule);
+   if(!isSameAccount())return;
+   if(result.error){
+    await showWorkoutDialog({title:'Não foi possível remarcar',message:result.error.message||'Somente treinos futuros podem ser remarcados.',confirmLabel:'Entendi',danger:true});
+    if(save)save.disabled=false;return;
+   }
+   await renderWeeklySchedule();
+  }));
+  host.querySelectorAll('[data-agenda-cancel]').forEach(button=>button.onclick=async()=>{
+   if(!isSameAccount()||!navigator.onLine)return;
+   if(await showWorkoutDialog({title:'Cancelar treino planejado?',message:'O treino será marcado como cancelado. O registro ficará preservado e não contará como planejamento ativo.',confirmLabel:'Cancelar treino',cancelLabel:'Manter na agenda'})!==true)return;
+   const result=await db.from('training_schedule_slots').update({status:'cancelled'}).eq('id',button.dataset.agendaCancel);
+   if(!isSameAccount())return;
+   if(result.error){
+    await showWorkoutDialog({title:'Não foi possível cancelar',message:result.error.message||'Somente treinos futuros podem ser cancelados.',confirmLabel:'Entendi',danger:true});return;
+   }
+   await renderWeeklySchedule();
   });
   const timeZoneForm=$('weeklyScheduleTimeZoneForm');
   if(timeZoneForm)timeZoneForm.addEventListener('submit',async event=>{
