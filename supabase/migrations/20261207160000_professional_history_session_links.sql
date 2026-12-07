@@ -34,4 +34,4 @@ as $$
 $$;
 
 revoke all on function public.nexfit_professional_history_session_links(uuid[], timestamptz) from public;
-grant execute on function public.nexfit_professional_history_session_links(uuid[]) to authenticated;
+grant execute on function public.nexfit_professional_history_session_links(uuid[], timestamptz) to authenticated;
