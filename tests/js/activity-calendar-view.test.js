@@ -1,0 +1,58 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const view=require('../../src/workouts/activity-calendar-view.js');
+
+test('month helpers calculate leap-year bounds and navigate months',()=>{
+ assert.deepEqual(view.monthBounds('2024-02'),{start:'2024-02-01',end:'2024-02-29',days:29});
+ assert.equal(view.shiftMonth('2026-12',1),'2027-01');
+ assert.equal(view.shiftMonth('2027-01',-1),'2026-12');
+ assert.equal(view.monthBounds('2026-13'),null);
+});
+
+test('activities are grouped by local activity date and invalid dates are ignored',()=>{
+ const grouped=view.groupActivities([
+  {id:'a',activity_date:'2026-12-01',sport:'Natação'},
+  {id:'b',activity_date:'2026-12-01',sport:'Musculação'},
+  {id:'c',activity_date:'invalid',sport:'Corrida'}
+ ]);
+ assert.equal(grouped.get('2026-12-01').length,2);
+ assert.equal(grouped.size,1);
+});
+
+test('calendar uses modality icon for one activity and NEXFIT mark for multiple activities',()=>{
+ const html=view.renderActivityCalendarMarkup({
+  month:'2026-12',
+  activities:[
+   {id:'a',activity_date:'2026-12-01',sport:'Natação'},
+   {id:'b',activity_date:'2026-12-02',sport:'Musculação'},
+   {id:'c',activity_date:'2026-12-02',sport:'Corrida'}
+  ]
+ });
+ assert.match(html,/🏊/);
+ assert.match(html,/🏋️/);
+ assert.match(html,/activity-calendar-marker nexfit">N</);
+ assert.match(html,/data-calendar-date="2026-12-02"/);
+});
+
+test('selected date shows activity summaries and opens strength history by activity id',()=>{
+ const html=view.renderActivityCalendarMarkup({
+  month:'2026-12',selectedDate:'2026-12-02',
+  activities:[
+   {id:'strength-id',activity_date:'2026-12-02',sport:'Musculação',duration_minutes:55,notes:'Treino A [NEXFIT_SESSION:abc]'},
+   {id:'swim-id',activity_date:'2026-12-02',sport:'Natação',duration_minutes:30,distance_km:1.2}
+  ]
+ });
+ assert.match(html,/data-view-workout="strength-id"/);
+ assert.match(html,/55 min/);
+ assert.match(html,/1,2 km/);
+ assert.doesNotMatch(html,/NEXFIT_SESSION/);
+});
+
+test('sport icons recognize the supported activity categories',()=>{
+ assert.equal(view.sportIcon('Natação'),'🏊');
+ assert.equal(view.sportIcon('Musculação'),'🏋️');
+ assert.equal(view.sportIcon('Corrida'),'🏃');
+ assert.equal(view.sportIcon('Ciclismo'),'🚴');
+ assert.equal(view.sportIcon('Caminhada'),'🚶');
+});
