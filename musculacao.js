@@ -418,6 +418,12 @@
  #strengthPage .weekly-agenda-slot strong{color:#b7f34a;font-size:12px;text-transform:capitalize}
  #strengthPage .weekly-agenda-slot span{font-weight:700}
  #strengthPage .weekly-agenda-slot small{color:#91a0af}
+ #strengthPage .weekly-agenda-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ #strengthPage .weekly-agenda-actions form{display:flex;align-items:center;gap:5px}
+ #strengthPage .weekly-agenda-actions input{width:138px;min-width:0;padding:7px 8px;font-size:11px}
+ #strengthPage .weekly-agenda-actions button{min-height:32px;padding:6px 9px;border:1px solid #3b4c5e;border-radius:8px;background:#263444;color:#f4f7fa;font-size:11px;font-weight:700}
+ #strengthPage .weekly-agenda-actions .weekly-agenda-cancel{border-color:#704444;background:#382528;color:#ffc1c1}
+ #strengthPage .weekly-agenda-slot .weekly-agenda-cancelled{color:#ff9a9a;font-weight:700}
  #strengthPage .weekly-agenda-empty{display:grid;gap:5px;padding:25px 16px;text-align:center;background:#1a232e;border:1px dashed #354454;border-radius:14px}
  #strengthPage .weekly-agenda-empty span,#strengthPage .weekly-agenda-notice{color:#91a0af;font-size:13px}
  #strengthPage .weekly-agenda-notice{padding:12px 14px;border:1px solid #526b32;border-radius:12px;background:#1c2919}
@@ -432,7 +438,7 @@
  #strengthPage .weekly-adherence-stats{display:grid;gap:5px;min-width:130px}
  #strengthPage .weekly-adherence-stats span{display:flex;justify-content:space-between;gap:10px;color:#91a0af;font-size:12px}
  #strengthPage .weekly-adherence-stats b{color:#f4f7fa}
- @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}@media(max-width:650px){#strengthPage .weekly-timezone-form{grid-template-columns:1fr}#strengthPage .weekly-adherence-card{align-items:flex-start;flex-direction:column}#strengthPage .weekly-adherence-stats{width:100%}}
+ @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}@media(max-width:650px){#strengthPage .weekly-timezone-form{grid-template-columns:1fr}#strengthPage .weekly-adherence-card{align-items:flex-start;flex-direction:column}#strengthPage .weekly-adherence-stats{width:100%}}@media(max-width:650px){#strengthPage .weekly-agenda-slot{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-actions{width:100%}#strengthPage .weekly-agenda-actions form{flex:1}#strengthPage .weekly-agenda-actions input{width:100%}}
  `;
  const st=document.createElement('style');st.textContent=css;document.head.append(st);
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
