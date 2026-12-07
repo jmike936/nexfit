@@ -4,6 +4,9 @@ alter table public.training_set_logs
   add column if not exists velocity_reps jsonb,
   add column if not exists velocity_source text;
 
+-- The existing RLS policies continue to decide which athlete-owned rows are accessible.
+grant select, insert, update, delete on public.training_set_logs to authenticated;
+
 do $$
 begin
   if not exists (select 1 from pg_constraint where conrelid='public.training_set_logs'::regclass and conname='training_set_logs_velocity_payload_valid') then
