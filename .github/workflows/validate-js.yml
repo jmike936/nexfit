@@ -199,5 +199,8 @@ jobs:
           node --check src/workouts/weekly-schedule-view.js
           node --test tests/js/weekly-schedule-view.test.js
           node --test tests/js/workout-home-view.test.js
+          node --check src/workouts/activity-calendar-view.js
+          node --test tests/js/activity-calendar-view.test.js
+          node --test tests/js/athlete-next-workout-calendar.test.js
       - name: Run Chromium offline sync browser tests
         run: npx playwright test --config=tests/browser/playwright.config.cjs
