@@ -8,7 +8,7 @@ const serviceWorker=fs.readFileSync('sw.js','utf8');
 const release=JSON.parse(fs.readFileSync('version.json','utf8'));
 
 test('history session lookup selects only the fields needed for matching and display',()=>{
- assert.match(history,/select\('id,athlete_id,program_id,subworkout_id,started_at,finished_at'\)/);
+ assert.match(history,/select\('id,athlete_id,program_id,subworkout_id,started_at,finished_at,session_rpe'\)/);
  assert.doesNotMatch(history,/training_sessions'\)\.select\('\*'\)/);
 });
 
@@ -80,4 +80,15 @@ test('history renders an accessible per-repetition velocity bar chart with stabl
  assert.match(history,/aria-label="Velocidade média por repetição em metros por segundo"/);
  assert.match(history,/sort\(\(a,b\)=>\(Number\(a\.rep_number\)\|\|0\)-\(Number\(b\.rep_number\)\|\|0\)\)/);
  assert.match(history,/width\.toFixed\(1\)/);
+});
+
+
+test('history calculates internal session load only from valid session RPE and duration and limits edits to the athlete',()=>{
+ assert.match(history,/session\.session_rpe!=null/);
+ assert.match(history,/Number\.isInteger\(Number\(session\.session_rpe\)\)/);
+ assert.match(history,/Number\(session\.session_rpe\)\*Number\(activity\.duration\)/);
+ assert.match(history,/Carga interna estimada:/);
+ assert.match(history,/sRPE × duração real em minutos/);
+ assert.match(history,/session\.athlete_id===userId/);
+ assert.match(history,/update\(\{session_rpe:value===''\?null:Number\(value\)\}\)/);
 });

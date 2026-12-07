@@ -1,5 +1,9 @@
 # Roadmap NEXFIT
 
+## Melhorias solicitadas — 07/12/2026
+
+- [ ] **Percepção de esforço global da sessão (sRPE):** registrar nota opcional de 1 a 10 ao finalizar o treino, com persistência offline e sincronização segura. Calcular carga interna pela nota × duração real em minutos, sem confundir com RPE/RIR por série. Inclui edição no histórico e isolamento por RLS.
+
 ## Melhorias solicitadas — 06/12/2026
 
 - [x] **Simplificar a experiência de Avaliações físicas:** painel organizado em blocos recolhíveis, ação “Nova avaliação” destacada, formulário em editor dedicado e histórico separado. PR #626 integrada e publicada em produção.
