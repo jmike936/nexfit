@@ -103,10 +103,10 @@ set role authenticated;
 set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000006';
 insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
 values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+4,auth.uid());
-do $
+do $full_professional$
 begin
  if (select count(*) from public.training_schedule_slots) <> 2 then raise exception 'Professional with both permissions cannot read schedule'; end if;
-end $;
+end $full_professional$;
 reset role;
 
 -- Duplicate slots and mismatched composite relationships are rejected by PostgreSQL.
