@@ -649,7 +649,7 @@
   const missingTimeZoneTable=preferenceQuery.error&&/athlete_time_zone_preferences|PGRST205|42P01|schema cache/i.test(preferenceQuery.error.message||'');
   const timeZone=preferenceQuery.error?'':(preferenceQuery.data?.time_zone||'');
   const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,timeZone||detectedTimeZone);
-  const allPrograms=plans.filter(p=>String(p.athlete_id)===String(targetAthleteId));
+  const allPrograms=isProfessional?[]:plans.filter(p=>String(p.athlete_id)===String(targetAthleteId));
   const programs=allPrograms.filter(p=>p.status==='active'&&p.current_version_id);
   const versionIds=[...new Set(programs.map(p=>String(p.current_version_id)))];
   const slotsQuery=await db.from('training_schedule_slots')
@@ -666,7 +666,7 @@
   }
   const slotRows=slotsQuery.data;
   const allVersionIds=[...new Set(versionIds.concat(slotRows.map(slot=>String(slot.version_id))))];
-  const workoutsQuery=allVersionIds.length
+  const workoutsQuery=!isProfessional&&allVersionIds.length
    ?await db.from('training_subworkouts').select('id,title,version_id').in('version_id',allVersionIds).order('position')
    :{data:[],error:null};
   if(!isSameAccount())return;
@@ -684,8 +684,8 @@
   const workouts=subworkouts.map(w=>({id:w.id,title:w.title,version_id:w.version_id,program_id:programByVersion.get(String(w.version_id))?.id})).filter(w=>w.program_id);
   const slots=slotRows.map(slot=>({
    ...slot,
-   program_title:programById.get(String(slot.program_id))?.title||'Programa arquivado',
-   workout_title:subworkoutById.get(String(slot.subworkout_id))?.title||'Treino'
+   program_title:isProfessional?'Programa do atleta':(programById.get(String(slot.program_id))?.title||'Programa arquivado'),
+   workout_title:isProfessional?'Treino planejado':(subworkoutById.get(String(slot.subworkout_id))?.title||'Treino')
   }));
   let adherence=null;
   if(timeZone){
