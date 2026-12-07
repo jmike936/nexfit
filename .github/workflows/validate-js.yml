@@ -113,6 +113,8 @@ jobs:
           node --test tests/js/exercise-catalog-keys.test.js
           node --test tests/js/workout-input-parsers.test.js
           node --check musculacao.js
+          node --check src/workouts/professional-athlete-overview.js
+          node --test tests/js/professional-athlete-overview.test.js
           node --test tests/js/workout-load-controls.test.js
           node --test tests/js/training-management-lazy-load.test.js
           node --check src/exercises/exercise-guidance-view.js
