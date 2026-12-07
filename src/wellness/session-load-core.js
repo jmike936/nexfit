@@ -49,7 +49,7 @@
   try{new Intl.DateTimeFormat('en-US',{timeZone}).format(new Date(0))}catch{throw new TypeError('Fuso horário inválido.')}
   const reference=dayKey(referenceDate,timeZone);
   if(reference===null)throw new TypeError('Data de referência inválida.');
-  const daily=new Map();
+  const daily=new Map();let oldestDay=null,sessionCount=0;
   const sessionList=Array.isArray(sessions)?sessions:[];
   for(const session of sessionList){
    if(!session||typeof session!=='object')continue;
@@ -57,7 +57,7 @@
    if(day===null||day>reference||day<reference-27*DAY_MS)continue;
    let calculated;
    try{calculated=calculateSessionLoad(session)}catch{continue}
-   daily.set(day,(daily.get(day)||0)+calculated.load);
+   daily.set(day,(daily.get(day)||0)+calculated.load);sessionCount++;if(oldestDay===null||day<oldestDay)oldestDay=day;
   }
   let acuteLoad=0,total28DayLoad=0;
   const weekly=[];
@@ -71,8 +71,8 @@
    for(let offset=week*7;offset<(week+1)*7;offset++)load+=daily.get(reference-offset)||0;
    weekly.push({daysAgo:week*7,load});
   }
-  const chronicWeeklyAverage=total28DayLoad/4;
-  return {acuteLoad,chronicWeeklyAverage,acuteToChronicRatio:chronicWeeklyAverage>0?acuteLoad/chronicWeeklyAverage:null,total28DayLoad,weekly};
+  const chronicWeeklyAverage=total28DayLoad/4,historyDays=oldestDay===null?0:Math.floor((reference-oldestDay)/DAY_MS)+1,hasFourWeekHistory=historyDays>=28;
+  return {acuteLoad,chronicWeeklyAverage,acuteToChronicRatio:hasFourWeekHistory&&chronicWeeklyAverage>0?acuteLoad/chronicWeeklyAverage:null,total28DayLoad,weekly,historyDays,hasFourWeekHistory,sessionCount};
  }
  return Object.freeze({calculateSessionLoad,summarizeLoad});
 });
