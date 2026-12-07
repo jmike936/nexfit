@@ -2,6 +2,8 @@
 
 ## Melhorias solicitadas — 07/12/2026
 
+- [ ] **Agenda para profissionais — consulta por atleta autorizado:** permitir selecionar somente atletas com vínculo ativo e `can_view_history`; iniciar em modo somente leitura, sem cache offline compartilhado ou concessão de permissões adicionais.
+
 - [x] **Agenda semanal de treinos — planejamento, aderência e ciclo de vida:** aba Agenda publicada em Meus Treinos; navegação semanal, inclusão, repetição em 2/4/8/12 semanas, remarcação e cancelamento com histórico preservado. O cálculo de aderência usa fuso IANA confirmado, exclui cancelados e falha fechado quando faltam dados. FKs compostas, RLS, preferências de fuso e regras de alteração passaram nos testes PostgreSQL e de idempotência. PRs #652–#658 integradas; produção na versão 1.5.145 / build `20261207.145` / Service Worker v271; deployment `dpl_6CsHATPQQ53mspZPHCPfZ7N7T6p1` READY. **Migrations de agenda ainda não aplicadas no Supabase de produção**; a interface informa a indisponibilidade e não grava enquanto o schema não estiver ativo. Próximas etapas: ativação do schema com aprovação específica, acesso profissional pela própria conta, sincronização offline segura e melhorias de análise.
 
 - [x] **Painel semanal de carga interna:** a aba Evolução consolida sRPE × duração real em UA, exibe quatro janelas móveis de 7 dias e compara os últimos 7 dias com a média das três semanas anteriores somente após 28 dias completos de histórico válido. Relação apenas descritiva, sem diagnóstico, previsão de lesão ou prescrição automática. PR #645 integrada e publicada em produção na versão 1.5.141 / build `20261207.141` / Service Worker v267; deployment `dpl_6j2dwgMjzXhT6UpWpzx7MxkZqeZq` READY.
