@@ -706,7 +706,7 @@
    event.preventDefault();
    if(!isSameAccount()||!navigator.onLine)return;
    const date=form.querySelector('[data-agenda-reschedule-date]').value;
-   if(!date||date<=week.today||date>week.end){
+   if(!date||date<week.start||date<=week.today||date>week.end){
     await showWorkoutDialog({title:'Data indisponível',message:'Só é possível remarcar para outro dia futuro desta semana.',confirmLabel:'Entendi'});return;
    }
    const save=form.querySelector('button[type="submit"]');if(save)save.disabled=true;
