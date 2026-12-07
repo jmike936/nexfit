@@ -511,7 +511,7 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Captura manual opcional de velocidade média e pico por repetição durante séries, com rascunho local recuperável após recarga e sem bloquear o registro normal do treino.
   - [x] Exibir no histórico média, pico, perda percentual e origem da medição por série.
   - [x] Exibir perfil carga–velocidade no histórico por exercício, agregando as repetições por carga e apresentando R²; estimar carga-alvo somente dentro da faixa observada e bloquear ajustes fracos ou não decrescentes. PR #638 publicada no deployment `dpl_5coQXSWhYBfk2X7H3TG8tDSNi78j`, PWA 1.5.138 / build `20261207.138`, SW v264.
-  - [ ] Adicionar captura opcional na tela de execução e histórico visual sem bloquear o fluxo normal do treino.
+  - [x] Captura manual opcional na execução, rascunho recuperável e histórico visual da velocidade por repetição (gráfico por série), sem bloquear o treino. PR #637 e #640; produção PWA 1.5.139 / build `20261207.139`, Service Worker v265, deployment `dpl_4W8DoMBdZkXt3AYTRwQrvEJ2J1pF` READY.
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
 - [ ] Integrações: Apple Health, Health Connect, Garmin, Strava.
