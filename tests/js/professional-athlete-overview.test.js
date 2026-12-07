@@ -218,5 +218,5 @@ test('professional history reference RPC enforces active history permission and 
  assert.doesNotMatch(sql,/returns table\([^)]*notes/i);
  assert.match(sql,/revoke all on function public\.nexfit_professional_history_session_links/);
  assert.match(sql,/grant execute on function public\.nexfit_professional_history_session_links\(uuid\[\], timestamptz\) to authenticated/);
- assert.match(sql,/session\.started_at >= pg_catalog\.greatest\(p_since/);
+ assert.match(sql,/session\.started_at >= greatest\(p_since/);
 });
