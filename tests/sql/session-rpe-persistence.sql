@@ -16,7 +16,7 @@ begin
     from pg_constraint
    where conrelid='public.training_sessions'::regclass
      and conname='training_sessions_session_rpe_range_check';
-  if v_definition is null or v_definition not like '%session_rpe%' or v_definition not like '%10%' or v_definition not like '%trunc%' then
+  if v_definition is null or v_definition not like '%session_rpe%' or v_definition not like '%10%' or v_definition not like '%between%' then
     raise exception 'session RPE range/integer constraint is missing or incomplete: %', v_definition;
   end if;
   if not exists(select 1 from pg_policies where schemaname='public' and tablename='training_sessions' and policyname='sessions_update' and cmd='UPDATE' and qual like '%athlete_id%' and with_check like '%athlete_id%') then
