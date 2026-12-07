@@ -119,3 +119,39 @@ A revisão confirmou que o modelo pode ser aditivo, mas não deve ser aplicado a
 ## Estado
 
 Proposta técnica e auditoria read-only. Nenhuma migration foi criada ou aplicada, nenhuma tabela/policy/grant foi alterada e nenhum dado Supabase foi modificado.
+
+
+## Segunda conferência do schema e das policies — 07/12/2026
+
+Consulta read-only adicional ao PostgreSQL de produção, após a revisão inicial:
+
+### Constraints compostas
+
+A inspeção de `pg_constraint` confirmou que ainda **não existem** as chaves únicas compostas necessárias para as FKs propostas:
+
+- `training_programs`: somente PK `(id)`; não há `UNIQUE (id, athlete_id)`.
+- `training_program_versions`: PK `(id)` e `UNIQUE (program_id, version_number)`; não há `UNIQUE (id, program_id)`.
+- `training_subworkouts`: somente PK `(id)`; não há `UNIQUE (id, version_id)`.
+
+Assim, a migration futura precisa criar essas três constraints únicas auxiliares antes das FKs compostas. Antes de adicioná-las, deve verificar duplicidades (esperadas como inexistentes por causa das PKs) e avaliar o custo de locks no horário de implantação. Não substituir nem remover as PKs existentes.
+
+### Inventário de policies existente
+
+A consulta a `pg_policies` confirmou:
+
+- `training_programs` tem leitura por `nexfit_can_read_program(id)`, escrita do atleta e do profissional criador com vínculo ativo e `can_manage_programs`, além de policy administrativa `nexfit_super_admin_all`.
+- `training_program_versions` usa `nexfit_can_read_program(program_id)` e `nexfit_can_manage_program(program_id)`, também com policy administrativa.
+- `training_subworkouts` tem policies de atleta, profissional criador e helpers existentes, além de policy administrativa.
+- `athlete_professional_access` permite ao atleta e ao profissional consultar a própria relação; a alteração da relação é controlada pelo atleta e há inserção de solicitação pelo profissional.
+
+As policies existentes são permissivas e podem se combinar por OR. Portanto, a tabela de agenda precisa de policies próprias e explícitas, sem copiar cegamente o acesso de programas públicos ou de subtreinos. Para leitura profissional, exigir relação `status = 'active'` e `can_view_history = true`; para escrita, exigir `status = 'active'` e `can_manage_programs = true`, sempre vinculando o atleta do slot ao programa e preservando o `created_by` original. A policy administrativa deve ser adicionada de forma deliberada, conforme o padrão de administração já adotado, sem conceder acesso a `anon`.
+
+### Consequência para a implementação
+
+1. A migration deverá criar as constraints únicas auxiliares e as três FKs compostas, com nomes estáveis e verificações idempotentes.
+2. A tabela nova deve ter RLS habilitado e grants mínimos; nenhuma policy existente deve ser alterada.
+3. O teste de isolamento deve cobrir atleta proprietário, outro atleta, profissional somente leitura, profissional com gestão, administrador e anônimo.
+4. A leitura do profissional não pode depender apenas de `nexfit_can_read_program`; a regra específica da agenda deve verificar a permissão de histórico.
+5. O rollback deve remover primeiro as FKs da agenda, depois a tabela e, por último, as constraints auxiliares — somente se não estiverem sendo usadas por outras dependências.
+
+Esta segunda conferência foi exclusivamente de leitura. Nenhuma tabela, constraint, policy, grant, função ou dado foi alterado no Supabase.
