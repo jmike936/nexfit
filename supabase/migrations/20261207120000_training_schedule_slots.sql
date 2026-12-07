@@ -50,12 +50,12 @@ create or replace function public.nexfit_touch_training_schedule_slot()
 returns trigger
 language plpgsql
 set search_path = pg_catalog
-as $
+as $function$
 begin
   new.updated_at := pg_catalog.now();
   return new;
 end
-$;
+$function$;
 revoke all on function public.nexfit_touch_training_schedule_slot() from public, anon, authenticated, service_role;
 
 drop trigger if exists training_schedule_slots_touch_updated_at on public.training_schedule_slots;
@@ -130,13 +130,13 @@ grant all on public.training_schedule_slots to service_role;
 
 -- The admin helper exists in the audited production project but is not part of every
 -- historical clean-install chain. Add the admin policy only where that helper exists.
-do $
+do $admin_policy$
 begin
   if to_regprocedure('public.nexfit_is_admin()') is not null then
     execute 'drop policy if exists training_schedule_slots_admin_all on public.training_schedule_slots';
     execute 'create policy training_schedule_slots_admin_all on public.training_schedule_slots for all to authenticated using (public.nexfit_is_admin()) with check (public.nexfit_is_admin())';
   end if;
 end
-$;
+$admin_policy$;
 
 commit;
