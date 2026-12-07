@@ -393,7 +393,7 @@
     athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
     assessments:state.assessments,measurements:state.measurements,photos:state.photos,
     performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
-    catalog:root.NexfitAthleteMeasurementCatalog,returnUrl:root.location?.href||'./',logoUrl:new URL('./assets/nexfit-neon-logo.svg',root.location?.href||'./').href
+    catalog:root.NexfitAthleteMeasurementCatalog,returnUrl:root.location?.href||'./',logoUrl:new URL('./assets/nexfit-neon-logo-black.webp',root.location?.href||'./').href
    });
   }catch(error){message('assessmentFormFeedback','Não foi possível montar o relatório. '+(error.message||''),true);return}
   const reportWindow=root.open('','_blank');
