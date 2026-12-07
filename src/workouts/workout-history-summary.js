@@ -1,0 +1,27 @@
+/* NEXFIT | Summary metrics for one completed workout history entry. */
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;
+ if(root)root.NexfitWorkoutHistorySummary=api;
+})(typeof globalThis!=='undefined'?globalThis:null,function(){
+ 'use strict';
+ function buildWorkoutHistorySummary(exercises,logs){
+  const rows=Array.isArray(exercises)?exercises:[];
+  const plannedSetCount=rows.reduce((sum,exercise)=>sum+(Array.isArray(exercise?.sets)?exercise.sets.length:0),0);
+  const exerciseIds=new Set(rows.map(row=>String(row?.id??'')).filter(Boolean));
+  const uniqueLogs=new Map();
+  for(const log of Array.isArray(logs)?logs:[]){
+   const exerciseId=String(log?.exercise_id??''),setNumber=Number(log?.set_number);
+   if(!exerciseIds.has(exerciseId)||!Number.isInteger(setNumber)||setNumber<1)continue;
+   uniqueLogs.set(exerciseId+'_'+setNumber,log);
+  }
+  let volumeKg=0,volumeSetCount=0,timedSetCount=0;
+  for(const log of uniqueLogs.values()){
+   const duration=Number(log?.duration_seconds),reps=Number(log?.reps_completed),load=Number(log?.load_kg);
+   if(Number.isFinite(duration)&&duration>0){timedSetCount++;continue}
+   if(Number.isFinite(reps)&&reps>0&&Number.isFinite(load)&&load>=0){volumeKg+=reps*load;volumeSetCount++}
+  }
+  return Object.freeze({exerciseCount:rows.length,plannedSetCount,completedSetCount:uniqueLogs.size,volumeKg:Number(volumeKg.toFixed(2)),volumeSetCount,timedSetCount});
+ }
+ return Object.freeze({buildWorkoutHistorySummary});
+});
