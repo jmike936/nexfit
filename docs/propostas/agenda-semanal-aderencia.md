@@ -273,3 +273,14 @@ A cadeia completa e a reaplicação idempotente passaram no workflow PostgreSQL.
 - Desinstalação completa: `supabase/operations/rollback_training_schedule_slots.sql`. É destrutiva e recusa execução se existir qualquer slot ou preferência de fuso; exportação/arquivamento deve ocorrer antes. Constraints auxiliares só são removidas no final e sem `CASCADE`, para falhar com segurança se outra dependência surgir.
 
 **Estado:** migrations e runbook preparados, CI aprovado, preflight concluído. Nenhuma migration foi aplicada no Supabase de produção. A ativação continua condicionada à aprovação específica do responsável.
+
+
+## Consulta profissional da agenda — primeira fatia — 07/12/2026
+
+A PR #661 disponibiliza ao profissional a seleção de atletas com vínculo `active` e `can_view_history = true`, consultando slots, sessões e fuso no escopo do atleta escolhido. A tela profissional é somente leitura nesta primeira etapa: não apresenta inclusão, repetição, remarcação, cancelamento ou edição do fuso.
+
+As policies atuais de `training_programs`, `training_program_versions` e `training_subworkouts` não garantem ao profissional a leitura de títulos de treinos/programas criados pelo próprio atleta. A interface profissional, portanto, exibe somente a data e o rótulo genérico “Treino planejado”; não tenta contornar as policies nem usa dados de outra tabela para inferir títulos. O indicador de aderência só usa sessões que o RLS permite consultar.
+
+A lista do seletor usa rótulos ordinais “Atleta vinculado 1, 2, ...”, pois não há um diretório público de nomes apropriado para esta finalidade. A próxima evolução de identificação deve reutilizar um mecanismo de nome de exibição com escopo e consentimento próprios, sem expor e-mail ou identificadores internos.
+
+Não há cache offline da agenda profissional: evita-se gravar dados de atletas em armazenamento local de dispositivos compartilhados. Nenhuma migration, policy ou grant foi alterado pela PR #661.
