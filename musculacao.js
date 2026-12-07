@@ -652,7 +652,7 @@
    return;
   }
   host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
-  let professionalOverviewMarkup='';
+  let professionalOverviewMarkup='',exerciseDetailByAthlete={},exerciseDetailError=false;
   if(isProfessional){
    const overviewNow=new Date(),overviewSince=new Date(overviewNow.getTime()-30*86400000).toISOString();
    const overviewPlanFrom=new Date(overviewNow.getTime()-8*86400000).toISOString().slice(0,10);
@@ -702,6 +702,7 @@
      .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
    ]);
    if(!isCurrent())return;
+   let performanceSessions=[],performanceLogs=[],performanceExerciseById=new Map();
    let performanceByAthlete={},performanceError=Boolean(performanceLinksQuery.error||performanceSessionsQuery.error)
     ||!Array.isArray(performanceLinksQuery.data)||!Array.isArray(performanceSessionsQuery.data);
    if(!performanceError){
@@ -710,7 +711,7 @@
      const athleteId=String(link.athlete_id||''),sessionId=String(link.session_id||'');
      if(allowedIds.has(athleteId)&&sessionId)linkedSessions.add(athleteId+'|'+sessionId);
     });
-    const performanceSessions=performanceSessionsQuery.data.filter(session=>
+    performanceSessions=performanceSessionsQuery.data.filter(session=>
      allowedIds.has(String(session.athlete_id||''))&&linkedSessions.has(String(session.athlete_id)+'|'+String(session.id))
     );
     const performanceSessionIds=[...new Set(performanceSessions.map(session=>String(session.id)))];
@@ -721,6 +722,7 @@
      if(!isCurrent())return;
      if(performanceLogsQuery.error||!Array.isArray(performanceLogsQuery.data))performanceError=true;
      else{
+      performanceLogs=performanceLogsQuery.data;
       const exerciseIds=[...new Set(performanceLogsQuery.data.map(log=>String(log.exercise_id||'')).filter(Boolean))];
       const performanceExercisesQuery=exerciseIds.length
        ?await db.from('training_exercises').select('id,name').in('id',exerciseIds)
@@ -729,18 +731,26 @@
       if(performanceExercisesQuery.error||!Array.isArray(performanceExercisesQuery.data))performanceError=true;
       else{
        const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));
+       performanceExerciseById=exerciseById;
        const performanceCore=window.NexfitProfessionalAthletePerformance;
-       const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogsQuery.data,exerciseById,now:overviewNow});
+       const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById,now:overviewNow});
        if(!result?.available)performanceError=true;
        else performanceByAthlete=result.byAthlete;
       }
      }
     }else performanceByAthlete=Object.fromEntries(professionalAthleteIds.map(id=>[id,{status:'insufficient',improved:0,stable:0,declined:0,comparedExercises:0}]));
    }
+   if(!performanceError&&typeof window.NexfitProfessionalAthleteExerciseDetail?.summarizeExerciseHistory==='function'){
+    try{
+     const detailCore=window.NexfitProfessionalAthleteExerciseDetail;
+     const detailResult=detailCore.summarizeExerciseHistory({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById,now:overviewNow,days:60,maxExercises:20,maxSessions:12});
+     if(detailResult?.available)exerciseDetailByAthlete=detailResult.byAthlete;else exerciseDetailError=true;
+    }catch{exerciseDetailError=true}
+   }else if(performanceError)exerciseDetailError=true;
    professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
     athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
     error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError,
-    performanceByAthlete,performanceError
+    performanceByAthlete,performanceError,exerciseDetailByAthlete,exerciseDetailError
    })||'';
   }
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
