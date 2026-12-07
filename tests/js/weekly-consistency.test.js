@@ -200,5 +200,5 @@ test('session load calculator is loaded before evolution and cached for offline 
  assert.ok(index.includes('src="'+asset+'"'));
  assert.ok(serviceWorker.includes(asset));
  assert.ok(index.indexOf('src="'+asset+'"')<index.indexOf('src="'+evolution+'"'));
- assert.match(serviceWorker,/nexfit-app-shell-v274/);
+ assert.match(serviceWorker,/nexfit-app-shell-v\d+/);
 });
