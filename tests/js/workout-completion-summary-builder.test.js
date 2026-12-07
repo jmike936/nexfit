@@ -28,6 +28,7 @@ test('builds the completion summary preserving workout totals, duration and shar
  assert.equal(summary.durationSeconds,2730);
  assert.equal(summary.sessionRpe,7);
  assert.equal(summary.sessionLoad,318.5);
+ assert.equal(summary.sessionLoad,require('../../src/wellness/session-load-core.js').calculateSessionLoad({rpe:7,durationSeconds:2730}).load);
  assert.equal(summary.completedSets,3);
  assert.equal(summary.totalVolumeKg,1240);
  assert.equal(summary.totalTimedSeconds,30);
@@ -63,13 +64,20 @@ test('preserves fallback title, zero duration, empty progress and offline state'
  assert.equal(summary.synced,false);
 });
 
-test('rejects invalid or absent session RPE without producing an internal load',()=>{
+test('uses the shared session-load core and rejects invalid or absent session RPE',()=>{
  const base={workoutTitle:'D',startedAt:'2026-12-01T10:00:00Z',finishedAt:'2026-12-01T10:30:00Z',totalSets:0,progress:[],synced:true};
- for(const sessionRpe of [null,0,11,'invalid']){
+ for(const sessionRpe of [null,0,11,'invalid','']){
   const summary=builder.buildWorkoutCompletionSummary({...base,sessionRpe});
   assert.equal(summary.sessionRpe,null);
   assert.equal(summary.sessionLoad,null);
  }
+});
+
+test('returns a safe zero duration when completion timestamps are invalid',()=>{
+ const summary=builder.buildWorkoutCompletionSummary({workoutTitle:'D',startedAt:'invalid',finishedAt:'invalid',totalSets:0,progress:[],sessionRpe:7});
+ assert.equal(summary.durationSeconds,0);
+ assert.equal(summary.sessionLoad,null);
+ assert.equal(summary.sessionRpe,null);
 });
 
 test('counts partial and skipped exercises as not completed',()=>{
