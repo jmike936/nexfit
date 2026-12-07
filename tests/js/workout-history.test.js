@@ -73,3 +73,11 @@ test('history loads the VBT profile engine before workout history and offers in-
  assert.match(history,/estimateLoadAtVelocity\(profile,value\)/);
  assert.match(history,/Não será feita extrapolação/);
 });
+
+
+test('history renders an accessible per-repetition velocity bar chart with stable rep order',()=>{
+ assert.match(history,/Velocidade por repetição · m\/s/);
+ assert.match(history,/aria-label="Velocidade média por repetição em metros por segundo"/);
+ assert.match(history,/sort\(\(a,b\)=>\(Number\(a\.rep_number\)\|\|0\)-\(Number\(b\.rep_number\)\|\|0\)\)/);
+ assert.match(history,/width\.toFixed\(1\)/);
+});
