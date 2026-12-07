@@ -11,7 +11,7 @@ begin
   ) then
     alter table public.training_sessions
       add constraint training_sessions_session_rpe_range_check
-      check (session_rpe is null or (session_rpe between 1 and 10 and session_rpe = trunc(session_rpe)));
+      check (session_rpe is null or session_rpe between 1 and 10);
   end if;
 end
 $$;
