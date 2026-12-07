@@ -69,6 +69,64 @@ test('escapes exercise names in the individual detail markup',()=>{
  assert.match(html,/Melhor 1RM estimado/);
 });
 
+test('calculates loaded training volume across rolling 30-day windows',()=>{
+ const result=detail.summarizeExerciseVolume({
+  now,athletes:[{athlete_id:'a'}],
+  sessions:[
+   {id:'prev1',athlete_id:'a',status:'completed',started_at:'2026-11-01T12:00:00.000Z'},
+   {id:'prev2',athlete_id:'a',status:'completed',started_at:'2026-11-05T12:00:00.000Z'},
+   {id:'recent1',athlete_id:'a',status:'completed',started_at:'2026-12-01T12:00:00.000Z'},
+   {id:'recent2',athlete_id:'a',status:'completed',started_at:'2026-12-05T12:00:00.000Z'},
+   {id:'future',athlete_id:'a',status:'completed',started_at:'2026-12-08T12:00:00.000Z'},
+   {id:'outside',athlete_id:'other',status:'completed',started_at:'2026-12-05T12:00:00.000Z'}
+  ],
+  logs:[
+   {session_id:'prev1',exercise_id:'e',load_kg:40,reps_completed:10},
+   {session_id:'prev1',exercise_id:'e',load_kg:40,reps_completed:10},
+   {session_id:'prev2',exercise_id:'e',load_kg:50,reps_completed:8},
+   {session_id:'recent1',exercise_id:'e',load_kg:50,reps_completed:10},
+   {session_id:'recent1',exercise_id:'e',load_kg:50,reps_completed:10},
+   {session_id:'recent2',exercise_id:'e',load_kg:60,reps_completed:8},
+   {session_id:'future',exercise_id:'e',load_kg:100,reps_completed:10},
+   {session_id:'outside',exercise_id:'e',load_kg:100,reps_completed:10}
+  ],
+  exerciseById:new Map([['e',{name:'Supino reto'}]])
+ });
+ const exercise=result.byAthlete.a.exercises[0];
+ assert.equal(exercise.previous30dKg,1040);
+ assert.equal(exercise.volume30dKg,1960);
+ assert.equal(exercise.sets30d,3);
+ assert.ok(Math.abs(exercise.volumeChangePct-88.46153846153845)<0.000001);
+ assert.equal(exercise.recordLoadKg,60);
+ assert.equal(exercise.recordLoadReps,8);
+});
+
+test('does not invent a volume percentage without a previous-period baseline',()=>{
+ const result=detail.summarizeExerciseVolume({
+  now,athletes:[{athlete_id:'a'}],
+  sessions:[
+   {id:'s1',athlete_id:'a',status:'completed',started_at:'2026-12-01T12:00:00.000Z'},
+   {id:'s2',athlete_id:'a',status:'completed',started_at:'2026-12-05T12:00:00.000Z'}
+  ],
+  logs:[
+   {session_id:'s1',exercise_id:'e',load_kg:30,reps_completed:12},
+   {session_id:'s2',exercise_id:'e',load_kg:35,reps_completed:10}
+  ],exerciseById:new Map([['e',{name:'Puxada'}]])
+ });
+ assert.equal(result.byAthlete.a.exercises[0].previous30dKg,0);
+ assert.equal(result.byAthlete.a.exercises[0].volumeChangePct,null);
+});
+
+test('professional schedule sends only the permission-filtered session history to volume analysis',()=>{
+ const source=fs.readFileSync('musculacao.js','utf8');
+ const start=source.indexOf('async function renderWeeklySchedule(){');
+ const end=source.indexOf('async function home(){',start);
+ const schedule=source.slice(start,end);
+ assert.match(schedule,/summarizeExerciseVolume/);
+ assert.match(schedule,/sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById/);
+ assert.match(schedule,/exerciseVolumeByAthlete,exerciseVolumeError/);
+});
+
 test('professional detail reuses the permission-filtered session and set-log query',()=>{
  const source=fs.readFileSync('musculacao.js','utf8');
  const start=source.indexOf('async function renderWeeklySchedule(){');
