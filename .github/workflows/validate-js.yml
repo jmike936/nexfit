@@ -196,5 +196,6 @@ jobs:
           node --test tests/js/roadmap-integrity-contract.test.js
           node --check src/workouts/weekly-schedule-view.js
           node --test tests/js/weekly-schedule-view.test.js
+          node --test tests/js/workout-home-view.test.js
       - name: Run Chromium offline sync browser tests
         run: npx playwright test --config=tests/browser/playwright.config.cjs
