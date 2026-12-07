@@ -47,8 +47,8 @@
   const workoutOptions=workouts.map(workout=>'<option value="'+escapeHtml(workout.id)+'" data-program-id="'+escapeHtml(workout.program_id)+'" data-version-id="'+escapeHtml(workout.version_id)+'">'+escapeHtml(workout.title||'Treino')+'</option>').join('');
   const rows=slots.slice().sort((a,b)=>String(a.planned_for).localeCompare(String(b.planned_for))).map(slot=>{
    const cancelled=slot.status==='cancelled';
-   const actions=canManageExisting&&!cancelled&&slot.planned_for>=week.today
-    ?'<div class="weekly-agenda-actions"><form data-agenda-reschedule="'+escapeHtml(slot.id)+'"><input type="date" data-agenda-reschedule-date min="'+escapeHtml(week.today)+'" max="'+escapeHtml(week.end)+'" value="'+escapeHtml(slot.planned_for)+'" aria-label="Nova data do treino"><button type="submit">Remarcar</button></form><button type="button" class="weekly-agenda-cancel" data-agenda-cancel="'+escapeHtml(slot.id)+'">Cancelar</button></div>'
+   const actions=canManageExisting&&!cancelled&&slot.planned_for>week.today
+    ?'<div class="weekly-agenda-actions"><form data-agenda-reschedule="'+escapeHtml(slot.id)+'"><input type="date" data-agenda-reschedule-date min="'+escapeHtml(shiftDate(week.today,1))+'" max="'+escapeHtml(week.end)+'" value="'+escapeHtml(slot.planned_for)+'" aria-label="Nova data do treino"><button type="submit">Remarcar</button></form><button type="button" class="weekly-agenda-cancel" data-agenda-cancel="'+escapeHtml(slot.id)+'">Cancelar</button></div>'
     :cancelled?'<small class="weekly-agenda-cancelled">Cancelado</small>':'';
    return '<article class="weekly-agenda-slot"><div><strong>'+escapeHtml(formatDateLabel(slot.planned_for,{weekday:true}))+'</strong><span>'+escapeHtml(slot.workout_title||'Treino')+'</span><small>'+escapeHtml(slot.program_title||'Programa')+'</small></div>'+actions+'</article>';
   }).join('');
