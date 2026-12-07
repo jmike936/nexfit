@@ -64,6 +64,13 @@ test('history fetches and displays per-repetition VBT summary and source',()=>{
 });
 
 
+test('history loads the shared session-load core before the history module',()=>{
+ const corePath='./src/wellness/session-load-core.js?v='+release.build;
+ const historyPath='./src/workouts/workout-history.js?v='+release.build;
+ assert.ok(index.indexOf('src="'+corePath+'"')<index.indexOf('src="'+historyPath+'"'));
+ assert.ok(serviceWorker.indexOf(corePath)<serviceWorker.indexOf(historyPath));
+});
+
 test('history loads the VBT profile engine before workout history and offers in-range load estimation',()=>{
  const corePath='./src/measurements/vbt-core.js?v='+release.build;
  assert.ok(index.includes('src="'+corePath+'"'));
@@ -84,11 +91,13 @@ test('history renders an accessible per-repetition velocity bar chart with stabl
 
 
 test('history calculates internal session load only from valid session RPE and duration and limits edits to the athlete',()=>{
- assert.match(history,/session\.session_rpe!=null/);
- assert.match(history,/Number\.isInteger\(Number\(session\.session_rpe\)\)/);
- assert.match(history,/Number\(session\.session_rpe\)\*Number\(activity\.duration\)/);
+ assert.match(history,/sessionLoadCore\.calculateSessionLoad\(\{rpe:session\.session_rpe,durationSeconds:sessionDurationSeconds\}\)/);
+ assert.match(history,/Date\.parse\(session\.finished_at\)-Date\.parse\(session\.started_at\)/);
+ assert.doesNotMatch(history,/Number\(session\.session_rpe\)\*Number\(activity\.duration\)/);
  assert.match(history,/Carga interna estimada:/);
- assert.match(history,/sRPE × duração real em minutos/);
+ assert.match(history,/sRPE × duração registrada da sessão/);
+ assert.match(history,/id="whSessionLoad"/);
+ assert.match(history,/loadHost\.innerHTML=sessionRpeLoadMarkup\(activeSession\)/);
  assert.match(history,/session\.athlete_id===userId/);
  assert.match(history,/update\(\{session_rpe:value===''\?null:Number\(value\)\}\)/);
 });
