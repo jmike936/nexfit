@@ -14,7 +14,7 @@ test('history session lookup selects only the fields needed for matching and dis
 
 test('history details fetch only exercise and set-log fields used by the view',()=>{
  assert.match(history,/training_exercises'\)\.select\('id,name,sets,rest_seconds,position'\)/);
- assert.match(history,/training_set_logs'\)\.select\('exercise_id,set_number,reps_completed,load_kg,duration_seconds,rpe,rir'\)/);
+ assert.match(history,/training_set_logs'\)\.select\('exercise_id,set_number,reps_completed,load_kg,duration_seconds,rpe,rir,velocity_reps,velocity_source'\)/);
 });
 
 test('history matches set logs through a prebuilt map instead of scanning all logs for each set',()=>{
@@ -53,4 +53,12 @@ test('history interface remains after the strength app and is available offline 
  assert.doesNotMatch(serviceWorker,/\.\/workout-history\.js\?v=/);
  assert.match(history,/window\.__nexfitWorkoutHistory/);
  assert.match(history,/window\.resetWorkoutHistoryUserState=function/);
+});
+
+
+test('history fetches and displays per-repetition VBT summary and source',()=>{
+ assert.match(history,/velocity_reps,velocity_source/);
+ assert.match(history,/velocitySummaryMarkup\(log\)/);
+ assert.match(history,/VBT · média/);
+ assert.match(history,/perda '\+fmt\(loss\)/);
 });
