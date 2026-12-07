@@ -695,3 +695,18 @@ test('browser entry point loads the relocated sync core before musculacao and ca
  assert.doesNotMatch(serviceWorker, /\.\/workout-sync-core\.js\?v=/);
  assert.equal(globalThis.NexfitWorkoutSyncCore, sync);
 });
+
+
+test('offline sync preserves valid VBT repetitions and explicit measurement source',()=>{
+ const rows=sync.buildSetLogPayloads('s-vbt',[{exercise_id:'e1',set_number:1,reps_completed:3,load_kg:80,velocity_reps:[{rep_number:1,mean_velocity_mps:0.82,peak_velocity_mps:1.02},{rep_number:2,mean_velocity_mps:0.76,peak_velocity_mps:null}],velocity_source:'manual'}],'2026-12-06T12:00:00.000Z');
+ assert.deepEqual(rows[0].velocity_reps,[{rep_number:1,mean_velocity_mps:0.82,peak_velocity_mps:1.02},{rep_number:2,mean_velocity_mps:0.76,peak_velocity_mps:null}]);
+ assert.equal(rows[0].velocity_source,'manual');
+});
+
+test('owned offline snapshots reject invalid VBT payloads and keep legacy rows compatible',()=>{
+ const base={userId:'athlete-a',sessionId:'session-vbt',session:{id:'session-vbt',athlete_id:'athlete-a'},sessionSetLogs:[]};
+ assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionSetLogs:[{exercise_id:'e1',set_number:1,velocity_reps:[{rep_number:1,mean_velocity_mps:0,peak_velocity_mps:null}],velocity_source:'manual'}]},'athlete-a'),false);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionSetLogs:[{exercise_id:'e1',set_number:1,velocity_reps:[{rep_number:1,mean_velocity_mps:1,peak_velocity_mps:null}]}]},'athlete-a'),false);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionSetLogs:[{exercise_id:'e1',set_number:1}]},'athlete-a'),true);
+});

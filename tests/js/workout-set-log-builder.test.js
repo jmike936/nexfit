@@ -57,3 +57,14 @@ test('browser loads and caches the builder before the strength shell',()=>{
  assert.match(shell,/window\.NexfitWorkoutSetLogBuilder/);
  assert.match(shell,/buildWorkoutSetLogRow\(/);
 });
+
+test('includes normalized optional per-repetition velocities with an explicit source',()=>{
+ const row=builder.buildWorkoutSetLogRow({sessionId:'s',item,reps:'8',completedAt,velocityReps:[{rep_number:2,mean_velocity_mps:0.82,peak_velocity_mps:1.04},{rep_number:1,mean_velocity_mps:0.96,peak_velocity_mps:null}]});
+ assert.deepEqual(row.velocity_reps,[{rep_number:1,mean_velocity_mps:0.96,peak_velocity_mps:null},{rep_number:2,mean_velocity_mps:0.82,peak_velocity_mps:1.04}]);
+ assert.equal(row.velocity_source,'manual');
+});
+
+test('rejects malformed velocity repetitions and unknown measurement sources',()=>{
+ for(const velocityReps of [[{rep_number:1,mean_velocity_mps:0,peak_velocity_mps:null}],[{rep_number:1,mean_velocity_mps:'1.1',peak_velocity_mps:null}],[{rep_number:1,mean_velocity_mps:1,peak_velocity_mps:0.9}],[{rep_number:1,mean_velocity_mps:1,peak_velocity_mps:null},{rep_number:1,mean_velocity_mps:0.9,peak_velocity_mps:null}]])assert.throws(()=>builder.buildWorkoutSetLogRow({sessionId:'s',item,reps:'8',completedAt,velocityReps}));
+ assert.throws(()=>builder.buildWorkoutSetLogRow({sessionId:'s',item,reps:'8',completedAt,velocityReps:[{rep_number:1,mean_velocity_mps:1,peak_velocity_mps:null}],velocitySource:'estimated'}));
+});

@@ -507,8 +507,8 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] **Avaliações físicas periódicas e agendamento.** Medidas corporais, dobras, testes de desempenho (1RM medido, saltos, sprint, Cooper, prancha e flexões), histórico, comparação, fotos privadas com gestão individual e agendamentos mensais/trimestrais concluídos. Datas impossíveis são rejeitadas e recorrências preservam o dia original em meses curtos (PRs #629 e #630; migration `20261207001710_assessment_schedule_anchor_day`).
 - [ ] Registro de velocidade da barra (VBT): velocidade média/pico por repetição, perfil carga-velocidade e perda de velocidade por série.
   - [x] Criar núcleo puro para validar velocidades por repetição, calcular perda de velocidade e ajustar perfil carga–velocidade com no mínimo três cargas distintas; estimativa de carga limitada à faixa medida e sinalização de ajuste fraco. Proposta: `docs/propostas/vbt-medicao-velocidade.md`.
-  - [ ] Persistir velocidades por repetição com sincronização offline idempotente e acesso herdado das permissões do histórico de treino.
-  - [ ] Adicionar captura opcional por repetição e histórico visual sem bloquear o fluxo normal do treino.
+  - [x] Preparar persistência opcional de velocidades por repetição em `training_set_logs`, com origem explícita, validação de snapshot offline e transporte idempotente junto à série; a autorização herda as policies já aplicadas à própria linha de histórico. Migration `20261207003100_vbt_set_log_velocity` e testes de contrato adicionados.
+  - [ ] Adicionar captura opcional na tela de execução e histórico visual sem bloquear o fluxo normal do treino.
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
 - [ ] Integrações: Apple Health, Health Connect, Garmin, Strava.

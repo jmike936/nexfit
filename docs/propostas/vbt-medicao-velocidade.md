@@ -32,14 +32,9 @@ Exigir pelo menos duas repetições válidas. Exibir a quantidade de repetiçõe
 
 ## Persistência proposta
 
-Criar uma tabela filha de `training_set_logs`, com chave única `(set_log_id, rep_number)`, contendo:
-- `set_log_id` (FK para a série);
-- `rep_number`;
-- `mean_velocity_mps` e `peak_velocity_mps`;
-- `source` e metadados opcionais do dispositivo;
-- timestamps de criação/atualização.
+Adicionar colunas opcionais `velocity_reps JSONB` e `velocity_source` diretamente em `training_set_logs`. O array guarda objetos com `rep_number`, `mean_velocity_mps` e `peak_velocity_mps`; a origem aceita apenas `manual`, `bluetooth` ou `camera`. Isso mantém a gravação atômica com a série, aproveita a chave idempotente já existente `(session_id, exercise_id, set_number)` e evita uma segunda fila offline.
 
-A tabela não deve duplicar atleta, sessão, exercício ou carga: esses dados são resolvidos pela série e sessão de origem. A sincronização offline deve usar chave idempotente por série/repetição, validar identidade da conta e manter a política de retry já usada pelo registro de séries.
+O payload só inclui as colunas quando há medições válidas. Séries antigas e séries sem VBT permanecem nulas, sem backfill. A validação do cliente limita os dados a 50 repetições, velocidade média positiva até 5 m/s, pico opcional até 6 m/s e pico nunca inferior à média.
 
 ## Acesso e privacidade
 
@@ -60,4 +55,4 @@ A origem da medição deve ser visível na interface. Valores manuais não podem
 
 ## Escopo desta etapa
 
-`src/measurements/vbt-core.js` implementa validação, perda de velocidade, regressão carga–velocidade e estimativa limitada à faixa medida. Não cria registros, não altera séries existentes e não simula leitura de sensores.
+`src/measurements/vbt-core.js` implementa validação, perda de velocidade, regressão carga–velocidade e estimativa limitada à faixa medida. A primeira etapa de persistência adiciona suporte opcional ao builder e à sincronização offline das séries, sem ainda expor campos de captura na tela. Não simula leitura de sensores.

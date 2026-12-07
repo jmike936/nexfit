@@ -84,6 +84,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/assessment-edit-contract.sql
       - name: Verify month-end monthly and quarterly assessment recurrence
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/assessment-schedule-recurrence.sql
+      - name: Verify optional VBT fields on workout set logs
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/vbt-set-log-persistence.sql
       - name: Verify schema objects and activity RLS isolation
         shell: bash
         run: |
