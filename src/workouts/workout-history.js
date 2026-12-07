@@ -128,7 +128,8 @@ async function show(id,editing=false){
    const exerciseId=button.dataset.whPreviousLoad,exercise=(ex.data||[]).find(row=>String(row.id)===String(exerciseId));
    const resultBox=Array.from(m.querySelectorAll('[data-wh-previous-result]')).find(node=>node.dataset.whPreviousResult===exerciseId);
    if(!exercise||!resultBox)return;
-   button.disabled=true;button.textContent='Buscando sessão anterior…';resultBox.hidden=false;resultBox.textContent='Consultando seu último treino concluído deste mesmo exercício…';
+   const setButtonState=(disabled,label)=>{const currentButton=Array.from(m.querySelectorAll('[data-wh-previous-load]')).find(node=>node.dataset.whPreviousLoad===exerciseId);if(currentButton){currentButton.disabled=disabled;currentButton.textContent=label}};
+   setButtonState(true,'Buscando sessão anterior…');resultBox.hidden=false;resultBox.textContent='Consultando seu último treino concluído deste mesmo exercício…';
    try{
     const priorSession=await dbx.from('training_sessions').select('id,started_at').eq('athlete_id',userId).eq('subworkout_id',session.subworkout_id).eq('status','completed').lt('started_at',session.started_at).order('started_at',{ascending:false}).limit(1).maybeSingle();
     if(!isCurrent())return;
@@ -144,7 +145,7 @@ async function show(id,editing=false){
     const delta=value=>value===null?'—':(value>0?'+':'')+Number(value).toLocaleString('pt-BR',{maximumFractionDigits:2})+' kg';
     resultBox.innerHTML='<strong>Última sessão · '+new Date(priorSession.data.started_at).toLocaleDateString('pt-BR')+'</strong><div style="overflow-x:auto;margin-top:8px"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left"><thead><tr><th style="padding:7px;color:#b7f34a">Série</th><th style="padding:7px;color:#b7f34a">Anterior</th><th style="padding:7px;color:#b7f34a">Atual</th><th style="padding:7px;color:#b7f34a">Diferença</th></tr></thead><tbody>'+rows.map(row=>'<tr><td style="padding:7px;border-top:1px solid #354454">'+row.setNumber+'</td><td style="padding:7px;border-top:1px solid #354454">'+esc(fmt(row.previous))+'</td><td style="padding:7px;border-top:1px solid #354454">'+esc(fmt(row.current))+'</td><td style="padding:7px;border-top:1px solid #354454">'+esc(delta(row.deltaKg))+'</td></tr>').join('')+'</tbody></table></div><small style="display:block;color:#91a0af;margin-top:7px">Comparação com a sessão concluída anterior do mesmo treino. Diferença de carga só aparece quando os dois registros possuem carga válida.</small>';
    }catch(error){if(isCurrent())resultBox.textContent='Não foi possível comparar as sessões: '+String(error?.message||error)}
-   finally{if(isCurrent()){button.disabled=false;button.textContent='Atualizar comparação'}}
+   finally{if(isCurrent())setButtonState(false,'Atualizar comparação')}
   }));
   m.querySelectorAll('[data-vbt-profile]').forEach(button=>button.addEventListener('click',async()=>{
    if(!isCurrent()||button.disabled)return;
