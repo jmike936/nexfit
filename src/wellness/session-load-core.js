@@ -71,7 +71,8 @@
    for(let offset=week*7;offset<(week+1)*7;offset++)load+=daily.get(reference-offset)||0;
    weekly.push({daysAgo:week*7,load});
   }
-  const chronicWeeklyAverage=total28DayLoad/4,historyDays=oldestDay===null?0:Math.floor((reference-oldestDay)/DAY_MS)+1,hasFourWeekHistory=historyDays>=28;
+  let previousThreeWeekLoad=0;for(let offset=7;offset<28;offset++)previousThreeWeekLoad+=daily.get(reference-offset)||0;
+  const chronicWeeklyAverage=previousThreeWeekLoad/3,historyDays=oldestDay===null?0:Math.floor((reference-oldestDay)/DAY_MS)+1,hasFourWeekHistory=historyDays>=28;
   return {acuteLoad,chronicWeeklyAverage,acuteToChronicRatio:hasFourWeekHistory&&chronicWeeklyAverage>0?acuteLoad/chronicWeeklyAverage:null,total28DayLoad,weekly,historyDays,hasFourWeekHistory,sessionCount};
  }
  return Object.freeze({calculateSessionLoad,summarizeLoad});
