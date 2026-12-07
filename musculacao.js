@@ -768,17 +768,20 @@
     await showWorkoutDialog({title:'Confira o planejamento',message:'Selecione uma data desta semana, um programa e um treino válido.',confirmLabel:'Entendi'});return;
    }
    const save=$('weeklyScheduleSave');if(save)save.disabled=true;
-   const result=await db.from('training_schedule_slots').insert({
+   const requestedWeeks=Number($('weeklyScheduleRepeat')?.value||1);
+   const repeatWeeks=Math.min(12,Math.max(1,Number.isFinite(requestedWeeks)?Math.floor(requestedWeeks):1));
+   const newSlots=Array.from({length:repeatWeeks},(_,index)=>({
     athlete_id:renderUserId,program_id:programSelect.value,version_id:selected.dataset.versionId,
-    subworkout_id:selected.value,planned_for:date,created_by:renderUserId
-   });
+    subworkout_id:selected.value,planned_for:weeklyScheduleView.shiftDate(date,index*7),created_by:renderUserId
+   }));
+   const result=await db.from('training_schedule_slots').insert(newSlots);
    if(!isSameAccount())return;
    if(result.error){
     const duplicate=result.error.code==='23505';
-    await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:duplicate?'Esse treino já está planejado para essa data. Escolha outro dia ou treino.':(result.error.message||'Tente novamente.'),confirmLabel:'Entendi',danger:true});
+    await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:duplicate?'Uma das semanas já contém esse treino nessa data. Nenhum dos slots foi adicionado; escolha outra data ou treino.':(result.error.message||'Tente novamente.'),confirmLabel:'Entendi',danger:true});
     if(save)save.disabled=false;return;
    }
-   await showWorkoutDialog({title:'Treino planejado',message:'O treino foi adicionado à sua agenda semanal.',confirmLabel:'Continuar'});
+   await showWorkoutDialog({title:'Treino planejado',message:newSlots.length===1?'O treino foi adicionado à sua agenda semanal.':newSlots.length+' treinos foram adicionados às próximas semanas.',confirmLabel:'Continuar'});
    if(!isSameAccount())return;
    await renderWeeklySchedule();
   };
