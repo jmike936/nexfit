@@ -692,7 +692,7 @@
    const fromDate=weeklyScheduleView.shiftDate(week.start,-1),toDate=weeklyScheduleView.shiftDate(week.end,1);
    const sessionsQuery=await db.from('training_sessions')
     .select('id,started_at,status,subworkout_id')
-    .eq('athlete_id',renderUserId).eq('status','completed')
+    .eq('athlete_id',targetAthleteId).eq('status','completed')
     .gte('started_at',fromDate+'T00:00:00Z').lte('started_at',toDate+'T23:59:59Z');
    if(!isSameAccount())return;
    if(sessionsQuery.error||!Array.isArray(sessionsQuery.data))adherence={available:false,reason:'incomplete-data'};
