@@ -23,7 +23,7 @@ Adicionar uma coluna nullable à tabela existente:
 
 ```sql
 alter table public.training_sessions
-  add column if not exists session_rpe numeric(3,1);
+  add column if not exists session_rpe smallint;
 
 alter table public.training_sessions
   add constraint training_sessions_session_rpe_range_check
@@ -72,4 +72,4 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 
 ## Estado
 
-Este documento é uma proposta técnica. Nenhuma migration foi criada ou aplicada e nenhum dado/schema do Supabase foi alterado.
+Implementação em andamento na PR #642: captura opcional 1–10, snapshot offline, sincronização de conclusão, edição no histórico e carga interna estimada por sRPE × duração real. A migration `20261207004100_session_rpe.sql` está incluída na PR, ainda aguardando CI e aplicação no Supabase de produção.
