@@ -17,7 +17,7 @@ O sRPE da sessão não deve ser confundido com o RPE opcional já registrado em 
 5. Permitir editar a nota enquanto a sessão estiver no histórico, respeitando a política de atualização da própria sessão.
 6. Não preencher automaticamente com média do RPE das séries: são medidas diferentes.
 
-## Persistência proposta (não aplicada)
+## Persistência aplicada
 
 Adicionar uma coluna nullable à tabela existente:
 
@@ -30,20 +30,20 @@ alter table public.training_sessions
   check (session_rpe is null or session_rpe between 1 and 10);
 ```
 
-A escala aceita valores inteiros de 1 a 10 na interface. A coluna numérica permite evolução futura sem outra mudança estrutural. Registros antigos permanecem `NULL`; ausência de resposta nunca deve ser interpretada como esforço zero.
+A escala aceita valores inteiros de 1 a 10. A coluna `smallint` é nullable e a constraint bloqueia valores fora do intervalo. Registros antigos permanecem `NULL`; ausência de resposta nunca é interpretada como esforço zero. Migration `20261207103150_session_rpe.sql` aplicada em produção e verificada.
 
 ### Segurança e RLS
 
 - A tabela `training_sessions` já possui políticas de leitura para o próprio atleta e profissionais com acesso ativo de histórico.
 - A inserção exige `athlete_id = auth.uid()` e acesso ao programa.
 - A atualização exige que a sessão pertença ao atleta (`athlete_id = auth.uid()`).
-- A nova coluna deve herdar exatamente essas políticas; não criar policy mais ampla nem conceder acesso a profissionais sem `can_view_history`.
-- Antes de publicar o cliente que envia `session_rpe`, a migration aditiva precisa estar aplicada e verificada no ambiente alvo.
+- A nova coluna herda exatamente essas políticas; nenhuma policy adicional foi criada e profissionais sem `can_view_history` não recebem acesso.
+- A migration aditiva foi aplicada e verificada antes da publicação do cliente que envia `session_rpe`.
 - Não há necessidade de backfill, função privilegiada, trigger ou alteração de dados existentes.
 
-## Sincronização offline proposta
+## Sincronização offline entregue
 
-O snapshot de treino já preserva `session` localmente e o sincronizador monta o payload da sessão em `buildSessionPayload`. A futura implementação deve:
+O snapshot de treino já preserva `session` localmente e o sincronizador monta o payload da sessão em `buildSessionPayload`. A implementação:
 
 - validar sRPE como número finito entre 1 e 10 ou `null`;
 - persistir a escolha no snapshot pertencente ao usuário antes de tentar sincronizar;
@@ -52,7 +52,7 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 - não apagar a nota em upserts posteriores que não alterem o campo;
 - rejeitar snapshots de outra conta e manter as verificações atuais de identidade.
 
-## Cálculo e apresentação
+## Cálculo e apresentação entregues
 
 - Usar a duração real já normalizada da sessão, em minutos, não a soma do tempo de descanso.
 - Não calcular carga se sRPE estiver ausente ou a duração for inválida.
@@ -60,7 +60,7 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 - A relação aguda/crônica deve ser apenas descritiva e só aparecer com histórico suficiente; não classificar risco, diagnosticar fadiga ou prescrever deload automaticamente.
 - Questionário diário de sono, fadiga, dor e humor é uma entrega separada, com consentimento e finalidade explícita.
 
-## Critérios de aceite da futura implementação
+## Critérios de aceite verificados
 
 - Nota opcional 1–10 disponível no encerramento.
 - Pular não altera a conclusão da sessão.
@@ -72,4 +72,4 @@ O snapshot de treino já preserva `session` localmente e o sincronizador monta o
 
 ## Estado
 
-Implementação em andamento na PR #642: captura opcional 1–10, snapshot offline, sincronização de conclusão, edição no histórico e carga interna estimada por sRPE × duração real. A migration `20261207103150_session_rpe.sql` está incluída na PR, ainda aguardando CI e aplicação no Supabase de produção.
+Entregue na PR #642 e publicada em produção (NEXFIT 1.5.140, build `20261207.140`, SW v266). A migration foi aplicada e verificada no Supabase; o arquivo versionado corresponde à versão registrada no histórico de migrations após a correção da PR #643. CI de JavaScript, Chromium offline e smoke tests PostgreSQL aprovados.
