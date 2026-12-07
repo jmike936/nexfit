@@ -97,13 +97,10 @@ async function show(id,editing=false){
  const isCurrent=()=>!!userId&&!!dbx&&user()?.id===userId&&showGeneration===generation;
  if(!isCurrent())return;
  const cachedActivity=(typeof activities!=='undefined'?activities:[]).find(x=>String(x.id)===String(id));
- let activity=cachedActivity;
- if(!cachedActivity){
-  const lookup=await dbx.from('activities').select('id,user_id,sport,activity_date,duration_minutes,distance_km,notes,created_at').eq('id',String(id)).eq('user_id',userId).maybeSingle();
-  if(!isCurrent())return;
-  if(lookup.error||!lookup.data)return;
-  activity=lookup.data;
- }
+ const lookup=cachedActivity?null:await dbx.from('activities').select('id,user_id,sport,activity_date,duration_minutes,distance_km,notes,created_at').eq('id',String(id)).eq('user_id',userId).maybeSingle();
+ if(!isCurrent())return;
+ if(lookup&&(lookup.error||!lookup.data))return;
+ const activity=cachedActivity||lookup.data;
  if(!isCurrent()||String(activity.user_id||userId)!==String(userId))return;
  const normalizedActivity={...activity,date:activity.date||activity.activity_date,duration:activity.duration??activity.duration_minutes};
  activeActivity=normalizedActivity;activeSession=null;
