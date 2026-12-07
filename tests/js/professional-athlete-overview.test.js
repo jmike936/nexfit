@@ -190,3 +190,17 @@ test('performance history joins only surviving activity session references and a
  assert.match(schedule,/NexfitProfessionalAthletePerformance/);
  assert.match(schedule,/linkedSessions\.has\(/);
 });
+
+ 
+test('renders performance comparison as exercise counts without claiming unavailable progress',()=>{
+ const html=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],
+  performanceByAthlete:{a:{status:'available',improved:2,stable:1,declined:0,comparedExercises:3}}
+ });
+ assert.match(html,/2 exercícios melhoraram/);
+ assert.match(html,/1 estáveis/);
+ const unavailable=overview.renderProfessionalAthleteOverview({
+  now,athletes:[{athlete_id:'a',display_name:'Ana'}],sessions:[],performanceError:true
+ });
+ assert.match(unavailable,/Evolução de força indisponível/);
+});
