@@ -90,6 +90,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/session-rpe-persistence.sql
       - name: Verify persistent weekly schedule slot integrity and RLS
         run: psql -v ON_ERROR_STOP=1 -f tests/sql/training-schedule-slots.sql
+      - name: Verify private athlete IANA time-zone preference and RLS
+        run: psql -v ON_ERROR_STOP=1 -f tests/sql/athlete-time-zone-preferences.sql
       - name: Verify schema objects and activity RLS isolation
         shell: bash
         run: |
