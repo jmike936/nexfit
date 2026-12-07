@@ -613,24 +613,32 @@
  }
 
 
- let weeklyScheduleWeekOffset=0,weeklyScheduleAthleteId='';
+ let weeklyScheduleWeekOffset=0,weeklyScheduleAthleteId='',weeklyScheduleRenderGeneration=0;
  async function renderWeeklySchedule(){
   const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
   if(!host||!u||!db)return;
-  const renderUserId=u.id,isSameAccount=()=>userRef()?.id===renderUserId;
+  const renderUserId=u.id,renderGeneration=++weeklyScheduleRenderGeneration,isCurrent=()=>userRef()?.id===renderUserId&&weeklyScheduleRenderGeneration===renderGeneration;
   const detectedTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
   const isProfessional=(u.user_metadata?.account_type||'athlete')==='professional';
-  let targetAthleteId=renderUserId,professionalAthleteIds=[];
+  let targetAthleteId=renderUserId,professionalAthleteIds=[],professionalAthletes=[];
   host.hidden=false;
   if(isProfessional){
-   const accessQuery=await db.from('athlete_professional_access').select('athlete_id')
-    .eq('professional_id',renderUserId).eq('status','active').eq('can_view_history',true).order('athlete_id');
-   if(!isSameAccount())return;
+   const [accessQuery,partiesQuery]=await Promise.all([
+    db.from('athlete_professional_access').select('athlete_id')
+     .eq('professional_id',renderUserId).eq('status','active').eq('can_view_history',true).order('athlete_id'),
+    db.rpc('nexfit_assessment_parties')
+   ]);
+   if(!isCurrent())return;
    if(accessQuery.error){
     const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
     host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os vínculos profissionais autorizados para consultar agendas.'});return;
    }
    professionalAthleteIds=[...new Set((accessQuery.data||[]).map(link=>String(link.athlete_id||'')).filter(Boolean))];
+   const allowedAthleteIds=new Set(professionalAthleteIds);
+   const partyNames=new Map((Array.isArray(partiesQuery.data)?partiesQuery.data:[])
+    .filter(party=>party?.party_role==='athlete'&&allowedAthleteIds.has(String(party.party_id||'')))
+    .map(party=>[String(party.party_id),String(party.display_name||'').trim()]));
+   professionalAthletes=professionalAthleteIds.map(athlete_id=>({athlete_id,display_name:partyNames.get(athlete_id)||''}));
    if(!professionalAthleteIds.length){
     const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
     host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Nenhum atleta com vínculo ativo e permissão de consulta ao histórico.'});return;
@@ -645,7 +653,7 @@
   }
   host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
-  if(!isSameAccount())return;
+  if(!isCurrent())return;
   const missingTimeZoneTable=preferenceQuery.error&&/athlete_time_zone_preferences|PGRST205|42P01|schema cache/i.test(preferenceQuery.error.message||'');
   const timeZone=preferenceQuery.error?'':(preferenceQuery.data?.time_zone||'');
   const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,timeZone||detectedTimeZone);
@@ -655,7 +663,7 @@
   const slotsQuery=await db.from('training_schedule_slots')
    .select('id,athlete_id,program_id,version_id,subworkout_id,planned_for,status')
    .eq('athlete_id',targetAthleteId).gte('planned_for',week.start).lte('planned_for',week.end).order('planned_for');
-  if(!isSameAccount())return;
+  if(!isCurrent())return;
   if(slotsQuery.error){
    const missing=/training_schedule_slots|PGRST205|42P01|schema cache/i.test(slotsQuery.error.message||'');
    host.innerHTML=renderWeeklyScheduleMarkup({week,notice:missing?'A agenda está preparada, mas a estrutura segura ainda aguarda ativação no banco. Nenhum dado foi gravado.':'Não foi possível consultar a agenda. Verifique a conexão e tente novamente.'});
@@ -669,7 +677,7 @@
   const workoutsQuery=!isProfessional&&allVersionIds.length
    ?await db.from('training_subworkouts').select('id,title,version_id').in('version_id',allVersionIds).order('position')
    :{data:[],error:null};
-  if(!isSameAccount())return;
+  if(!isCurrent())return;
   if(workoutsQuery.error){
    host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível carregar os treinos dos programas ativos.'});
    return;
@@ -694,7 +702,7 @@
     .select('id,started_at,status,subworkout_id')
     .eq('athlete_id',targetAthleteId).eq('status','completed')
     .gte('started_at',fromDate+'T00:00:00Z').lte('started_at',toDate+'T23:59:59Z');
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(sessionsQuery.error||!Array.isArray(sessionsQuery.data))adherence={available:false,reason:'incomplete-data'};
    else adherence=summarizeWeeklyAdherence({
     plannedSessions:slots.filter(slot=>slot.status!=='cancelled').map(slot=>({date:slot.planned_for,subworkoutId:slot.subworkout_id})),
@@ -709,7 +717,7 @@
   else if(!timeZone&&!preferenceQuery.error)notices.push('Confirme seu fuso horário para adicionar, remarcar ou cancelar treinos.');
   if(missingTimeZoneTable)notices.push('A preferência de fuso horário ainda aguarda ativação no banco; a aderência não será calculada.');
   else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
-  host.innerHTML=(isProfessional?weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthleteIds,targetAthleteId):'')+renderWeeklyScheduleMarkup({
+  host.innerHTML=(isProfessional?weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthletes,targetAthleteId):'')+renderWeeklyScheduleMarkup({
    week,slots,programs,workouts,canEdit,canManageExisting:!isProfessional&&Boolean(timeZone)&&canEdit,notice:notices.join(' '),
    timeZone,detectedTimeZone,showTimeZoneSetup:!isProfessional&&!preferenceQuery.error,timeZoneReadOnly:isProfessional,adherence
   });
@@ -722,14 +730,14 @@
   });
   host.querySelectorAll('[data-agenda-reschedule]').forEach(form=>form.addEventListener('submit',async event=>{
    event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
+   if(!isCurrent()||!navigator.onLine)return;
    const date=form.querySelector('[data-agenda-reschedule-date]').value;
    if(!date||date<week.start||date<=week.today||date>week.end){
     await showWorkoutDialog({title:'Data indisponível',message:'Só é possível remarcar para outro dia futuro desta semana.',confirmLabel:'Entendi'});return;
    }
    const save=form.querySelector('button[type="submit"]');if(save)save.disabled=true;
    const result=await db.from('training_schedule_slots').update({planned_for:date}).eq('id',form.dataset.agendaReschedule);
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(result.error){
     await showWorkoutDialog({title:'Não foi possível remarcar',message:result.error.message||'Somente treinos futuros podem ser remarcados.',confirmLabel:'Entendi',danger:true});
     if(save)save.disabled=false;return;
@@ -737,10 +745,10 @@
    await renderWeeklySchedule();
   }));
   host.querySelectorAll('[data-agenda-cancel]').forEach(button=>button.onclick=async()=>{
-   if(!isSameAccount()||!navigator.onLine)return;
+   if(!isCurrent()||!navigator.onLine)return;
    if(await showWorkoutDialog({title:'Cancelar treino planejado?',message:'O treino será marcado como cancelado. O registro ficará preservado e não contará como planejamento ativo.',confirmLabel:'Cancelar treino',cancelLabel:'Manter na agenda'})!==true)return;
    const result=await db.from('training_schedule_slots').update({status:'cancelled'}).eq('id',button.dataset.agendaCancel);
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(result.error){
     await showWorkoutDialog({title:'Não foi possível cancelar',message:result.error.message||'Somente treinos futuros podem ser cancelados.',confirmLabel:'Entendi',danger:true});return;
    }
@@ -749,7 +757,7 @@
   const timeZoneForm=$('weeklyScheduleTimeZoneForm');
   if(timeZoneForm)timeZoneForm.addEventListener('submit',async event=>{
    event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
+   if(!isCurrent()||!navigator.onLine)return;
    const zone=$('weeklyScheduleTimeZone').value.trim();
    try{new Intl.DateTimeFormat('en-US',{timeZone:zone}).format(new Date())}
    catch{await showWorkoutDialog({title:'Fuso horário inválido',message:'Informe um nome IANA válido, como America/Fortaleza ou America/Sao_Paulo.',confirmLabel:'Entendi'});return}
@@ -757,7 +765,7 @@
    const result=preferenceQuery.data
     ?await db.from('athlete_time_zone_preferences').update({time_zone:zone}).eq('athlete_id',renderUserId)
     :await db.from('athlete_time_zone_preferences').insert({athlete_id:renderUserId,time_zone:zone});
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(result.error){
     await showWorkoutDialog({title:'Não foi possível salvar o fuso',message:result.error.message||'Tente novamente.',confirmLabel:'Entendi',danger:true});
     if(save)save.disabled=false;return;
@@ -778,7 +786,7 @@
   filterWorkouts();
   form.onsubmit=async event=>{
    event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
+   if(!isCurrent()||!navigator.onLine)return;
    const date=$('weeklyScheduleDate').value,selected=workoutSelect.selectedOptions[0];
    if(!date||date<week.start||date>week.end||!selected||selected.dataset.programId!==programSelect.value){
     await showWorkoutDialog({title:'Confira o planejamento',message:'Selecione uma data desta semana, um programa e um treino válido.',confirmLabel:'Entendi'});return;
@@ -791,14 +799,14 @@
     subworkout_id:selected.value,planned_for:weeklyScheduleView.shiftDate(date,index*7),created_by:renderUserId
    }));
    const result=await db.from('training_schedule_slots').insert(newSlots);
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    if(result.error){
     const duplicate=result.error.code==='23505';
     await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:duplicate?'Uma das semanas já contém esse treino nessa data. Nenhum dos slots foi adicionado; escolha outra data ou treino.':(result.error.message||'Tente novamente.'),confirmLabel:'Entendi',danger:true});
     if(save)save.disabled=false;return;
    }
    await showWorkoutDialog({title:'Treino planejado',message:newSlots.length===1?'O treino foi adicionado à sua agenda semanal.':newSlots.length+' treinos foram adicionados às próximas semanas.',confirmLabel:'Continuar'});
-   if(!isSameAccount())return;
+   if(!isCurrent())return;
    await renderWeeklySchedule();
   };
  }

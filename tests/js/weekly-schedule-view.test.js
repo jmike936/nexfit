@@ -87,15 +87,31 @@ test('does not expose editor for read-only or missing schema states',()=>{
  assert.match(html,/Agenda indisponível/);
 });
 
-test('renders only linked professional athletes and escapes selector values',()=>{
- const html=view.renderProfessionalAthleteSelector(['athlete-b','athlete-a','athlete-a','<img src=x>'],'athlete-b');
- assert.match(html,/Atleta vinculado 1/);
- assert.match(html,/Atleta vinculado 2/);
+test('renders names only for authorized professional athletes and escapes display data',()=>{
+ const html=view.renderProfessionalAthleteSelector([
+  {athlete_id:'athlete-b',display_name:'Bruna'},
+  {athlete_id:'athlete-a',display_name:'Ana'},
+  {athlete_id:'athlete-a',display_name:'Ana'},
+  {athlete_id:'athlete-x',display_name:'<img src=x>'}
+ ],'athlete-b');
+ assert.match(html,/Ana/);
+ assert.match(html,/Bruna/);
  assert.match(html,/value="athlete-b" selected/);
  assert.equal((html.match(/<option/g)||[]).length,3);
  assert.match(html,/&lt;img src=x&gt;/);
  assert.doesNotMatch(html,/<img src=x>/);
+ assert.ok(html.indexOf('Ana')<html.indexOf('Bruna'));
  assert.equal(view.renderProfessionalAthleteSelector([],''),'');
+});
+test('uses neutral fallback labels and disambiguates equal display names',()=>{
+ const html=view.renderProfessionalAthleteSelector([
+  {athlete_id:'athlete-000001',display_name:'Alex'},
+  {athlete_id:'athlete-000002',display_name:'Alex'},
+  {athlete_id:'athlete-000003',display_name:''}
+ ]);
+ assert.match(html,/Alex · 000001/);
+ assert.match(html,/Alex · 000002/);
+ assert.match(html,/Atleta vinculado 3/);
 });
 
 test('explains missing athlete timezone without asking the professional to configure it',()=>{
@@ -114,7 +130,12 @@ test('professional schedule wiring is limited to active history-authorized athle
  assert.ok(start>=0&&end>start);
  const schedule=source.slice(start,end);
  assert.match(schedule,/\.eq\('professional_id',renderUserId\)\.eq\('status','active'\)\.eq\('can_view_history',true\)/);
+ assert.match(schedule,/db\.rpc\('nexfit_assessment_parties'\)/);
+ assert.match(schedule,/party\?\.party_role==='athlete'/);
+ assert.ok(schedule.includes("allowedAthleteIds.has(String(party.party_id||''))"));
  assert.match(schedule,/targetAthleteId=weeklyScheduleAthleteId/);
+ assert.match(schedule,/weeklyScheduleRenderGeneration/);
+ assert.match(schedule,/isCurrent=\(\)=>userRef\(\)\?\.id===renderUserId&&weeklyScheduleRenderGeneration===renderGeneration/);
  assert.match(schedule,/\.eq\('athlete_id',targetAthleteId\)\.gte\('planned_for'/);
  assert.match(schedule,/\.eq\('athlete_id',targetAthleteId\)\.eq\('status','completed'\)/);
  assert.match(schedule,/!isProfessional&&allVersionIds\.length/);
