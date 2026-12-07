@@ -46,7 +46,8 @@
    const startedAt=validDate(session.started_at);
    if(!startedAt||startedAt>reference)return;
    const age=reference.getTime()-startedAt.getTime();
-   if(age<=30*DAY_MS)aggregate.sessions30d++;
+   if(age>30*DAY_MS)return;
+   aggregate.sessions30d++;
    if(age<=7*DAY_MS)aggregate.sessions7d++;
    if(!aggregate.lastSessionAt||startedAt>aggregate.lastSessionAt)aggregate.lastSessionAt=startedAt;
   });
