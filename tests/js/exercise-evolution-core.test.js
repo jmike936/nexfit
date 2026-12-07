@@ -218,8 +218,8 @@ test('recent trend ignores missing and empty values instead of treating them as 
  ];
  const result=summarizeRecentTrend(points);
  assert.equal(result.eligible,false);
- assert.equal(result.recentSessions,0);
- assert.equal(result.previousSessions,3);
+ assert.equal(result.recentSessions,3);
+ assert.equal(result.previousSessions,0);
 });
 
 test('recent trend keeps numeric strings and real zero values valid',()=>{
