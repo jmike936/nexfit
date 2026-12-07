@@ -398,7 +398,7 @@
   #strengthPage .execution-exercise-heading p{font-size:10px}
   #strengthPage .execution-stat>strong{font-size:19px}
   #strengthPage .execution-actions{grid-template-columns:1fr 1fr}
-
+}
  #strengthPage .weekly-agenda{display:grid;gap:14px}
  #strengthPage .weekly-agenda-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;background:linear-gradient(145deg,#202b37,#18212b);border:1px solid #2b3948;border-radius:16px}
  #strengthPage .weekly-agenda-header h3{margin:3px 0;font-size:19px}
@@ -419,8 +419,6 @@
  #strengthPage .weekly-agenda-empty span,#strengthPage .weekly-agenda-notice{color:#91a0af;font-size:13px}
  #strengthPage .weekly-agenda-notice{padding:12px 14px;border:1px solid #526b32;border-radius:12px;background:#1c2919}
  @media(max-width:650px){#strengthPage .weekly-agenda-fields{grid-template-columns:1fr}#strengthPage .weekly-agenda-header{align-items:flex-start;flex-direction:column}#strengthPage .weekly-agenda-nav{align-self:flex-end}}
-
-}
  `;
  const st=document.createElement('style');st.textContent=css;document.head.append(st);
  const nav=document.querySelector('.nav');if(!nav){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Navegação principal não encontrada.';console.error('[NEXFIT] Módulo de musculação: navegação principal não encontrada.');return;}
