@@ -639,7 +639,7 @@
    #strengthPage .activity-calendar-day.selected{outline:2px solid #b7f34a;outline-offset:1px}
    #strengthPage .activity-calendar-number{font-size:13px}
    #strengthPage .activity-calendar-marker{font-size:19px;line-height:1.1}
-   #strengthPage .activity-calendar-marker.nexfit{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:#b7f34a;color:#17200b;font-size:15px;font-weight:950;font-style:italic}
+   #strengthPage .activity-calendar-marker.nexfit{width:24px;height:24px;object-fit:contain;background:transparent;border-radius:5px}
    #strengthPage .activity-calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:#91a0af;font-size:11px}
    #strengthPage .activity-calendar-legend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#b7f34a;color:#17200b}
    #strengthPage .activity-calendar-hint,#strengthPage .activity-calendar-notice{color:#91a0af;font-size:13px;margin:0}
