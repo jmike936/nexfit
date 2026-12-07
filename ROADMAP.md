@@ -504,8 +504,11 @@ Evolução planejada da Biblioteca NEXFIT:
 - [x] **Auditoria da linha de base e implantação:** análise das policies, grants, funções SECURITY DEFINER e Storage; migration aditiva aplicada ao projeto NEXFIT Supabase em 04/12/2026, com RLS nas cinco tabelas, bucket privado e grants restritos. Nenhum dado real de atleta foi inserido.
 - [x] **Aprovação para persistência:** autorização explícita do usuário recebida em 04/12/2026; migrations de persistência, protocolo/observações e edição atômica de avaliações aplicadas ao Supabase real após CI completo aprovado. Coleta habilitada no aplicativo somente por ação do atleta; não houve backfill nem coleta automática.
 
-- [ ] **Avaliações físicas periódicas e agendamento.** Medidas corporais, dobras, testes de desempenho (1RM medido, saltos, sprint, Cooper, prancha e flexões), histórico, comparação e fotos privadas com gestão individual já disponíveis; agendamento mensal/trimestral ainda pendente.
+- [x] **Avaliações físicas periódicas e agendamento.** Medidas corporais, dobras, testes de desempenho (1RM medido, saltos, sprint, Cooper, prancha e flexões), histórico, comparação, fotos privadas com gestão individual e agendamentos mensais/trimestrais concluídos. Datas impossíveis são rejeitadas e recorrências preservam o dia original em meses curtos (PRs #629 e #630; migration `20261207001710_assessment_schedule_anchor_day`).
 - [ ] Registro de velocidade da barra (VBT): velocidade média/pico por repetição, perfil carga-velocidade e perda de velocidade por série.
+  - [x] Criar núcleo puro para validar velocidades por repetição, calcular perda de velocidade e ajustar perfil carga–velocidade com no mínimo três cargas distintas; estimativa de carga limitada à faixa medida e sinalização de ajuste fraco. Proposta: `docs/propostas/vbt-medicao-velocidade.md`.
+  - [ ] Persistir velocidades por repetição com sincronização offline idempotente e acesso herdado das permissões do histórico de treino.
+  - [ ] Adicionar captura opcional por repetição e histórico visual sem bloquear o fluxo normal do treino.
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
 - [ ] Integrações: Apple Health, Health Connect, Garmin, Strava.
