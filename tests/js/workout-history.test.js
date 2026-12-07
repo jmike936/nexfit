@@ -62,3 +62,14 @@ test('history fetches and displays per-repetition VBT summary and source',()=>{
  assert.match(history,/VBT · média/);
  assert.match(history,/perda '\+fmt\(loss\)/);
 });
+
+
+test('history loads the VBT profile engine before workout history and offers in-range load estimation',()=>{
+ const corePath='./src/measurements/vbt-core.js?v='+release.build;
+ assert.ok(index.includes('src="'+corePath+'"'));
+ assert.ok(index.indexOf('src="'+corePath+'"')<index.indexOf('src="./src/workouts/workout-history.js?v='+release.build+'"'));
+ assert.ok(serviceWorker.includes(corePath));
+ assert.match(history,/fitLoadVelocityProfile\(observations\)/);
+ assert.match(history,/estimateLoadAtVelocity\(profile,value\)/);
+ assert.match(history,/Não será feita extrapolação/);
+});
