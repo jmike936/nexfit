@@ -1062,7 +1062,7 @@ function render(){
  if(!currentUser)return;renderProfile();$('helloName').textContent=userName.split(' ')[0];$('globalHelloName').textContent=userName.split(' ')[0];$('profileName').textContent=userName;$('avatar').textContent=userName.charAt(0).toUpperCase();
  const periodActivities=activitiesForSelectedPeriod(),totalSeconds=periodActivities.reduce((sum,activity)=>sum+durationSeconds(activity),0),distance=periodActivities.reduce((sum,activity)=>sum+Number(activity.distance||0),0);
  $('statCount').textContent=periodActivities.length;$('statHours').textContent=formatDuration(totalSeconds);$('statDistance').innerHTML=distance.toLocaleString('pt-BR',{maximumFractionDigits:2})+' <span class="unit">km</span>';
- const sorted=[...activities].sort((a,b)=>b.date.localeCompare(a.date)||(String(b.createdAt||'').localeCompare(String(a.createdAt||'')))),recent=latestActivitiesBySport(periodActivities);
+ const recent=latestActivitiesBySport(periodActivities);
  $('recent').innerHTML=recent.length?recent.map(a=>activityHTML(a)).join(''):'<div class="empty">Nenhuma atividade registrada neste período.</div>';
  syncHistorySportOptions();renderHistoryViews();
  const now=new Date(),month=activities.filter(a=>{const d=new Date(a.date+'T12:00:00');return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear()}).length;
