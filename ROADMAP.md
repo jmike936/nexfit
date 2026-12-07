@@ -2,6 +2,8 @@
 
 ## Melhorias solicitadas — 07/12/2026
 
+- [x] **Painel de carga interna e comparação aguda/crônica:** a página Evolução exibe carga dos últimos 7 dias, média semanal dos 21 dias anteriores e comparação descritiva, com histórico visual de quatro semanas. A análise exige 28 dias de histórico e bloqueia a comparação quando há sessões sem sRPE/duração válida; dados ausentes não são tratados como carga zero. Sem migration ou dados adicionais; usa sRPE, duração real e RLS existentes. Implementação na PR em preparação para NEXFIT 1.5.141 / SW v267.
+
 - [x] **Percepção de esforço global da sessão (sRPE):** nota opcional de 1 a 10 ao finalizar o treino, com opção de pular, persistência offline, sincronização segura e edição no histórico. Carga interna exibida como sRPE × duração real em minutos (UA), distinta do RPE/RIR por série. Migration `20261207103150_session_rpe.sql` aplicada e verificada no Supabase; RLS original preservada (atleta pode editar a própria sessão; profissional mantém apenas leitura autorizada). PR #642 integrada e publicada em produção na versão 1.5.140 / build `20261207.140` / Service Worker v266; deployment `dpl_N8vRgbv9AuVJLMowy1FjJkQrWBRr` READY.
 
 ## Melhorias solicitadas — 06/12/2026
@@ -469,7 +471,7 @@ Evolução planejada da Biblioteca NEXFIT:
 ## Prioridade 8 — Wellness e controle de carga
 
 - [ ] Questionário diário rápido (menos de 1 minuto): sono, fadiga, dor, humor, prontidão.
-- [ ] Carga interna por sessão (sRPE × duração) e acumulado semanal.
+- [x] Carga interna por sessão (sRPE × duração) e acumulado semanal.
   - [x] Criar núcleo puro e testado para calcular carga por sessão (sRPE × minutos) e resumir carga aguda de 7 dias versus média semanal das 4 semanas; o agrupamento diário usa o fuso local do navegador por padrão e aceita um fuso IANA explícito. O cálculo também rejeita campos de esforço/duração ausentes ou vazios, evitando converter entrada vazia em esforço zero.
   - [x] Preservar datas ISO sem horário como datas de calendário, sem deslocá-las para o dia anterior ao aplicar fusos negativos; datas impossíveis são rejeitadas. Testes cobrem `America/Fortaleza` e datas inválidas.
   - [x] Corrigir também o agrupamento de timestamps ISO nos anos `0000`–`0099` e na transição `0099` → `0100`: conversão UTC agora preserva o ano astronômico, inclusive anos BCE retornados pelo `Intl`; regressões cobrem os limites `0099/0100` e `0000/0001`. PR #586 integrada após CI completo aprovado; produção READY em `dpl_G842BrWVSdhMyndGrc398QC7YaY2`, versão 1.5.104 / build `20261204.104`.
@@ -478,8 +480,9 @@ Evolução planejada da Biblioteca NEXFIT:
   - [x] Normalizar também a coleção superior recebida por `summarizeLoad`: valores que não sejam arrays (`null`, `undefined`, objeto, string ou número) são tratados como coleção vazia, sem exceção. PR #588 integrada após CI completo aprovado (run `47364679404`); produção READY em `dpl_HHEyVwqAAF4nYT1UZ23VFSPMyjbS`, versão 1.5.104 / build `20261204.104`.
   - [x] Rejeitar tipos não numéricos nos campos `rpe` e `durationSeconds` antes de conversão, evitando coerções implícitas de booleanos, arrays e objetos; strings numéricas de formulários continuam válidas. PR #589 integrada após CI completo aprovado (run `47365608849`); produção READY em `dpl_5rqL7s4affNiFdqdvc6KdYMHhAAt`, versão 1.5.104 / build `20261204.104`.
   - [x] Especificar captura opcional do sRPE no encerramento, persistência offline, payload de sincronização e herança das políticas RLS. Proposta: `docs/propostas/captura-srpe-sessao.md`.
-  - [ ] Implementar UI e sincronização após aprovação/aplicação da migration aditiva `training_sessions.session_rpe` no ambiente alvo.
-- [ ] Indicadores de carga aguda x crônica, apresentados como apoio à decisão e não como verdade absoluta.
+  - [x] Implementar captura, sincronização offline, edição no histórico e carga por sessão após aplicação da migration aditiva `training_sessions.session_rpe`.
+  - [x] Exibir carga aguda de 7 dias, média semanal dos 21 dias anteriores e relação descritiva, exigindo histórico completo e ocultando a comparação quando houver sRPE/duração ausente.
+- [x] Indicadores de carga aguda x crônica, apresentados como apoio à decisão e não como verdade absoluta. A comparação é descritiva, não classifica risco nem prescreve redução de carga.
 - [ ] Mapa corporal de dor/lesão com histórico.
 - [ ] Sugestão de redução de carga/deload quando os indicadores piorarem, sempre com decisão final do atleta/personal.
 
