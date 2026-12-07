@@ -109,6 +109,17 @@ test('exposes a frozen CommonJS and browser-global API',()=>{
  assert.equal(typeof builder.buildWorkoutCompletionSummary,'function');
 });
 
+test('loads the shared session-load core before completion, history and workout modules',()=>{
+ const corePath='./src/wellness/session-load-core.js?v='+release.build;
+ const builderPath='./src/workouts/workout-completion-summary-builder.js?v='+release.build;
+ const historyPath='./src/workouts/workout-history.js?v='+release.build;
+ const strengthPath='./musculacao.js?v='+release.build;
+ assert.ok(index.indexOf('src="'+corePath+'"')<index.indexOf('src="'+builderPath+'"'));
+ assert.ok(index.indexOf('src="'+corePath+'"')<index.indexOf('src="'+historyPath+'"'));
+ assert.ok(index.indexOf('src="'+corePath+'"')<index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(sw.indexOf(corePath)<sw.indexOf(historyPath));
+});
+
 test('loads and caches the builder before the workout shell',()=>{
  const path='./src/workouts/workout-completion-summary-builder.js?v='+release.build;
  assert.ok(index.indexOf('src="'+path+'"')<index.indexOf('src="./musculacao.js?v='+release.build+'"'));
