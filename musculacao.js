@@ -636,7 +636,8 @@
    program_title:programById.get(String(slot.program_id))?.title||'Programa',
    workout_title:workoutById.get(String(slot.subworkout_id))?.title||'Treino'
   }));
-  host.innerHTML=renderWeeklyScheduleMarkup({week,slots,programs,workouts,canEdit:true});
+  const canEdit=week.end>=week.today;
+  host.innerHTML=renderWeeklyScheduleMarkup({week,slots,programs,workouts,canEdit,notice:canEdit?'':'Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.'});
   host.querySelectorAll('[data-agenda-week]').forEach(button=>button.onclick=()=>{
    const delta=Number(button.dataset.agendaWeek);
    weeklyScheduleWeekOffset=delta===0?0:weeklyScheduleWeekOffset+delta;
