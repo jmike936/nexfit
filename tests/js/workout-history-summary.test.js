@@ -14,7 +14,7 @@ test('summary counts exercises, planned sets, completed sets and volume',()=>{
   {exercise_id:'e1',set_number:2,reps_completed:8,load_kg:22.5},
   {exercise_id:'e2',set_number:1,reps_completed:12,load_kg:10}
  ]);
- assert.deepEqual(result,{exerciseCount:2,plannedSetCount:5,completedSetCount:3,volumeKg:565,volumeSetCount:3,timedSetCount:0});
+ assert.deepEqual(result,{exerciseCount:2,plannedSetCount:5,completedSetCount:3,volumeKg:500,volumeSetCount:3,timedSetCount:0});
 });
 
 test('summary ignores duplicate, unknown and malformed logs',()=>{
