@@ -64,6 +64,6 @@ test('session load evolution uses persisted sRPE and the real session duration',
  assert.match(evolution,/function renderSessionLoadPanel\(summary\)/);
  assert.match(evolution,/sRPE × duração real em minutos/);
  assert.match(evolution,/São necessários 28 dias de histórico válido/);
- assert.match(evolution,/não é diagnóstico de fadiga, previsão de lesão/);
+ assert.match(evolution,/Não é diagnóstico de fadiga, previsão de lesão/);
  assert.match(evolution,/renderSessionLoadPanel\(cache\.sessionLoadSummary\)/);
 });
