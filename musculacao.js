@@ -559,7 +559,7 @@
   const nextMarkup=nextWorkout&&cards.length
    ?'<section class="next-workout-prompt"><div class="eyebrow">SEU PRÓXIMO TREINO</div><p class="muted" style="margin:0 0 8px">'+esc(nextWorkout.program.title||'Programa')+' · '+esc(nextWorkout.workout.title||'Treino')+'</p>'+cards[0]+'</section>'
    :'';
-  host.innerHTML=cards.length?nextMarkup+'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
+  host.innerHTML=cards.length?nextMarkup+'<div class="training-list">'+cards.slice(1).join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
