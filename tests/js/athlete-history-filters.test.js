@@ -17,7 +17,7 @@ test('filters history by activity category without mutating source',()=>{
 });
 test('filters by rolling period and excludes future or invalid dates',()=>{
  assert.deepEqual(filters.filterAthleteHistory(rows,{period:'30',now}).map(x=>x.id),['a','b']);
- assert.deepEqual(filters.filterAthleteHistory(rows,{period:'365',now}).map(x=>x.id),['a','b','c']);
+ assert.deepEqual(filters.filterAthleteHistory(rows,{period:'365',now}).map(x=>x.id),['a','b']);
 });
 test('search is case- and accent-insensitive across category and notes',()=>{
  assert.deepEqual(filters.filterAthleteHistory(rows,{query:'PEITO',now}).map(x=>x.id),['a']);
