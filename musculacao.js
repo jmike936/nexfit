@@ -1377,7 +1377,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    await showWorkoutDialog({title:'Pedido enviado',message:'O atleta receberá a solicitação e poderá aprovar ou rejeitar o arquivamento do programa.',confirmLabel:'Entendi'});
   });
  }
- let sessionPlan=[],sessionIndex=0,sessionExerciseRows=[],sessionLoads={},sessionSetLogs=[],skippedSetKeys=new Set(),skippedExerciseIndices=new Set();
+ let sessionPlan=[],sessionIndex=0,sessionExerciseRows=[],sessionLoads={},sessionSetLogs=[],sessionVelocityDrafts={},skippedSetKeys=new Set(),skippedExerciseIndices=new Set();
  let previousLoadsByExercise={};
  function adjustLoad(loadKey,delta){
   const input=$('sessionLoad');
@@ -1431,7 +1431,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
  function persistWorkoutState(){
   if(!session||!userRef()?.id)return false;
   try{const rest=activeRest?{deadline:activeRest.deadline,total:activeRest.total,remaining:activeRest.remaining,paused:activeRest.paused,nextText:activeRest.nextText,notified:activeRest.notified,itemIndex:sessionIndex}:null;
-   localStorage.setItem(sessionStorageKey(),JSON.stringify({userId:userRef().id,sessionId:session.id,programId:current?.id,versionId:version?.id,subworkoutId:session.subworkout_id,sessionIndex,sessionLoads,skippedSetKeys:[...skippedSetKeys],skippedExerciseIndices:[...skippedExerciseIndices],view:sessionView,rest,exerciseTimer:activeExerciseTimer?{...activeExerciseTimer}:null,draftReps:$('sessionReps')?.value??null,draftLoad:$('sessionLoad')?.value??null,draftEffortType:$('sessionEffortType')?.value??'none',draftEffortValue:$('sessionEffortValue')?.value??'',session,sessionSetLogs,sessionExerciseRows,current,version,subworkouts,localOnly:!!session.localOnly,updatedAt:Date.now()}));
+   localStorage.setItem(sessionStorageKey(),JSON.stringify({userId:userRef().id,sessionId:session.id,programId:current?.id,versionId:version?.id,subworkoutId:session.subworkout_id,sessionIndex,sessionLoads,sessionVelocityDrafts,skippedSetKeys:[...skippedSetKeys],skippedExerciseIndices:[...skippedExerciseIndices],view:sessionView,rest,exerciseTimer:activeExerciseTimer?{...activeExerciseTimer}:null,draftReps:$('sessionReps')?.value??null,draftLoad:$('sessionLoad')?.value??null,draftEffortType:$('sessionEffortType')?.value??'none',draftEffortValue:$('sessionEffortValue')?.value??'',session,sessionSetLogs,sessionExerciseRows,current,version,subworkouts,localOnly:!!session.localOnly,updatedAt:Date.now()}));
    return true;
   }catch(e){console.warn('Não foi possível guardar a sessão localmente',e);return false}
  }
@@ -1518,11 +1518,11 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   if(serverLogs){
    sessionSetLogs=workoutSyncCore.mergeSetLogs(serverLogs,localLogs);
   }else sessionSetLogs=localLogs;sessionIndex=Math.max(0,Math.min(Number(saved.sessionIndex)||0,Math.max(0,sessionPlan.length-1)));
-  sessionLoads=saved.sessionLoads||{};skippedSetKeys=new Set(saved.skippedSetKeys||[]);skippedExerciseIndices=new Set(saved.skippedExerciseIndices||[]);sessionView=saved.view||'picker';restSnapshot=saved.rest||null;activeExerciseTimer=saved.exerciseTimer?{...saved.exerciseTimer}:null;
+  sessionLoads=saved.sessionLoads||{};sessionVelocityDrafts=saved.sessionVelocityDrafts||{};skippedSetKeys=new Set(saved.skippedSetKeys||[]);skippedExerciseIndices=new Set(saved.skippedExerciseIndices||[]);sessionView=saved.view||'picker';restSnapshot=saved.rest||null;activeExerciseTimer=saved.exerciseTimer?{...saved.exerciseTimer}:null;
   if(sessionView==='exercise'){
    shell('Executando exercício','<div id="sessionExercises"></div>');renderSessionStep();
    if(saved.draftLoad!==null&&$('sessionLoad')){$('sessionLoad').value=saved.draftLoad;$('sessionLoad').dataset.userEdited='true'}
-   if(saved.draftReps!==null&&$('sessionReps'))$('sessionReps').value=saved.draftReps;if($('sessionEffortType'))$('sessionEffortType').value=saved.draftEffortType||'none';if($('sessionEffortValue'))$('sessionEffortValue').value=saved.draftEffortValue??'';
+   if(saved.draftReps!==null&&$('sessionReps')){$('sessionReps').value=saved.draftReps;$('sessionReps').oninput?.()}if($('sessionEffortType'))$('sessionEffortType').value=saved.draftEffortType||'none';if($('sessionEffortValue'))$('sessionEffortValue').value=saved.draftEffortValue??'';
    if(restSnapshot&&sessionPlan[restSnapshot.itemIndex]){
     const item=sessionPlan[restSnapshot.itemIndex],rest=restSnapshot,sessionId=session.id;
     let restoredRest=null;
@@ -1550,7 +1550,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   ['programList','programManagement','trainingManagement','exerciseEvolution','accessList','notifications'].forEach(id=>{const node=$(id);if(node)node.replaceChildren()});
   restoreGeneration++;restoreAttempted=false;restoreUserId=null;restorePromise=null;
   if(timer)clearInterval(timer);timer=null;activeRest=null;restSnapshot=null;
-  session=null;sessionPlan=[];sessionIndex=0;sessionExerciseRows=[];sessionLoads={};sessionSetLogs=[];
+  session=null;sessionPlan=[];sessionIndex=0;sessionExerciseRows=[];sessionLoads={};sessionSetLogs=[];sessionVelocityDrafts={};
   skippedSetKeys.clear();skippedExerciseIndices.clear();current=null;version=null;subworkouts=[];editorSubworkoutId=null;previousLoadsByExercise={};actionLocks.delete('savingSet');savingSetOwner=null;actionLocks.delete('skippingExercise');actionLocks.delete('finishingSession');finishingSessionOwner=null;
  };
  function pendingCompletedWorkout(userId=userRef()?.id){
@@ -1580,7 +1580,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
   try{
   const adapter={
    upsertSession:payload=>syncDb.from('training_sessions').upsert(payload,{onConflict:'id',ignoreDuplicates:true}),
-   upsertSetLogs:rows=>syncDb.from('training_set_logs').upsert(rows,{onConflict:'session_id,exercise_id,set_number',ignoreDuplicates:true}),
+   upsertSetLogs:async rows=>{const inserted=await syncDb.from('training_set_logs').upsert(rows,{onConflict:'session_id,exercise_id,set_number',ignoreDuplicates:true});if(inserted.error)return inserted;for(const row of rows.filter(value=>Array.isArray(value.velocity_reps)&&value.velocity_reps.length)){const filled=await syncDb.from('training_set_logs').update({velocity_reps:row.velocity_reps,velocity_source:row.velocity_source}).eq('session_id',row.session_id).eq('exercise_id',row.exercise_id).eq('set_number',row.set_number).is('velocity_reps',null);if(filled.error)return filled}return inserted},
    completeSession:payload=>syncDb.from('training_sessions').update({status:payload.status,finished_at:payload.finished_at}).eq('id',payload.id).eq('athlete_id',payload.athlete_id),
    findActivityByMarker:(userId,notes)=>syncDb.from('activities').select('id').eq('user_id',userId).eq('notes',notes).maybeSingle(),
    insertActivity:payload=>syncDb.from('activities').insert(payload).select('id').single(),
@@ -1635,6 +1635,18 @@ function renderSessionStep(){
    currentTitle:current.title,exerciseName:e.name,exerciseNotes:e.notes,exerciseIndex:item.exerciseIndex,
    exerciseCount:sessionExerciseRows.length,loggedSets,allSets,guidance,set,setNo,total,planned,loadValue,previousLoad,activeExerciseTimer
   },{normalizeHumanText,escapeHtml:esc,formatWorkoutTime,exerciseTimerElapsed});
+  const velocityDraftKey=e.id+':'+setNo,vbtRepHost=$('vbtRepInputs');
+  const readVelocityDraft=()=>vbtRepHost?[...vbtRepHost.querySelectorAll('[data-vbt-mean]')].map(input=>({rep_number:Number(input.dataset.vbtMean),mean_velocity_mps:input.value,peak_velocity_mps:vbtRepHost.querySelector('[data-vbt-peak="'+input.dataset.vbtMean+'"]')?.value??''})):[];
+  const renderVelocityInputs=(count,preserve=true)=>{
+   if(!vbtRepHost)return;
+   const existing=readVelocityDraft();
+   if(preserve&&existing.length){const n=Math.min(50,Math.max(0,Math.floor(Number(count)||0)));sessionVelocityDrafts[velocityDraftKey]=n?existing.slice(0,n):existing}
+   const n=Math.min(50,Math.max(0,Math.floor(Number(count)||0))),draft=sessionVelocityDrafts[velocityDraftKey]||[];
+   if(!n){vbtRepHost.innerHTML='<p class="muted" style="font-size:12px;margin:8px 0">Informe as repetições realizadas para abrir os campos de velocidade.</p>';return}
+   vbtRepHost.innerHTML=Array.from({length:n},(_,i)=>{const number=i+1,row=draft.find(value=>value.rep_number===number)||{};return '<div style="display:grid;grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end;margin-top:8px"><strong style="font-size:12px;padding-bottom:10px">Rep '+number+'</strong><label style="font-size:11px;color:#91a0af">Média (m/s)<input type="text" inputmode="decimal" maxlength="8" data-vbt-mean="'+number+'" value="'+esc(row.mean_velocity_mps??'')+'" placeholder="0,00" style="width:100%;box-sizing:border-box"></label><label style="font-size:11px;color:#91a0af">Pico (m/s)<input type="text" inputmode="decimal" maxlength="8" data-vbt-peak="'+number+'" value="'+esc(row.peak_velocity_mps??'')+'" placeholder="Opcional" style="width:100%;box-sizing:border-box"></label></div>'}).join('');
+   vbtRepHost.querySelectorAll('[data-vbt-mean],[data-vbt-peak]').forEach(input=>input.oninput=()=>{sessionVelocityDrafts[velocityDraftKey]=readVelocityDraft();persistWorkoutState()});
+  };
+  renderVelocityInputs(planned==='MR'?Number($('sessionReps')?.value)||0:planned,false);
   document.querySelectorAll('body > #exerciseGuidanceModal').forEach(previousModal=>previousModal.remove());
   const guidanceModalMarkup=host.querySelector('#exerciseGuidanceModal');if(guidanceModalMarkup)document.body.appendChild(guidanceModalMarkup);
   const guidanceModal=$('exerciseGuidanceModal'),guidanceButton=$('openExerciseGuidance'),guidanceClose=$('closeExerciseGuidance');
@@ -1689,7 +1701,7 @@ function renderSessionStep(){
   const effortType=$('sessionEffortType'),effortValue=$('sessionEffortValue');
   const syncEffortInput=()=>{const type=effortType?.value||'none';if(effortValue){effortValue.disabled=type==='none';effortValue.min=type==='rir'?'0':'1';effortValue.max='10';effortValue.placeholder=type==='none'?'0–10':type==='rpe'?'1–10':'0–10';if(type==='none')effortValue.value='';}persistWorkoutState()};
   if(effortType)effortType.onchange=syncEffortInput;if(effortValue)effortValue.oninput=persistWorkoutState;syncEffortInput();
-  if($('sessionReps'))$('sessionReps').oninput=()=>persistWorkoutState();
+  if($('sessionReps'))$('sessionReps').oninput=()=>{renderVelocityInputs(Number($('sessionReps').value)||0);persistWorkoutState()};
   $('loadDown').onclick=()=>adjustLoad(loadKey,-2.5);$('loadUp').onclick=()=>adjustLoad(loadKey,2.5);
   if(set.mode&&set.mode!=='reps'){$('toggleExerciseTimer').onclick=()=>activeExerciseTimer?.running?pauseExerciseTimer():startExerciseTimer();if(activeExerciseTimer?.running){if(timer)clearInterval(timer);timer=setInterval(tickExerciseTimer,200)}tickExerciseTimer()}else activeExerciseTimer=null;
   $('skipExercise').onclick=skipCurrentExercise;
@@ -1728,6 +1740,7 @@ function renderSessionStep(){
   if(!db)throw new Error('Conexão com o banco indisponível.');
   const {error}=await db.from('training_set_logs').upsert(row,{onConflict:'session_id,exercise_id,set_number',ignoreDuplicates:true});
   if(error)throw new Error(error.message);
+  if(Array.isArray(row.velocity_reps)&&row.velocity_reps.length){const filled=await db.from('training_set_logs').update({velocity_reps:row.velocity_reps,velocity_source:row.velocity_source}).eq('session_id',row.session_id).eq('exercise_id',row.exercise_id).eq('set_number',row.set_number).is('velocity_reps',null);if(filled.error)throw new Error(filled.error.message)}
   const {data,error:readError}=await db.from('training_set_logs').select('*').eq('session_id',row.session_id).eq('exercise_id',row.exercise_id).eq('set_number',row.set_number).single();
   if(readError||!data)throw new Error(readError?.message||'Não foi possível confirmar o registro da série.');
   return data;
@@ -1753,6 +1766,7 @@ function renderSessionStep(){
    try{
     setExecutionFeedback('Salvando série neste aparelho…');
     if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
+    delete sessionVelocityDrafts[item.exercise.id+':'+(item.setIndex+1)];
     if(!persistWorkoutState()){sessionSetLogs=sessionSetLogs.filter(x=>!(x.exercise_id===row.exercise_id&&Number(x.set_number)===Number(row.set_number)));throw new Error('Não há espaço disponível para guardar a série neste aparelho.')}
     if(navigator.onLine&&!session.localOnly){
      try{const savedRow=await saveSetLogOnce(row,db);if(!isCurrent())return;sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===savedRow.exercise_id&&Number(x.set_number)===Number(savedRow.set_number)?savedRow:x);setExecutionFeedback('Série sincronizada com sucesso.','success')}
@@ -2000,11 +2014,26 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    return;
   }
   const effortNumber=validation.effortNumber;
-  const row=buildWorkoutSetLogRow({sessionId,item,reps,load,isTimed,timedSeconds,effortType:effortTypeValue,effortNumber,completedAt:new Date().toISOString()});
+  let velocityReps=[];
+  try{
+   const host=$('vbtRepInputs');
+   if(host)for(const input of host.querySelectorAll('[data-vbt-mean]')){
+    const number=Number(input.dataset.vbtMean),meanRaw=input.value.trim(),peakRaw=host.querySelector('[data-vbt-peak="'+number+'"]')?.value.trim()??'';
+    if(!meanRaw&&!peakRaw)continue;
+    if(!meanRaw)throw new Error('Informe a velocidade média da repetição '+number+' ou deixe os dois campos vazios.');
+    const mean=Number(meanRaw.replace(',','.')),peak=peakRaw===''?null:Number(peakRaw.replace(',','.'));
+    if(!Number.isFinite(mean)||(peakRaw!==''&&!Number.isFinite(peak)))throw new Error('Use números válidos para as velocidades da repetição '+number+'.');
+    velocityReps.push({rep_number:number,mean_velocity_mps:mean,peak_velocity_mps:peak});
+   }
+  }catch(error){setExecutionFeedback(error.message,'error');return}
+  let row;
+  try{row=buildWorkoutSetLogRow({sessionId,item,reps,load,isTimed,timedSeconds,effortType:effortTypeValue,effortNumber,completedAt:new Date().toISOString(),velocityReps:velocityReps.length?velocityReps:null,velocitySource:'manual'})}
+  catch(error){setExecutionFeedback(error.message,'error');return}
   if(isTimed){activeExerciseTimer=null;if(timer)clearInterval(timer);timer=null}
   actionLocks.add('savingSet');savingSetOwner=sessionId;if(button)button.disabled=true;setExecutionFeedback('Salvando série neste aparelho…');
   try{
    if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
+   delete sessionVelocityDrafts[item.exercise.id+':'+(item.setIndex+1)];
    skippedSetKeys.delete(item.exercise.id+':'+(item.setIndex+1));if(!persistWorkoutState())throw new Error('Não há espaço disponível para guardar o treino neste aparelho.');
    if(navigator.onLine&&!session.localOnly){
     try{
@@ -2058,7 +2087,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    if(created&&!await queueWorkoutCancellation(sessionId,userId)){const cleanup=await db.from('training_sessions').delete().eq('id',sessionId).eq('athlete_id',userId);if(cleanup.error)console.warn('Não foi possível limpar uma sessão iniciada antes da troca de conta',cleanup.error)}
    return false;
   }
-  session={...(created||payload),localOnly};sessionExerciseRows=exercises;sessionView='picker';sessionPlan=[];sessionSetLogs=[];skippedSetKeys=new Set();skippedExerciseIndices=new Set();
+  session={...(created||payload),localOnly};sessionExerciseRows=exercises;sessionView='picker';sessionPlan=[];sessionSetLogs=[];sessionVelocityDrafts={};skippedSetKeys=new Set();skippedExerciseIndices=new Set();
   try{await preloadPreviousLoads(exercises,userId,db)}catch{}
   if(!isSameAccount()||session?.id!==sessionId)return false;
   sessionPlan=buildWorkoutSessionPlan(exercises);

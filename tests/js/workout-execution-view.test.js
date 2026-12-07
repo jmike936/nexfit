@@ -85,3 +85,13 @@ test('browser loads and caches execution view before the strength shell',()=>{
  assert.match(shell,/window\.NexfitWorkoutExecutionView/);
  assert.match(shell,/renderWorkoutExecutionMarkup\(\{/);
 });
+
+
+test('execution view adds a compact optional VBT section only for repetition-based sets',()=>{
+ const reps=view.renderWorkoutExecutionMarkup({...baseState,set:{mode:'reps'},planned:8},dependencies);
+ assert.ok(reps.includes('Velocidade da barra'));
+ assert.ok(reps.includes('id="vbtRepInputs"'));
+ assert.ok(reps.includes('A medição manual não representa leitura de sensor.'));
+ const timed=view.renderWorkoutExecutionMarkup(baseState,dependencies);
+ assert.ok(!timed.includes('id="vbtPanel"'));
+});

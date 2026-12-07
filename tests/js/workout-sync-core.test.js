@@ -710,3 +710,18 @@ test('owned offline snapshots reject invalid VBT payloads and keep legacy rows c
  assert.equal(sync.isOwnedSessionSnapshot({...base,sessionSetLogs:[{exercise_id:'e1',set_number:1,velocity_reps:[{rep_number:1,mean_velocity_mps:1,peak_velocity_mps:null}]}]},'athlete-a'),false);
  assert.equal(sync.isOwnedSessionSnapshot({...base,sessionSetLogs:[{exercise_id:'e1',set_number:1}]},'athlete-a'),true);
 });
+
+
+test('server set-log values win while local VBT measurements fill a missing server payload',()=>{
+ const server=[{exercise_id:'e1',set_number:1,load_kg:50,velocity_reps:null,velocity_source:null}],local=[{exercise_id:'e1',set_number:1,load_kg:45,velocity_reps:[{rep_number:1,mean_velocity_mps:0.9,peak_velocity_mps:1.1}],velocity_source:'manual'}];
+ const merged=sync.mergeSetLogs(server,local);
+ assert.equal(merged[0].load_kg,50);assert.deepEqual(merged[0].velocity_reps,local[0].velocity_reps);assert.equal(merged[0].velocity_source,'manual');
+});
+
+test('offline snapshots validate saved VBT drafts without rejecting legacy snapshots',()=>{
+ const base={userId:'athlete-a',sessionId:'s1',session:{id:'s1',athlete_id:'athlete-a'}};
+ assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionVelocityDrafts:{'e1:1':[{rep_number:1,mean_velocity_mps:'0,9',peak_velocity_mps:''}]}},'athlete-a'),true);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionVelocityDrafts:{'e1:1':[{rep_number:1,mean_velocity_mps:0.9,peak_velocity_mps:''}]}},'athlete-a'),false);
+ assert.equal(sync.isOwnedSessionSnapshot({...base,sessionVelocityDrafts:{'e1:1':[{rep_number:51,mean_velocity_mps:'0.9',peak_velocity_mps:''}]}},'athlete-a'),false);
+});

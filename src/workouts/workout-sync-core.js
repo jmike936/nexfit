@@ -14,7 +14,7 @@
   }
   for(const row of Array.isArray(localLogs)?localLogs:[]){
    if(row?.exercise_id==null||row?.set_number==null)continue;
-   const key=logKey(row);if(!merged.has(key))merged.set(key,row);
+   const key=logKey(row),existing=merged.get(key);if(!existing){merged.set(key,row);continue}if((!Array.isArray(existing.velocity_reps)||!existing.velocity_reps.length)&&Array.isArray(row.velocity_reps)&&row.velocity_reps.length)merged.set(key,{...existing,velocity_reps:row.velocity_reps,velocity_source:row.velocity_source});
   }
   return [...merged.values()];
  }
@@ -50,6 +50,7 @@
   if(saved.skippedExerciseIndices?.some(index=>!Number.isInteger(index)||index<0))return false;
   if(saved.subworkouts?.some(row=>!row||typeof row!=='object'||Array.isArray(row)))return false;
   if(saved.sessionLoads!==undefined&&(!saved.sessionLoads||typeof saved.sessionLoads!=='object'||Array.isArray(saved.sessionLoads)||Object.values(saved.sessionLoads).some(value=>value!==null&&!['string','number'].includes(typeof value))))return false;
+  if(saved.sessionVelocityDrafts!==undefined&&(!saved.sessionVelocityDrafts||typeof saved.sessionVelocityDrafts!=='object'||Array.isArray(saved.sessionVelocityDrafts)||Object.entries(saved.sessionVelocityDrafts).some(([key,rows])=>!key||!Array.isArray(rows)||rows.length>50||rows.some(row=>!row||typeof row!=='object'||Array.isArray(row)||!Number.isInteger(row.rep_number)||row.rep_number<1||row.rep_number>50||typeof row.mean_velocity_mps!=='string'||typeof row.peak_velocity_mps!=='string'))))return false;
   for(const key of ['current','version'])if(saved[key]!==undefined&&(!saved[key]||typeof saved[key]!=='object'||Array.isArray(saved[key])))return false;
   for(const key of ['rest','exerciseTimer'])if(saved[key]!==undefined&&saved[key]!==null&&(!saved[key]||typeof saved[key]!=='object'||Array.isArray(saved[key])))return false;
   if(saved.sessionIndex!==undefined&&(!Number.isInteger(saved.sessionIndex)||saved.sessionIndex<0))return false;

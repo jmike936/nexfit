@@ -54,3 +54,11 @@ test('history interface remains after the strength app and is available offline 
  assert.match(history,/window\.__nexfitWorkoutHistory/);
  assert.match(history,/window\.resetWorkoutHistoryUserState=function/);
 });
+
+
+test('history fetches and displays per-repetition VBT summary and source',()=>{
+ assert.match(history,/velocity_reps,velocity_source/);
+ assert.match(history,/velocitySummaryMarkup\(log\)/);
+ assert.match(history,/VBT · média/);
+ assert.match(history,/perda '\+fmt\(loss\)/);
+});
