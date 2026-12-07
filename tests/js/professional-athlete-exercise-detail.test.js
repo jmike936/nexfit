@@ -74,7 +74,7 @@ test('professional detail reuses the permission-filtered session and set-log que
  const start=source.indexOf('async function renderWeeklySchedule(){');
  const end=source.indexOf('async function home(){',start);
  const schedule=source.slice(start,end);
- assert.match(schedule,/performanceSessions,logs:performanceLogsQuery\.data,exerciseById/);
+ assert.match(schedule,/sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById/);
  assert.match(schedule,/summarizeExerciseHistory/);
  assert.match(schedule,/exerciseDetailByAthlete,exerciseDetailError/);
  assert.match(schedule,/linkedSessions\.has\(/);
