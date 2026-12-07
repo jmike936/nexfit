@@ -93,9 +93,17 @@ async function showTimeEditor(id){
  });
 }
 async function show(id,editing=false){
- const userId=user()?.id,dbx=client(),activity=(typeof activities!=='undefined'?activities:[]).find(x=>String(x.id)===String(id)),generation=++showGeneration;
+ const userId=user()?.id,dbx=client(),generation=++showGeneration;
  const isCurrent=()=>!!userId&&!!dbx&&user()?.id===userId&&showGeneration===generation;
- if(!isCurrent()||!activity)return;
+ if(!isCurrent())return;
+ let activity=(typeof activities!=='undefined'?activities:[]).find(x=>String(x.id)===String(id));
+ if(!activity){
+  const lookup=await dbx.from('activities').select('id,user_id,sport,activity_date,duration_minutes,distance_km,notes,created_at').eq('id',String(id)).eq('user_id',userId).maybeSingle();
+  if(!isCurrent())return;
+  if(lookup.error||!lookup.data)return;
+  activity=lookup.data;
+ }
+ if(!isCurrent()||String(activity.user_id||userId)!==String(userId))return;
  activeActivity=activity;activeSession=null;
  const m=modal();m.style.display='flex';m.querySelector('#whTitle').textContent='Carregando…';m.querySelector('#whBody').textContent='Buscando séries e cargas.';m.querySelector('#whEdit').style.display='none';m.querySelector('#whEditTimes').style.display='none';m.querySelector('#whSave').style.display='none';
  const session=await findSession(activity,userId,dbx,isCurrent);
