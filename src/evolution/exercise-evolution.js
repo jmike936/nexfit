@@ -162,14 +162,19 @@ async function load(expectedUserId,expectedClient,isCurrent){
  if(!isCurrent())return null;if(activitiesQ.error)throw activitiesQ.error;
  const activityDateBySession=new Map((activitiesQ.data||[]).map(a=>({id:(a.notes||'').match(/\[NEXFIT_SESSION:([a-f0-9-]+)\]/i)?.[1],date:a.activity_date})).filter(a=>a.id&&a.date).map(a=>[a.id,a.date]));
  const sessionIds=[...activityDateBySession.keys()];if(!sessionIds.length)return [];
- const sessionsQ=await client.from('training_sessions').select('id,started_at,finished_at').eq('athlete_id',expectedUserId).eq('status','completed').not('finished_at','is',null).in('id',sessionIds).order('started_at',{ascending:false}).limit(500);
+ const sessionsQ=await client.from('training_sessions').select('id,started_at,finished_at,session_rpe').eq('athlete_id',expectedUserId).eq('status','completed').not('finished_at','is',null).in('id',sessionIds).order('started_at',{ascending:false}).limit(500);
  if(!isCurrent())return null;if(sessionsQ.error)throw sessionsQ.error;
  const sessions=sessionsQ.data||[];if(!sessions.length)return [];
  const sessionMap=new Map(sessions.map(s=>[s.id,s])),ids=sessions.map(s=>s.id);
+ const loadCore=window.NexfitSessionLoadCore;
+ const todayParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const todayPart=key=>todayParts.find(item=>item.type===key)?.value||'';
+ const sessionLoadRows=sessions.map(session=>({date:activityDateBySession.get(session.id)||session.started_at,rpe:session.session_rpe,durationSeconds:(Date.parse(session.finished_at)-Date.parse(session.started_at))/1000}));
+ const sessionLoadSummary=loadCore?loadCore.summarizeLoad(sessionLoadRows,todayPart('year')+'-'+todayPart('month')+'-'+todayPart('day'),'America/Sao_Paulo'):null;
  const logsQ=await client.from('training_set_logs').select('session_id,exercise_id,set_number,reps_completed,load_kg,duration_seconds,completed_at').in('session_id',ids).order('completed_at',{ascending:true}).limit(10000);
  if(!isCurrent())return null;if(logsQ.error)throw logsQ.error;
  const logs=(logsQ.data||[]).filter(x=>Number(x.duration_seconds)>0||Number(x.reps_completed)>0);
- if(!logs.length)return [];
+ if(!logs.length){const empty=[];empty.weeklyVolume={weeks:[],groups:[]};empty.weeklyActivity=[];empty.calendarActivity=null;empty.sessionLoadSummary=sessionLoadSummary;return empty}
  const exerciseIds=[...new Set(logs.map(x=>x.exercise_id).filter(Boolean))];
  const exercisesQ=await client.from('training_exercises').select('id,name,identity_id,catalog_exercise_id,subworkout_id').in('id',exerciseIds);
  if(!isCurrent())return null;if(exercisesQ.error)throw exercisesQ.error;
@@ -227,7 +232,18 @@ async function load(expectedUserId,expectedClient,isCurrent){
  const todayParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const todayPart=key=>todayParts.find(item=>item.type===key)?.value||'';
  result.calendarActivity=evolutionCore.compareCalendarActivity({logs,sessionDateById:activityDateBySession,asOfDate:todayPart('year')+'-'+todayPart('month')+'-'+todayPart('day')});
+ result.sessionLoadSummary=sessionLoadSummary;
  return result;
+}
+function renderSessionLoadPanel(summary){
+ if(!summary?.sessionCount)return '';
+ const format=value=>Number(value||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
+ const weeks=Array.isArray(summary.weekly)?[...summary.weekly].reverse():[];
+ const labels=['22–28 dias','15–21 dias','8–14 dias','Últimos 7 dias'];
+ const max=Math.max(1,...weeks.map(item=>Number(item.load)||0));
+ const bars=weeks.map((item,index)=>{const value=Number(item.load)||0,width=Math.max(0,Math.min(100,value/max*100));return '<div style="display:grid;grid-template-columns:84px minmax(0,1fr) 48px;align-items:center;gap:8px;margin:9px 0"><small style="color:#a0a99c">'+labels[index]+'</small><span style="height:9px;background:#293541;border-radius:99px;overflow:hidden"><span style="display:block;width:'+width.toFixed(1)+'%;height:100%;background:#b7f34a;border-radius:99px"></span></span><strong style="font-size:12px;text-align:right">'+format(value)+' UA</strong></div>'}).join('');
+ const ratio=summary.acuteToChronicRatio,baseline=summary.hasFourWeekHistory?'<div class="evolution-stat"><span>Média das 3 semanas anteriores</span><strong>'+format(summary.chronicWeeklyAverage)+' UA</strong><small>Referência histórica</small></div><div class="evolution-stat"><span>Relação descritiva</span><strong>'+ratio.toLocaleString('pt-BR',{maximumFractionDigits:2})+'×</strong><small>Últimos 7 dias ÷ média anterior</small></div>':'<div class="evolution-stat" style="grid-column:1/-1"><span>Comparação histórica</span><strong>Em formação</strong><small>São necessários 28 dias de histórico válido para comparar a semana atual com as três semanas anteriores.</small></div>';
+ return '<section class="evolution-panel"><h3>Carga interna do treino</h3><p class="evolution-intro">Estimativa por sessão: sRPE × duração real em minutos. Valores em unidades arbitrárias (UA), somados por semana. Sessões sem nota ou sem duração válida não entram no cálculo.</p><div class="evolution-stats"><div class="evolution-stat"><span>Carga · últimos 7 dias</span><strong>'+format(summary.acuteLoad)+' UA</strong><small>'+summary.sessionCount+' sessões válidas no histórico de 28 dias</small></div>'+baseline+'</div><div style="margin-top:14px">'+bars+'</div><p class="evolution-intro">A relação é apenas descritiva e depende da qualidade e continuidade dos registros. Não é diagnóstico de fadiga, previsão de lesão nem recomendação automática de treino.</p></section>';
 }
 function renderWeeklyActivityPanel(data){
  const core=window.NexfitExerciseEvolutionCore;
@@ -324,10 +340,10 @@ async function render(host){
   const loaded=await load(uid,client,isCurrent);
   if(!isCurrent())return;
   cache=loaded;
-  if(!cache?.length){host.innerHTML='<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
+  if(!cache?.length){host.innerHTML=cache?.sessionLoadSummary?.sessionCount?'<div class="evolution-wrap">'+renderSessionLoadPanel(cache.sessionLoadSummary)+'</div>':'<div class="evolution-empty"><strong>Nenhuma evolução disponível ainda</strong><p>Conclua um treino e registre a carga ou a duração das séries. Depois, o histórico aparecerá aqui.</p></div>';return}
   const exerciseGroups=[...new Map(cache.map(item=>[item.exerciseKey,item.name])).entries()].map(([key,name])=>({key,name}));
   const options=exerciseGroups.map((group,i)=>'<option value="'+i+'">'+esc(group.name)+'</option>').join('');
-  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyProgressInsights(cache)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+renderMuscleHeatmapPanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
+  host.innerHTML='<div class="evolution-wrap"><p class="evolution-intro">Acompanhe a evolução das cargas e durações em cada exercício. O histórico reúne registros do mesmo exercício lógico entre versões do programa.</p>'+renderSessionLoadPanel(cache.sessionLoadSummary)+renderWeeklyActivityPanel(cache.weeklyActivity)+renderWeeklyProgressInsights(cache)+renderCalendarActivityPanel(cache.calendarActivity)+renderWeeklyVolumePanel(cache.weeklyVolume)+renderMuscleHeatmapPanel(cache.weeklyVolume)+'<div class="evolution-panel"><label for="evolutionExerciseSelect">Exercício</label><select id="evolutionExerciseSelect">'+options+'</select><label for="evolutionMetricSelect" style="margin-top:12px">Indicador</label><select id="evolutionMetricSelect"></select></div><div id="evolutionDetails"></div></div>';
   const select=host.querySelector('#evolutionExerciseSelect'),metricSelect=host.querySelector('#evolutionMetricSelect'),details=host.querySelector('#evolutionDetails');
   const metricLabels={load:'Carga',time:'Duração',volume:'Volume por sessão',estimated1RM:'1RM estimado · Epley',estimated1RMBrzycki:'1RM estimado · Brzycki'};
   const updateMetricOptions=()=>{
