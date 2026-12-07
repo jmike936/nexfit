@@ -6,6 +6,7 @@ const ui = fs.readFileSync('src/measurements/athlete-assessment-ui.js', 'utf8');
 const index = fs.readFileSync('index.html', 'utf8');
 const cat = fs.readFileSync('src/measurements/athlete-measurement-catalog.js', 'utf8');
 const worker = fs.readFileSync('sw.js', 'utf8');
+const release = JSON.parse(fs.readFileSync('version.json', 'utf8'));
 const migration = fs.readFileSync('supabase/migrations/20261204184250_athlete_assessment_persistence.sql', 'utf8');
 const preferencesMigration = fs.readFileSync('supabase/migrations/202612060003_assessment_measurement_preferences.sql', 'utf8');
 const notesMigration = fs.readFileSync('supabase/migrations/20261204185940_assessment_notes_protocol_label.sql', 'utf8');
@@ -142,8 +143,8 @@ test('assessment notes and protocol labels are persisted under the assessment RL
 });
 
 test('assessment UI module is loaded and cached by the PWA', () => {
-  assert.match(index, /athlete-assessment-ui\.js\?v=20261207\.141/);
-  assert.match(worker, /athlete-assessment-ui\.js\?v=20261207\.141/);
+  assert.ok(index.includes('athlete-assessment-ui.js?v=' + release.build));
+  assert.ok(worker.includes('athlete-assessment-ui.js?v=' + release.build));
 });
 
 
