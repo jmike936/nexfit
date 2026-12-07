@@ -14,10 +14,17 @@ test('activities are grouped by local activity date and invalid dates are ignore
  const grouped=view.groupActivities([
   {id:'a',activity_date:'2026-12-01',sport:'Natação'},
   {id:'b',activity_date:'2026-12-01',sport:'Musculação'},
-  {id:'c',activity_date:'invalid',sport:'Corrida'}
+  {id:'c',activity_date:'invalid',sport:'Corrida'},
+  {id:'d',activity_date:'2026-02-30',sport:'Corrida'},
+  {id:'e',activity_date:'2026-13-01',sport:'Corrida'},
+  {id:'f',activity_date:'2024-02-29T12:00:00Z',sport:'Corrida'}
  ]);
  assert.equal(grouped.get('2026-12-01').length,2);
- assert.equal(grouped.size,1);
+ assert.equal(grouped.size,2);
+ assert.equal(grouped.get('2024-02-29').length,1);
+ assert.equal(view.isValidDate('2024-02-29'),true);
+ assert.equal(view.isValidDate('2026-02-29'),false);
+ assert.equal(view.isValidDate('2026-02-30'),false);
 });
 
 test('calendar uses modality icon for one activity and NEXFIT mark for multiple activities',()=>{
@@ -63,4 +70,20 @@ test('sport icons recognize the supported activity categories',()=>{
  assert.equal(view.sportIcon('Boxe'),'🥊');
  assert.equal(view.sportIcon('Yoga'),'🧘');
  assert.equal(view.sportIcon('Modalidade personalizada'),'🏅');
+});
+
+
+test('activity labels and notes are escaped before rendering calendar details',()=>{
+ const html=view.renderActivityCalendarMarkup({
+  month:'2026-12',selectedDate:'2026-12-03',
+  activities:[{id:'safe-id',activity_date:'2026-12-03',sport:'<script>alert(1)</script>',notes:'<img src=x onerror=alert(1)>'}]
+ });
+ assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+ assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+ assert.doesNotMatch(html,/<script>|<img src=x/);
+});
+
+test('empty months explain that no activity has been registered yet',()=>{
+ const html=view.renderActivityCalendarMarkup({month:'2026-12',activities:[]});
+ assert.match(html,/Nenhuma atividade registrada neste mês/);
 });

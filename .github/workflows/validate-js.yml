@@ -1,8 +1,10 @@
 name: Validate application scripts
+# Revalidate athlete calendar fixes and regression coverage on the current PR head.
 on:
   push:
     branches:
       - 'feat/**'
+      - 'fix/**'
   workflow_dispatch:
   pull_request:
     paths:
@@ -168,6 +170,7 @@ jobs:
           node --test tests/js/activity-details-workout-link.test.js
           node --check src/workouts/workout-history.js
           node --test tests/js/workout-history.test.js
+          node --test tests/js/workout-history-calendar.test.js
           node --test tests/js/legacy-identity-preview.test.js
           node --check src/evolution/exercise-evolution-core.js
           node --test tests/js/one-rep-max-estimates.test.js
