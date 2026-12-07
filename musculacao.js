@@ -730,7 +730,8 @@
       if(!isCurrent())return;
       if(performanceExercisesQuery.error||!Array.isArray(performanceExercisesQuery.data))performanceError=true;
       else{
-       const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));\n       performanceExerciseById=exerciseById;
+       const exerciseById=new Map(performanceExercisesQuery.data.map(exercise=>[String(exercise.id),{name:exercise.name}]));
+       performanceExerciseById=exerciseById;
        const performanceCore=window.NexfitProfessionalAthletePerformance;
        const result=performanceCore?.summarizePerformance({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogs,exerciseById:performanceExerciseById,now:overviewNow});
        if(!result?.available)performanceError=true;
