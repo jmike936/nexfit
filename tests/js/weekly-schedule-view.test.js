@@ -85,3 +85,23 @@ test('does not expose editor for read-only or missing schema states',()=>{
  assert.doesNotMatch(html,/weeklyScheduleForm/);
  assert.match(html,/Agenda indisponível/);
 });
+
+test('renders only linked professional athletes and escapes selector values',()=>{
+ const html=view.renderProfessionalAthleteSelector(['athlete-b','athlete-a','athlete-a','<img src=x>'],'athlete-b');
+ assert.match(html,/Atleta vinculado 1/);
+ assert.match(html,/Atleta vinculado 2/);
+ assert.match(html,/value="athlete-b" selected/);
+ assert.equal((html.match(/<option/g)||[]).length,3);
+ assert.match(html,/&lt;img src=x&gt;/);
+ assert.doesNotMatch(html,/<img src=x>/);
+ assert.equal(view.renderProfessionalAthleteSelector([],''),'');
+});
+
+test('explains missing athlete timezone without asking the professional to configure it',()=>{
+ const html=view.renderWeeklyScheduleMarkup({
+  week:{start:'2026-12-07',end:'2026-12-13'},timeZoneReadOnly:true
+ });
+ assert.match(html,/Fuso horário do atleta não confirmado/);
+ assert.match(html,/até que o atleta confirme/);
+ assert.doesNotMatch(html,/Configure seu fuso horário/);
+});
