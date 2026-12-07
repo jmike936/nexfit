@@ -184,7 +184,7 @@ test('performance history uses the permission-checked RPC and authorized athlete
  const end=source.indexOf('async function home(){',start);
  const schedule=source.slice(start,end);
  assert.match(schedule,/rpc\('nexfit_professional_history_session_links'/);
- assert.match(schedule,/p_athlete_ids:professionalAthleteIds/);
+ assert.match(schedule,/p_athlete_ids:professionalAthleteIds,p_since:performanceSince/);
  assert.match(schedule,/from\('training_sessions'\)/);
  assert.match(schedule,/from\('training_set_logs'\)/);
  assert.match(schedule,/from\('training_exercises'\)/);
@@ -217,5 +217,6 @@ test('professional history reference RPC enforces active history permission and 
  assert.match(sql,/returns table\(athlete_id uuid, session_id uuid\)/);
  assert.doesNotMatch(sql,/returns table\([^)]*notes/i);
  assert.match(sql,/revoke all on function public\.nexfit_professional_history_session_links/);
- assert.match(sql,/grant execute on function public\.nexfit_professional_history_session_links\(uuid\[\]\) to authenticated/);
+ assert.match(sql,/grant execute on function public\.nexfit_professional_history_session_links\(uuid\[\], timestamptz\) to authenticated/);
+ assert.match(sql,/session\.started_at >= pg_catalog\.greatest\(p_since/);
 });
