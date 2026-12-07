@@ -50,7 +50,7 @@
    const previous=byId.get(id);
    if(!previous||(!previous.displayName&&displayName))byId.set(id,{id,displayName});
   });
-  const rows=[...byId.values()].sort((a,b)=>a.displayName.localeCompare(b.displayName,'pt-BR')||a.id.localeCompare(b.id));
+  const rows=[...byId.values()].sort((a,b)=>a.displayName&&b.displayName?a.displayName.localeCompare(b.displayName,'pt-BR')||a.id.localeCompare(b.id):a.displayName?-1:b.displayName?1:a.id.localeCompare(b.id));
   if(!rows.length)return '';
   const nameCounts=new Map();rows.forEach(row=>{if(row.displayName)nameCounts.set(row.displayName,(nameCounts.get(row.displayName)||0)+1)});
   const options=rows.map((row,index)=>{
