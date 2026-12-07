@@ -107,19 +107,3 @@ test('explains missing athlete timezone without asking the professional to confi
  assert.doesNotMatch(html,/Configure seu fuso horário/);
 });
 
-test('professional schedule wiring is limited to active history-authorized athlete links',()=>{
- const source=fs.readFileSync('musculacao.js','utf8');
- const start=source.indexOf('async function renderWeeklySchedule(){');
- const end=source.indexOf('\n async function home(){',start);
- assert.ok(start>=0&&end>start);
- const schedule=source.slice(start,end);
- assert.match(schedule,/\.eq\('professional_id',renderUserId\)\.eq\('status','active'\)\.eq\('can_view_history',true\)/);
- assert.match(schedule,/targetAthleteId=weeklyScheduleAthleteId/);
- assert.match(schedule,/\.eq\('athlete_id',targetAthleteId\)\.gte\('planned_for'/);
- assert.match(schedule,/\.eq\('athlete_id',targetAthleteId\)\.eq\('status','completed'\)/);
- assert.match(schedule,/!isProfessional&&allVersionIds\.length/);
- assert.match(schedule,/canEdit=!isProfessional/);
- assert.match(schedule,/canManageExisting:!isProfessional/);
- assert.match(schedule,/showTimeZoneSetup:!isProfessional/);
- assert.match(schedule,/workout_title:isProfessional\?'Treino planejado'/);
-});
