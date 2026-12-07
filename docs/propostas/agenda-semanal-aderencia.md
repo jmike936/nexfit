@@ -202,3 +202,12 @@ Na revisão da primeira migration, a data planejada foi confirmada como uma data
 A migration complementar `20261207130000_training_schedule_slots_lock_history.sql` remove a policy de UPDATE e revoga UPDATE de `authenticated`. Até existir um contrato de fuso horário por atleta e semântica explícita de cancelamento, o cliente pode consultar e inserir slots, mas não mover nem apagar registros. Isso protege o histórico em vez de presumir que o fuso da conexão corresponde ao fuso do atleta.
 
 A interface inicial adiciona somente slots em datas a partir de hoje e deixa semanas anteriores em modo de consulta. A repetição semanal, edição, cancelamento e cálculo de aderência ficam para uma fatia posterior, com o fuso IANA resolvido de ponta a ponta.
+
+
+## Fuso horário IANA do atleta — próxima dependência
+
+A inspeção read-only do schema de produção confirmou que não existe atualmente coluna ou tabela pública de preferência de fuso horário. Não será usado `user_metadata` para autorização nem será inferido um fuso silenciosamente.
+
+Foi preparada a migration `20261207140000_athlete_time_zone_preferences.sql`, que cria uma preferência privada por atleta, valida o nome contra `pg_timezone_names`, permite leitura ao próprio atleta e a profissional com vínculo ativo e `can_view_history`, e permite alteração somente ao atleta. A tabela começa vazia: nenhum timezone padrão é inventado.
+
+O teste SQL cobre isolamento, profissional somente leitura, profissional com gestão sem histórico, rejeição de nomes inválidos e ausência de valor padrão. Esta migration também permanece fora do Supabase de produção até validação completa e aprovação específica.
