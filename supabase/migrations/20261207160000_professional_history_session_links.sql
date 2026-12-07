@@ -17,7 +17,7 @@ as $$
   cross join lateral (
     select pg_catalog.substring(
       coalesce(activity.notes, ''),
-      '\\[NEXFIT_SESSION:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\]'
+      '\[NEXFIT_SESSION:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]'
     ) as referenced_session_id
   ) as marker
   join public.training_sessions as session
