@@ -15,7 +15,7 @@ test('activity calendar module loads before the strength shell and is cached by 
  assert.ok(index.includes('src="'+modulePath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes("'"+modulePath+"'"));
- assert.match(serviceWorker,/nexfit-app-shell-v284/);
+ assert.match(serviceWorker,/nexfit-app-shell-v285/);
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
@@ -30,6 +30,16 @@ test('home workout recommendation uses the least recently executed workout first
  assert.match(shell,/const nextWorkout=workouts\[0\]/);
  assert.match(shell,/SEU PRÓXIMO TREINO/);
  assert.match(shell,/cards\.slice\(1\)\.join\(''\)/);
+});
+
+test('calendar ignores stale month requests after navigation or account changes',()=>{
+ assert.match(shell,/activityCalendarRenderGeneration=0/);
+ assert.match(shell,/const renderGeneration=\+\+activityCalendarRenderGeneration/);
+ assert.match(shell,/const renderMonth=activityCalendarMonth,renderSelectedDate=activityCalendarSelectedDate/);
+ assert.match(shell,/renderGeneration===activityCalendarRenderGeneration&&activityCalendarMonth===renderMonth/);
+ assert.match(shell,/if\(!isCurrent\(\)\)return;[\s\S]*?if\(query\.error\)/);
+ assert.match(shell,/host\.innerHTML=renderActivityCalendarMarkup\(\{month:renderMonth,activities,selectedDate:renderSelectedDate\}\)/);
+ assert.match(shell,/button\.onclick=\(\)=>\{\s*if\(!isCurrent\(\)\)return;/);
 });
 
 test('calendar date selection opens the activity detail and strength history actions use activity ids',()=>{
