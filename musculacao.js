@@ -626,6 +626,7 @@
    #strengthPage .activity-calendar-header p{margin:0;color:#91a0af;font-size:13px;text-transform:capitalize}
    #strengthPage .activity-calendar-nav{display:flex;gap:6px}
    #strengthPage .activity-calendar-nav button{min-width:38px;height:36px;border:1px solid #354454;border-radius:10px;background:#202c39;color:#f4f7fa}
+   #strengthPage .activity-calendar-nav [data-calendar-refresh]{min-width:auto;padding:0 10px;white-space:nowrap}
    #strengthPage .activity-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
    #strengthPage .activity-calendar-weekday{text-align:center;color:#91a0af;font-size:11px;padding:5px 0}
    #strengthPage .activity-calendar-day{min-width:0;min-height:62px;border:1px solid #2b3948;border-radius:11px;background:#18212b;color:#f4f7fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:5px}
