@@ -28,6 +28,8 @@ test('renders escaped program and workout data and keeps date-only values',()=>{
  assert.match(html,/Plano &lt;A&gt;/);
  assert.match(html,/Treino &amp; força/);
  assert.match(html,/type="date" min="2026-12-07" max="2026-12-13"/);
+ assert.match(html,/id="weeklyScheduleRepeat"/);
+ assert.match(html,/12 semanas/);
  assert.match(html,/data-agenda-week="-1"/);
 });
 test('renders an explicit timezone confirmation form and adherence summary',()=>{
