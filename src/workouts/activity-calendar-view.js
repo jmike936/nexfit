@@ -30,8 +30,14 @@
   if(sport.includes('corrida')||sport.includes('run'))return '🏃';
   if(sport.includes('pedal')||sport.includes('ciclismo')||sport.includes('bike'))return '🚴';
   if(sport.includes('caminhada')||sport.includes('walk'))return '🚶';
+  if(sport.includes('futebol'))return '⚽';
+  if(sport.includes('basquete'))return '🏀';
+  if(sport.includes('volei'))return '🏐';
+  if(sport.includes('tenis'))return '🎾';
+  if(sport.includes('boxe')||sport.includes('luta')||sport.includes('artes marciais'))return '🥊';
+  if(sport.includes('yoga')||sport.includes('pilates')||sport.includes('alongamento'))return '🧘';
   if(sport.includes('funcional')||sport.includes('cross'))return '⚡';
-  return '●';
+  return '🏅';
  };
  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const groupActivities=activities=>{
