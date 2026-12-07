@@ -691,7 +691,7 @@
    renderWeeklySchedule();
   });
   const timeZoneForm=$('weeklyScheduleTimeZoneForm');
-  if(timeZoneForm)timeZoneForm.onsubmit=async event=>{
+  if(timeZoneForm)timeZoneForm.addEventListener('submit',async event=>{
    event.preventDefault();
    if(!isSameAccount()||!navigator.onLine)return;
    const zone=$('weeklyScheduleTimeZone').value.trim();
@@ -708,7 +708,7 @@
    }
    weeklyScheduleWeekOffset=0;
    await renderWeeklySchedule();
-  };
+  });
   const form=$('weeklyScheduleForm');
   if(!form)return;
   const programSelect=$('weeklyScheduleProgram'),workoutSelect=$('weeklyScheduleWorkout');
