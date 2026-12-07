@@ -229,8 +229,6 @@ async function load(expectedUserId,expectedClient,isCurrent){
  const result=[...grouped.values()].map(item=>({...item,points:item.points.sort((a,b)=>new Date(a.date)-new Date(b.date)||a.set-b.set)})).filter(item=>item.points.length).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
  result.weeklyVolume=weeklyVolume;
  result.weeklyActivity=weeklyActivity;
- const todayParts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
- const todayPart=key=>todayParts.find(item=>item.type===key)?.value||'';
  result.calendarActivity=evolutionCore.compareCalendarActivity({logs,sessionDateById:activityDateBySession,asOfDate:todayPart('year')+'-'+todayPart('month')+'-'+todayPart('day')});
  result.sessionLoadSummary=sessionLoadSummary;
  return result;
