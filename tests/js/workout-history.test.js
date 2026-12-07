@@ -45,10 +45,13 @@ test('history details use the requested per-set table columns',()=>{
 });
 
 test('history interface remains after the strength app and is available offline from src',()=>{
- const previousLoadsPath='./src/workouts/workout-history-previous-loads.js?v='+release.build;\n const modulePath='./src/workouts/workout-history.js?v='+release.build;
+ const previousLoadsPath='./src/workouts/workout-history-previous-loads.js?v='+release.build;
+ const modulePath='./src/workouts/workout-history.js?v='+release.build;
  const strengthPath='./musculacao.js?v='+release.build;
- assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+previousLoadsPath+'"'));\n assert.ok(index.indexOf('src="'+previousLoadsPath+'"')>index.indexOf('src="'+strengthPath+'"'));
- assert.ok(serviceWorker.includes(modulePath));\n assert.ok(serviceWorker.includes(previousLoadsPath));
+ assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+previousLoadsPath+'"'));
+ assert.ok(index.indexOf('src="'+previousLoadsPath+'"')>index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(serviceWorker.includes(modulePath));
+ assert.ok(serviceWorker.includes(previousLoadsPath));
  assert.doesNotMatch(index,/src="\.\/workout-history\.js/);
  assert.doesNotMatch(serviceWorker,/\.\/workout-history\.js\?v=/);
  assert.match(history,/window\.__nexfitWorkoutHistory/);
