@@ -2,7 +2,7 @@
 
 ## Melhorias solicitadas — 07/12/2026
 
-- [ ] **Percepção de esforço global da sessão (sRPE):** registrar nota opcional de 1 a 10 ao finalizar o treino, com persistência offline e sincronização segura. Calcular carga interna pela nota × duração real em minutos, sem confundir com RPE/RIR por série. Inclui edição no histórico e isolamento por RLS.
+- [x] **Percepção de esforço global da sessão (sRPE):** nota opcional de 1 a 10 ao finalizar o treino, com opção de pular, persistência offline, sincronização segura e edição no histórico. Carga interna exibida como sRPE × duração real em minutos (UA), distinta do RPE/RIR por série. Migration `20261207103150_session_rpe.sql` aplicada e verificada no Supabase; RLS original preservada (atleta pode editar a própria sessão; profissional mantém apenas leitura autorizada). PR #642 integrada e publicada em produção na versão 1.5.140 / build `20261207.140` / Service Worker v266; deployment `dpl_N8vRgbv9AuVJLMowy1FjJkQrWBRr` READY.
 
 ## Melhorias solicitadas — 06/12/2026
 
