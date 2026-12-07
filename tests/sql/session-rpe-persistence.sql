@@ -8,7 +8,7 @@ begin
     select 1 from information_schema.columns
     where table_schema='public' and table_name='training_sessions'
       and column_name='session_rpe' and is_nullable='YES'
-      and data_type='numeric'
+      and data_type='smallint'
   ) then
     raise exception 'training_sessions.session_rpe must be a nullable numeric column';
   end if;
