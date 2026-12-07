@@ -59,6 +59,7 @@ const APP_FILES = [
   './musculacao.js?v=20261207.151',
   './src/measurements/vbt-core.js?v=20261207.151',
   './src/workouts/workout-history-summary.js?v=20261207.151',
+  './src/workouts/workout-history-previous-loads.js?v=20261207.151',
   './src/workouts/workout-history.js?v=20261207.151',
   './src/evolution/evolution-periods.js?v=20261207.151',
   './src/evolution/exercise-evolution-core.js?v=20261207.151',
