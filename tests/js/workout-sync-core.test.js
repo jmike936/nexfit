@@ -725,3 +725,18 @@ test('offline snapshots validate saved VBT drafts without rejecting legacy snaps
  assert.equal(sync.isOwnedSessionSnapshot({...base,sessionVelocityDrafts:{'e1:1':[{rep_number:1,mean_velocity_mps:0.9,peak_velocity_mps:''}]}},'athlete-a'),false);
  assert.equal(sync.isOwnedSessionSnapshot({...base,sessionVelocityDrafts:{'e1:1':[{rep_number:51,mean_velocity_mps:'0.9',peak_velocity_mps:''}]}},'athlete-a'),false);
 });
+
+
+test('session RPE is optional, bounded to integer 1–10, and included in completion persistence',async()=>{
+ const base={userId:'athlete-a',sessionId:'session-rpe',session:{id:'session-rpe',athlete_id:'athlete-a',started_at:'2026-12-07T07:00:00.000Z',finished_at:'2026-12-07T07:45:00.000Z',status:'completed'},programId:'p1',versionId:'v1',subworkoutId:'w1'};
+ assert.equal(sync.isOwnedSessionSnapshot(base,'athlete-a'),true);
+ for(const value of [0,11,1.5,-1,'8',NaN])assert.equal(sync.isOwnedSessionSnapshot({...base,session:{...base.session,session_rpe:value}},'athlete-a'),false);
+ for(const value of [1,5,10,null])assert.equal(sync.isOwnedSessionSnapshot({...base,session:{...base.session,session_rpe:value}},'athlete-a'),true);
+ assert.equal(sync.buildSessionPayload(base.session,base,'athlete-a').session_rpe,undefined);
+ assert.equal(sync.buildSessionPayload({...base.session,session_rpe:8},base,'athlete-a').session_rpe,8);
+ let completedPayload=null;
+ const db={upsertSession:async()=>({}),upsertSetLogs:async()=>({}),completeSession:async payload=>{completedPayload=payload;return{}},findActivityByMarker:async()=>({data:{id:'activity-1'}}),insertActivity:async()=>({data:{id:'activity-1'}}),findActivityByIdAndMarker:async()=>({data:{id:'activity-1'}})};
+ const saved={...base,session:{...base.session,session_rpe:9},sessionSetLogs:[],subworkouts:[{id:'w1',title:'Treino A'}],current:{title:'Plano'}};
+ const result=await sync.syncWorkoutSnapshot({saved,userId:'athlete-a',db,isCurrent:()=>true,now:()=> '2026-12-07T07:45:00.000Z'});
+ assert.equal(result.ok,true);assert.equal(completedPayload.session_rpe,9);
+});
