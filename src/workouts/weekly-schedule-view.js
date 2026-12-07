@@ -41,6 +41,12 @@
  function escapeHtml(value){
   return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  }
+ function renderProfessionalAthleteSelector(athleteIds=[],selectedAthleteId=''){
+  const ids=[...new Set((Array.isArray(athleteIds)?athleteIds:[]).map(id=>String(id||'').trim()).filter(Boolean))].sort();
+  if(!ids.length)return '';
+  const options=ids.map((id,index)=>'<option value="'+escapeHtml(id)+'"'+(id===selectedAthleteId?' selected':'')+'>Atleta vinculado '+(index+1)+'</option>').join('');
+  return '<div class="weekly-agenda-athlete-picker"><label for="weeklyScheduleAthleteSelect">Agenda do atleta<select id="weeklyScheduleAthleteSelect">'+options+'</select></label><small>Consulta somente leitura conforme o vínculo profissional ativo.</small></div>';
+ }
  function renderWeeklyScheduleMarkup({week,slots=[],programs=[],workouts=[],canEdit=false,canManageExisting=false,notice='',timeZone='',detectedTimeZone='',showTimeZoneSetup=false,adherence=null}={}){
   if(!week||!parseDateOnly(week.start)||!parseDateOnly(week.end))throw new TypeError('Semana inválida.');
   const programOptions=programs.map(program=>'<option value="'+escapeHtml(program.id)+'" data-version-id="'+escapeHtml(program.current_version_id)+'">'+escapeHtml(program.title||'Programa')+'</option>').join('');
@@ -71,5 +77,5 @@
   const content=rows?'<div class="weekly-agenda-list">'+rows+'</div>':'<div class="weekly-agenda-empty"><strong>Nenhum treino planejado nesta semana</strong><span>Adicione os treinos nas datas em que pretende realizá-los. Dias sem treino ficam livres.</span></div>';
   return '<section class="weekly-agenda"><header class="weekly-agenda-header"><div><div class="eyebrow">PLANEJAMENTO</div><h3>Agenda semanal</h3><p>'+escapeHtml(formatDateLabel(week.start))+' – '+escapeHtml(formatDateLabel(week.end))+'</p></div><div class="weekly-agenda-nav"><button type="button" data-agenda-week="-1" aria-label="Semana anterior">‹</button><button type="button" data-agenda-week="0">Hoje</button><button type="button" data-agenda-week="1" aria-label="Próxima semana">›</button></div></header>'+(notice?'<p class="weekly-agenda-notice" role="status">'+escapeHtml(notice)+'</p>':'')+timezoneForm+adherenceMarkup+form+noPrograms+content+'</section>';
  }
- return Object.freeze({parseDateOnly,dateKey,shiftDate,getWeekRange,formatDateLabel,renderWeeklyScheduleMarkup});
+ return Object.freeze({parseDateOnly,dateKey,shiftDate,getWeekRange,formatDateLabel,renderProfessionalAthleteSelector,renderWeeklyScheduleMarkup});
 });
