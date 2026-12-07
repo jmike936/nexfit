@@ -7,13 +7,15 @@ insert into auth.users(id,email) values
  ('20000000-0000-4000-8000-000000000002','schedule-athlete-b@example.test'),
  ('20000000-0000-4000-8000-000000000003','schedule-trainer-view@example.test'),
  ('20000000-0000-4000-8000-000000000004','schedule-trainer-manage@example.test'),
- ('20000000-0000-4000-8000-000000000005','schedule-trainer-none@example.test');
+ ('20000000-0000-4000-8000-000000000005','schedule-trainer-none@example.test'),
+ ('20000000-0000-4000-8000-000000000006','schedule-trainer-full@example.test');
 
 insert into public.athlete_professional_access
  (athlete_id,professional_id,can_view_history,can_manage_programs,status)
 values
  ('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003',true,false,'active'),
- ('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000004',false,true,'active');
+ ('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000004',false,true,'active'),
+ ('20000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000006',true,true,'active');
 
 insert into public.athlete_time_zone_preferences(athlete_id,time_zone) values
  ('20000000-0000-4000-8000-000000000001','America/Fortaleza'),
@@ -80,15 +82,31 @@ begin
 end $$;
 reset role;
 
--- A manager can create a slot but cannot read history without that separate permission.
+-- Program management without history permission is insufficient to read or write agenda.
 set role authenticated;
 set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000004';
-insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
-values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+4,auth.uid());
-do $$
+do $manager_only_guard$
+declare denied boolean := false;
 begin
  if (select count(*) from public.training_schedule_slots) <> 0 then raise exception 'Manager without history permission read schedule rows'; end if;
-end $$;
+ begin
+  insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
+  values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+4,auth.uid());
+ exception when insufficient_privilege then denied := true;
+ end;
+ if not denied then raise exception 'Manager without history permission inserted schedule slot'; end if;
+end $manager_only_guard$;
+reset role;
+
+-- A professional with both permissions can read and create an athlete schedule slot.
+set role authenticated;
+set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000006';
+insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
+values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+4,auth.uid());
+do $
+begin
+ if (select count(*) from public.training_schedule_slots) <> 2 then raise exception 'Professional with both permissions cannot read schedule'; end if;
+end $;
 reset role;
 
 -- Duplicate slots and mismatched composite relationships are rejected by PostgreSQL.
@@ -160,11 +178,22 @@ end $history_guard$;
 insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
 values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date+2,'20000000-0000-4000-8000-000000000001');
 
--- Past records are immutable even when an authenticated owner tries to move them.
+-- Past records are immutable even when an authenticated owner tries to create or move them.
+reset role;
 insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
 values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date-2,'20000000-0000-4000-8000-000000000001');
 set role authenticated;
 set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000001';
+do $past_insert_guard$
+declare denied boolean := false;
+begin
+ begin
+  insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
+  values (auth.uid(),'a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date-1,auth.uid());
+ exception when raise_exception then denied := true;
+ end;
+ if not denied then raise exception 'Authenticated user inserted a past schedule slot'; end if;
+end $past_insert_guard$;
 do $past_guard$
 declare denied boolean := false;
 begin
