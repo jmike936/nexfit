@@ -696,7 +696,7 @@
    }
    const performanceSince=new Date(overviewNow.getTime()-60*86400000).toISOString();
    const [performanceLinksQuery,performanceSessionsQuery]=await Promise.all([
-    db.rpc('nexfit_professional_history_session_links',{p_athlete_ids:professionalAthleteIds}),
+    db.rpc('nexfit_professional_history_session_links',{p_athlete_ids:professionalAthleteIds,p_since:performanceSince}),
     db.from('training_sessions').select('id,athlete_id,started_at,status')
      .in('athlete_id',professionalAthleteIds).eq('status','completed')
      .gte('started_at',performanceSince).lte('started_at',overviewNow.toISOString()).order('started_at',{ascending:true}).limit(10000)
