@@ -11,8 +11,10 @@ const plan=[
 const session=(id,subworkout_id,started_at,status='completed')=>({id,subworkout_id,started_at,status});
 
 test('does not report zero adherence when no weekly plan exists',()=>{
- assert.deepEqual(summarizeWeeklyAdherence({plannedSessions:null,completedSessions:[],referenceDate:'2026-12-03T12:00:00-03:00'}),{available:false,reason:'no-plan'});
- assert.equal(summarizeWeeklyAdherence({plannedSessions:[],completedSessions:[],referenceDate:'2026-12-03'}).available,false);
+ assert.deepEqual(summarizeWeeklyAdherence({plannedSessions:[],completedSessions:[],referenceDate:'2026-12-03'}).available,false);
+ assert.deepEqual(summarizeWeeklyAdherence({plannedSessions:null,completedSessions:[],referenceDate:'2026-12-03T12:00:00-03:00'}),{available:false,reason:'incomplete-data'});
+ assert.deepEqual(summarizeWeeklyAdherence({plannedSessions:[],referenceDate:'2026-12-03'}),{available:false,reason:'incomplete-data'});
+ assert.deepEqual(summarizeWeeklyAdherence({plannedSessions:[],completedSessions:null,referenceDate:'2026-12-03'}),{available:false,reason:'incomplete-data'});
 });
 
 test('matches completed sessions by exact local date and stable workout identity',()=>{
