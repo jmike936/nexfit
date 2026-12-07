@@ -194,5 +194,7 @@ jobs:
           node --test tests/js/training-version-copy-runtime-failure.test.js
           node --check tests/js/roadmap-integrity-contract.test.js
           node --test tests/js/roadmap-integrity-contract.test.js
+          node --check src/workouts/weekly-schedule-view.js
+          node --test tests/js/weekly-schedule-view.test.js
       - name: Run Chromium offline sync browser tests
         run: npx playwright test --config=tests/browser/playwright.config.cjs
