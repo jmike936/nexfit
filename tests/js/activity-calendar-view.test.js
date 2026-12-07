@@ -33,6 +33,7 @@ test('calendar uses modality icon for one activity and NEXFIT mark for multiple 
  assert.match(html,/🏋️/);
  assert.ok(html.includes('class="activity-calendar-marker nexfit" src="./assets/nexfit-pwa.svg"'));
  assert.match(html,/data-calendar-date="2026-12-02"/);
+ assert.match(html,/data-calendar-refresh/);
 });
 
 test('selected date shows activity summaries and opens strength history by activity id',()=>{
