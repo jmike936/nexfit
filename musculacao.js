@@ -655,13 +655,48 @@
   let professionalOverviewMarkup='';
   if(isProfessional){
    const overviewNow=new Date(),overviewSince=new Date(overviewNow.getTime()-30*86400000).toISOString();
-   const overviewQuery=await db.from('training_sessions').select('id,athlete_id,started_at,status')
-    .in('athlete_id',professionalAthleteIds).eq('status','completed')
-    .gte('started_at',overviewSince).order('started_at',{ascending:false}).limit(5000);
+   const overviewPlanFrom=new Date(overviewNow.getTime()-8*86400000).toISOString().slice(0,10);
+   const overviewPlanTo=new Date(overviewNow.getTime()+7*86400000).toISOString().slice(0,10);
+   const overviewSessionSince=new Date(overviewNow.getTime()-8*86400000).toISOString();
+   const [overviewQuery,plannedQuery,timeZoneQuery,adherenceSessionsQuery]=await Promise.all([
+    db.from('training_sessions').select('id,athlete_id,started_at,status')
+     .in('athlete_id',professionalAthleteIds).eq('status','completed')
+     .gte('started_at',overviewSince).order('started_at',{ascending:false}).limit(5000),
+    db.from('training_schedule_slots').select('athlete_id,planned_for,subworkout_id,status')
+     .in('athlete_id',professionalAthleteIds).gte('planned_for',overviewPlanFrom).lte('planned_for',overviewPlanTo).limit(5000),
+    db.from('athlete_time_zone_preferences').select('athlete_id,time_zone')
+     .in('athlete_id',professionalAthleteIds),
+    db.from('training_sessions').select('id,athlete_id,started_at,status,subworkout_id')
+     .in('athlete_id',professionalAthleteIds).eq('status','completed')
+     .gte('started_at',overviewSessionSince).lte('started_at',overviewNow.toISOString()).limit(5000)
+   ]);
    if(!isCurrent())return;
+   const adherenceError=Boolean(plannedQuery.error||timeZoneQuery.error||adherenceSessionsQuery.error)
+    ||!Array.isArray(plannedQuery.data)||!Array.isArray(timeZoneQuery.data)||!Array.isArray(adherenceSessionsQuery.data);
+   const adherenceByAthlete={};
+   if(!adherenceError){
+    const allowedIds=new Set(professionalAthleteIds);
+    const zones=new Map(timeZoneQuery.data.filter(row=>allowedIds.has(String(row.athlete_id||''))).map(row=>[String(row.athlete_id),String(row.time_zone||'').trim()]));
+    const slots=plannedQuery.data.filter(row=>allowedIds.has(String(row.athlete_id||''))&&row.status==='planned');
+    const completed=adherenceSessionsQuery.data.filter(row=>allowedIds.has(String(row.athlete_id||''))&&row.status==='completed');
+    professionalAthleteIds.forEach(athleteId=>{
+     const timeZone=zones.get(athleteId);
+     if(!timeZone){adherenceByAthlete[athleteId]={status:'timezone-missing'};return}
+     try{
+      const result=summarizeWeeklyAdherence({
+       plannedSessions:slots.filter(row=>String(row.athlete_id)===athleteId).map(row=>({date:row.planned_for,subworkoutId:row.subworkout_id})),
+       completedSessions:completed.filter(row=>String(row.athlete_id)===athleteId),
+       referenceDate:overviewNow,timeZone
+      });
+      adherenceByAthlete[athleteId]=result.available
+       ?{status:'available',percent:result.percent,completedCount:result.completedCount,dueCount:result.dueCount}
+       :{status:result.reason==='no-plan'?'no-plan':'unavailable'};
+     }catch{adherenceByAthlete[athleteId]={status:'unavailable'}}
+    });
+   }
    professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
     athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
-    error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data)
+    error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError
    })||'';
   }
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
