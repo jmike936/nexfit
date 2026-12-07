@@ -682,6 +682,10 @@
   }
   if(!isSameAccount())return;
   host.innerHTML=renderActivityCalendarMarkup({month:activityCalendarMonth,activities,selectedDate:activityCalendarSelectedDate});
+  host.querySelector('[data-calendar-refresh]')?.addEventListener('click',()=>{
+   activityCalendarCache.delete(cacheKey);
+   renderActivityCalendar();
+  });
   host.querySelectorAll('[data-calendar-month]').forEach(button=>button.onclick=()=>{
    const delta=Number(button.dataset.calendarMonth);
    activityCalendarMonth=delta===0?today.slice(0,7):shiftMonth(activityCalendarMonth,delta);
