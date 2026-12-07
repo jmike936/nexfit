@@ -19,7 +19,7 @@ const summary={
  completedSets:8,totalSets:8,
  completedExercises:3,totalExercises:3,
  skippedExercises:0,
- sessionRpe:7,sessionLoad:318.5,
+ sessionRpe:7,sessionLoad:14.6,
  synced:true,
  personalRecords:[{exerciseName:' Supino   reto ',records:[
   {type:'duration',value:65,label:'Tempo'},
@@ -38,7 +38,7 @@ test('completion markup preserves successful completion state and escaped workou
  assert.match(html,/tempo:125/);
  assert.match(html,/CARGA INTERNA DA SESSÃO/);
  assert.match(html,/7\/10 × 2,1 min/);
- assert.match(html,/318,5 UA/);
+ assert.match(html,/14,6 UA/);
  assert.match(html,/Não representa peso levantado/);
  assert.match(html,/8\/8/);
  assert.match(html,/3\/3/);
