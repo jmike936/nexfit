@@ -721,6 +721,7 @@
      if(!isCurrent())return;
      if(performanceLogsQuery.error||!Array.isArray(performanceLogsQuery.data))performanceError=true;
      else{
+      performanceLogs=performanceLogsQuery.data;
       const exerciseIds=[...new Set(performanceLogsQuery.data.map(log=>String(log.exercise_id||'')).filter(Boolean))];
       const performanceExercisesQuery=exerciseIds.length
        ?await db.from('training_exercises').select('id,name').in('id',exerciseIds)
@@ -747,7 +748,7 @@
    professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
     athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
     error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError,
-    performanceByAthlete,performanceError
+    performanceByAthlete,performanceError,exerciseDetailByAthlete,exerciseDetailError
    })||'';
   }
   const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
