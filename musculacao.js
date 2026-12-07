@@ -652,7 +652,7 @@
    return;
   }
   host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
-  let professionalOverviewMarkup='';
+  let professionalOverviewMarkup='',exerciseDetailByAthlete={},exerciseDetailError=false;
   if(isProfessional){
    const overviewNow=new Date(),overviewSince=new Date(overviewNow.getTime()-30*86400000).toISOString();
    const overviewPlanFrom=new Date(overviewNow.getTime()-8*86400000).toISOString().slice(0,10);
@@ -737,6 +737,13 @@
      }
     }else performanceByAthlete=Object.fromEntries(professionalAthleteIds.map(id=>[id,{status:'insufficient',improved:0,stable:0,declined:0,comparedExercises:0}]));
    }
+   if(!performanceError&&typeof window.NexfitProfessionalAthleteExerciseDetail?.summarizeExerciseHistory==='function'){
+    try{
+     const detailCore=window.NexfitProfessionalAthleteExerciseDetail;
+     const detailResult=detailCore.summarizeExerciseHistory({athletes:professionalAthletes,sessions:performanceSessions,logs:performanceLogsQuery.data,exerciseById,now:overviewNow,days:60,maxExercises:20,maxSessions:12});
+     if(detailResult?.available)exerciseDetailByAthlete=detailResult.byAthlete;else exerciseDetailError=true;
+    }catch{exerciseDetailError=true}
+   }else if(performanceError)exerciseDetailError=true;
    professionalOverviewMarkup=window.NexfitProfessionalAthleteOverview?.renderProfessionalAthleteOverview({
     athletes:professionalAthletes,sessions:Array.isArray(overviewQuery.data)?overviewQuery.data:[],now:overviewNow,
     error:Boolean(overviewQuery.error)||!Array.isArray(overviewQuery.data),adherenceByAthlete,adherenceError,
