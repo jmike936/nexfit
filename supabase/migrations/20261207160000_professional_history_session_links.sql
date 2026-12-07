@@ -24,7 +24,7 @@ as $$
     on session.id = marker.referenced_session_id::uuid
    and session.athlete_id = activity.user_id
    and session.status = 'completed'
-   and session.started_at >= pg_catalog.greatest(p_since, pg_catalog.now() - interval '60 days')
+   and session.started_at >= greatest(p_since, pg_catalog.now() - interval '60 days')
    and session.started_at <= pg_catalog.now()
   where (select auth.uid()) is not null
     and coalesce(pg_catalog.cardinality(p_athlete_ids), 0) between 1 and 500
