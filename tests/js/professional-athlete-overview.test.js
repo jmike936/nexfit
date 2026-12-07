@@ -178,17 +178,19 @@ test('classifies changes under 2.5 percent as stable',()=>{
  assert.deepEqual(result.byAthlete.a,{status:'available',improved:0,stable:1,declined:0,comparedExercises:1});
 });
  
-test('performance history joins only surviving activity session references and authorized athlete IDs',()=>{
+test('performance history uses the permission-checked RPC and authorized athlete IDs',()=>{
  const source=fs.readFileSync('musculacao.js','utf8');
  const start=source.indexOf('async function renderWeeklySchedule(){');
  const end=source.indexOf('async function home(){',start);
  const schedule=source.slice(start,end);
- assert.match(schedule,/from\('activities'\)\.select\('user_id,notes'\)\.in\('user_id',professionalAthleteIds\)/);
+ assert.match(schedule,/rpc\('nexfit_professional_history_session_links'/);
  assert.match(schedule,/p_athlete_ids:professionalAthleteIds/);
+ assert.match(schedule,/from\('training_sessions'\)/);
  assert.match(schedule,/from\('training_set_logs'\)/);
  assert.match(schedule,/from\('training_exercises'\)/);
  assert.match(schedule,/NexfitProfessionalAthletePerformance/);
  assert.match(schedule,/linkedSessions\.has\(/);
+ assert.doesNotMatch(schedule,/from\('activities'\)\.select\('user_id,notes'\)/);
 });
 
  
