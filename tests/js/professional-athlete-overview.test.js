@@ -71,7 +71,7 @@ test('does not show partial metrics when the authorized session query fails',()=
 test('professional agenda queries session history only for active history-authorized athlete IDs',()=>{
  const source=fs.readFileSync('musculacao.js','utf8');
  const start=source.indexOf('async function renderWeeklySchedule(){');
- const end=source.indexOf('\\n async function home(){',start);
+ const end=source.indexOf('async function home(){',start);
  assert.ok(start>=0&&end>start);
  const schedule=source.slice(start,end);
  assert.match(schedule,/\.eq\('status','active'\)\.eq\('can_view_history',true\)/);
