@@ -8,7 +8,7 @@ const serviceWorker=require('node:fs').readFileSync('sw.js','utf8');
 const release=JSON.parse(require('node:fs').readFileSync('version.json','utf8'));
 
 test('rest alert unlock requests notification permission and resumes audio from a user gesture',async()=>{
- let permissionRequests=0,resumes=0;
+ let permissionRequests=0,resumes=0,createdNotification=null;
  class FakeAudioContext{
   constructor(){this.state='suspended';this.currentTime=0;this.destination={};}
   resume(){resumes++;this.state='running';return Promise.resolve();}
@@ -18,7 +18,7 @@ test('rest alert unlock requests notification permission and resumes audio from 
  class FakeNotification{
   static permission='default';
   static requestPermission(){permissionRequests++;FakeNotification.permission='granted';return Promise.resolve('granted');}
-  constructor(title,options){this.title=title;this.options=options;}
+  constructor(title,options){this.title=title;this.options=options;createdNotification=this;}
  }
  const vibrations=[];
  const controller=alerts.createRestAlertController({AudioContextClass:FakeAudioContext,NotificationApi:FakeNotification,navigatorRef:{vibrate:value=>vibrations.push(value)}});
@@ -30,6 +30,7 @@ test('rest alert unlock requests notification permission and resumes audio from 
  assert.equal(result.soundPlayed,true);
  // Browser/OS notification sound is explicitly not marked silent.
  assert.equal(FakeNotification.permission,'granted');
+ assert.equal(createdNotification.options.silent,false);
  assert.equal(result.soundPlayed,true);
  assert.deepEqual(vibrations,[[180,80,180]]);
 });
