@@ -85,6 +85,8 @@ Objetivo: complementar o acompanhamento dos treinos com a evolução corporal ao
 ### Prioridade baixa / futuro
 
 - [ ] **Correlação treino × corpo:** cruzar frequência/volume dos treinos com tendências de peso e medidas, deixando explícito que associação temporal não comprova causalidade.
+  - [x] Primeira visão descritiva no painel privado de Avaliações físicas: medidas disponíveis por avaliação, sessões concluídas, dias ativos e duração total nos 28 dias anteriores. Consulta limitada às 12 avaliações mais recentes, com fuso local e sem inferência causal; PR #693 publicada em produção na versão 1.5.164 / build `20261208.164`, Service Worker v290; deployment `dpl_71HuAjFef3Hm5eDeLvBE1oNrU5nW` READY.
+  - [ ] Acrescentar volume de séries/carga por exercício ou grupo muscular aos períodos, sem misturar volume externo com carga interna em UA.
 - [ ] **Integração com balanças e plataformas de saúde:** avaliar Apple Health, Google Health Connect e balanças inteligentes para importação de peso/composição. Manter como etapa futura distante, alinhada ao backlog de integrações com wearables; exige consentimento, escopo mínimo, origem/rastreabilidade dos dados e permissões claras.
 - [ ] **Indicadores complementares:** avaliar IMC, relação cintura-quadril e taxa metabólica estimada, com fórmulas, limitações e contexto informativo explícitos. Não apresentar como diagnóstico nem substituir avaliação profissional.
 - [ ] **Acompanhamento por profissional:** painel conectado com nomes de exibição e consulta somente leitura condicionada a vínculo ativo e consentimento explícito/revogável. Comentários e acompanhamento de metas ainda pendentes.
