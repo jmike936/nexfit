@@ -47,14 +47,14 @@ test('selected date shows activity summaries and opens strength history by activ
  const html=view.renderActivityCalendarMarkup({
   month:'2026-12',selectedDate:'2026-12-02',
   activities:[
-   {id:'strength-id',activity_date:'2026-12-02',sport:'Musculação',duration_minutes:55,notes:'Treino A [NEXFIT_SESSION:abc]'},
+   {id:'strength-id',activity_date:'2026-12-02',sport:'Musculação',duration_minutes:55,notes:'Treino A [NEXFIT_SESSION:abc] [NEXFIT_DURATION_SECONDS:3720]'},
    {id:'swim-id',activity_date:'2026-12-02',sport:'Natação',duration_minutes:30,distance_km:1.2}
   ]
  });
  assert.match(html,/data-view-workout="strength-id"/);
  assert.match(html,/55 min/);
  assert.match(html,/1,2 km/);
- assert.doesNotMatch(html,/NEXFIT_SESSION/);
+ assert.doesNotMatch(html,/NEXFIT_(?:SESSION|DURATION_SECONDS)/);\n assert.match(html,/Treino A/);
 });
 
 test('sport icons recognize the supported activity categories',()=>{
