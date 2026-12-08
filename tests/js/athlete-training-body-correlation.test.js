@@ -15,6 +15,7 @@ test('pairs each body assessment with completed sessions from the preceding 28 c
   ],
   sessions:[
    session('before-window','2026-11-04T09:00:00Z','2026-11-04T10:00:00Z'),
+   session('outside-first-window','2026-10-07T09:00:00Z','2026-10-07T10:00:00Z'),
    session('first-day','2026-11-05T09:00:00Z','2026-11-05T10:00:00Z'),
    session('second','2026-11-20T09:00:00Z','2026-11-20T10:30:00Z'),
    session('assessment-day','2026-12-03T08:00:00Z','2026-12-03T09:00:00Z'),
@@ -23,7 +24,7 @@ test('pairs each body assessment with completed sessions from the preceding 28 c
   timeZone:'UTC'
  });
  assert.deepEqual(rows.map(row=>row.assessmentId),['a1','a2']);
- assert.deepEqual(rows[0],{assessmentId:'a1',date:'2026-11-05',windowStart:'2026-10-08',metrics:{body_mass:{value:80,unit:'kg'}},sessionCount:0,trainingDays:0,totalDurationMinutes:0});
+ assert.deepEqual(rows[0],{assessmentId:'a1',date:'2026-11-05',windowStart:'2026-10-08',metrics:{body_mass:{value:80,unit:'kg'}},sessionCount:1,trainingDays:1,totalDurationMinutes:60});
  assert.equal(rows[1].windowStart,'2026-11-05');
  assert.equal(rows[1].sessionCount,2);
  assert.equal(rows[1].trainingDays,2);
