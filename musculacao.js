@@ -720,7 +720,7 @@
    section.insertBefore(notice,section.firstChild);
   }
   const trainingTabs=[...section.querySelectorAll('[data-training-tab]')];
-  trainingTabs.forEach((button,index)=>{
+  trainingTabs.forEach(button=>{
    button.onclick=()=>{activeTrainingTab=button.dataset.trainingTab;home()};
    button.onkeydown=event=>{
     const current=trainingTabs.indexOf(button);
