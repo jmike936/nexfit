@@ -719,7 +719,23 @@
    notice.textContent='Treino concluído salvo neste aparelho. A sincronização ainda não foi confirmada. Mantenha os dados locais; o aplicativo tentará novamente quando houver conexão.';
    section.insertBefore(notice,section.firstChild);
   }
-  section.querySelectorAll('[data-training-tab]').forEach(b=>b.onclick=()=>{activeTrainingTab=b.dataset.trainingTab;home()});
+  const trainingTabs=[...section.querySelectorAll('[data-training-tab]')];
+  trainingTabs.forEach(button=>{
+   button.onclick=()=>{activeTrainingTab=button.dataset.trainingTab;home()};
+   button.onkeydown=event=>{
+    const current=trainingTabs.indexOf(button);
+    let next=current;
+    if(event.key==='ArrowRight')next=(current+1)%trainingTabs.length;
+    else if(event.key==='ArrowLeft')next=(current-1+trainingTabs.length)%trainingTabs.length;
+    else if(event.key==='Home')next=0;
+    else if(event.key==='End')next=trainingTabs.length-1;
+    else return;
+    event.preventDefault();
+    const target=trainingTabs[next];
+    activeTrainingTab=target.dataset.trainingTab;
+    home().then(()=>section.querySelector('[data-training-tab="'+activeTrainingTab+'"]')?.focus());
+   };
+  });
   if(activeTrainingTab==='agenda'){
    await renderActivityCalendar();return;
   }
