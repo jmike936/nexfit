@@ -51,6 +51,8 @@ test('workout rest completion sends a notification, plays sound and announces th
  assert.match(shell,/click',prepareRestAlertsFromGesture,true/);
  assert.match(shell,/restAlertController\?\.notifyRestFinished\(/);
  assert.match(shell,/É hora de iniciar o exercício\./);
+ assert.match(shell,/inAppNotice\.className='toast show'/);
+ assert.match(shell,/setTimeout\(\(\)=>inAppNotice\.remove\(\),5000\)/);
  assert.doesNotMatch(shell,/notificationsAllowed/);
 });
 
