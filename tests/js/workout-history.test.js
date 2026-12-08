@@ -45,16 +45,28 @@ test('history details use the requested per-set table columns',()=>{
 });
 
 test('history interface remains after the strength app and is available offline from src',()=>{
+ const previousLoadsPath='./src/workouts/workout-history-previous-loads.js?v='+release.build;
  const modulePath='./src/workouts/workout-history.js?v='+release.build;
  const strengthPath='./musculacao.js?v='+release.build;
- assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(index.indexOf('src="'+modulePath+'"')>index.indexOf('src="'+previousLoadsPath+'"'));
+ assert.ok(index.indexOf('src="'+previousLoadsPath+'"')>index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes(modulePath));
+ assert.ok(serviceWorker.includes(previousLoadsPath));
  assert.doesNotMatch(index,/src="\.\/workout-history\.js/);
  assert.doesNotMatch(serviceWorker,/\.\/workout-history\.js\?v=/);
  assert.match(history,/window\.__nexfitWorkoutHistory/);
  assert.match(history,/window\.resetWorkoutHistoryUserState=function/);
 });
 
+
+test('history offers a previous completed session comparison scoped to the athlete and same workout',()=>{
+ assert.match(history,/data-wh-previous-load=/);
+ assert.match(history,/data-wh-previous-result=/);
+ assert.match(history,/\.eq\('athlete_id',userId\)\.eq\('subworkout_id',session\.subworkout_id\)\.eq\('status','completed'\)/);
+ assert.match(history,/\.lt\('started_at',session\.started_at\)/);
+ assert.match(history,/NexfitWorkoutHistoryPreviousLoads/);
+ assert.match(history,/Diferença de carga só aparece quando os dois registros possuem carga válida/);
+});
 
 test('history fetches and displays per-repetition VBT summary and source',()=>{
  assert.match(history,/velocity_reps,velocity_source/);
