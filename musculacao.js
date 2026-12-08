@@ -458,7 +458,7 @@
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
  const restAlertController=window.NexfitWorkoutRestAlerts?.createRestAlertController({AudioContextClass:window.AudioContext||window.webkitAudioContext,NotificationApi:window.Notification,navigatorRef:navigator});
  function prepareRestAlertsFromGesture(event){
-  const target=event.target?.closest?.('#startHomeWorkout,[data-start-training],[data-offline-workout],[data-start-selected]');
+  const target=event.target?.closest?.('#startHomeWorkout,[data-start-training],[data-offline-workout],[data-start-selected],[data-start]');
   if(!target||!restAlertController)return;
   // A interação explícita do atleta libera o áudio e solicita permissão para a notificação do sistema.
   restAlertController.unlockFromUserGesture().catch(()=>{});
