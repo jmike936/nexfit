@@ -36,7 +36,14 @@
   const validDate=Number.isFinite(finishedAt.getTime());
   const dateLabel=validDate?finishedAt.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
   const dateKey=validDate?[finishedAt.getFullYear(),String(finishedAt.getMonth()+1).padStart(2,'0'),String(finishedAt.getDate()).padStart(2,'0')].join(''): 'treino';
-  const exerciseSummaries=Array.isArray(summary.exerciseSummaries)?summary.exerciseSummaries:[];
+  const rawExerciseSummaries=Array.isArray(summary.exerciseSummaries)?summary.exerciseSummaries:[];
+  const seenExerciseIds=new Set();
+  const exerciseSummaries=rawExerciseSummaries.filter(item=>{
+   if(item?.exerciseId===null||item?.exerciseId===undefined||item.exerciseId==='')return true;
+   const id=String(item.exerciseId);
+   if(seenExerciseIds.has(id))return false;
+   seenExerciseIds.add(id);return true;
+  });
   const records=Array.isArray(summary.personalRecords)?summary.personalRecords:[];
   const recordLines=records.flatMap(item=>(item.records||[]).map(record=>({
    exerciseName:truncate(item.exerciseName,30),
@@ -146,6 +153,24 @@
   ctx.fillStyle='#b7f34a';ctx.font='700 18px Arial,sans-serif';ctx.fillText(model.syncedLabel,76,1290);
   ctx.fillStyle='#a0a99c';ctx.font='18px Arial,sans-serif';ctx.textAlign='right';ctx.fillText('Evolua no seu ritmo.',1004,1290);ctx.textAlign='left';
  }
+ function shareWorkoutImageFile(artifact,environment={}){
+  const navigatorLike=environment.navigator||(typeof navigator!=='undefined'?navigator:null);
+  const download=typeof environment.download==='function'?environment.download:()=>{};
+  const onFallback=typeof environment.onFallback==='function'?environment.onFallback:()=>{};
+  const fallback=error=>{
+   if(error?.name==='AbortError')return;
+   download(artifact.blob,artifact.filename);
+   onFallback(error||null);
+  };
+  let canShareFile=false;
+  try{canShareFile=!!artifact?.file&&typeof navigatorLike?.share==='function'&&typeof navigatorLike?.canShare==='function'&&navigatorLike.canShare({files:[artifact.file]})}catch{}
+  if(!canShareFile){fallback(null);return 'download'}
+  try{
+   // Call share synchronously during the click handler to preserve transient user activation.
+   Promise.resolve(navigatorLike.share({files:[artifact.file],title:'Treino NEXFIT',text:'Treino concluído no NEXFIT.'})).catch(fallback);
+  }catch(error){fallback(error)}
+  return 'share';
+ }
  function loadShareCardLogo(environment){
   const ImageCtor=environment.Image||globalThis.Image;
   if(typeof ImageCtor!=='function')return Promise.reject(new Error('A logomarca não está disponível neste dispositivo.'));
@@ -175,5 +200,5 @@
   const file=typeof FileCtor==='function'?new FileCtor([blob],model.filename,{type:'image/png'}):null;
   return {blob,file,filename:model.filename,model};
  }
- return Object.freeze({buildWorkoutShareCardModel,drawWorkoutShareCard,createWorkoutShareImageFile});
+ return Object.freeze({buildWorkoutShareCardModel,drawWorkoutShareCard,createWorkoutShareImageFile,shareWorkoutImageFile});
 });

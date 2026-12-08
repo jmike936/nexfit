@@ -2311,29 +2311,33 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
- async function shareWorkoutCompletion(summary){
-  let artifact;
-  try{artifact=await createWorkoutShareImageFile(summary)}catch(error){
-   showWorkoutDialog({title:'Não foi possível gerar a imagem',message:error?.message||'Tente novamente em alguns instantes.',confirmLabel:'Entendi'});return;
-  }
-  const file=artifact.file;
-  let canShareFile=false;
-  try{canShareFile=!!file&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare({files:[file]})}catch{}
-  if(canShareFile){
-   navigator.share({files:[file],title:'Treino NEXFIT',text:'Treino concluído no NEXFIT.'}).catch(error=>{
-    if(error?.name==='AbortError')return;
-    downloadWorkoutShareImage(artifact.blob,artifact.filename);
-    showWorkoutDialog({title:'Imagem do treino salva',message:'Não foi possível abrir o compartilhamento. A imagem foi baixada para você compartilhar manualmente.',confirmLabel:'Entendi'});
-   });
-   return;
-  }
-  downloadWorkoutShareImage(artifact.blob,artifact.filename);
-  showWorkoutDialog({title:'Imagem pronta para compartilhar',message:'A imagem do seu treino foi baixada. Agora você pode compartilhá-la pelo WhatsApp ou outra rede social.',confirmLabel:'Entendi'});
+ function shareWorkoutCompletion(artifact){
+  const outcome=workoutShareCardBuilder.shareWorkoutImageFile(artifact,{
+   navigator,
+   download:downloadWorkoutShareImage,
+   onFallback:error=>showWorkoutDialog({
+    title:error?'Imagem do treino salva':'Imagem pronta para compartilhar',
+    message:error?'Não foi possível abrir o compartilhamento. A imagem foi baixada para você compartilhar manualmente.':'A imagem do seu treino foi baixada. Agora você pode compartilhá-la pelo WhatsApp ou outra rede social.',
+    confirmLabel:'Entendi'
+   })
+  });
+  return outcome;
  }
  function renderWorkoutCompletion(summary){
   section.classList.remove('training-gallery');
   section.innerHTML=renderWorkoutCompletionMarkup(summary,{formatWorkoutTime,escapeHtml:esc,normalizeHumanText});
-  $('completionShareWorkout').onclick=()=>shareWorkoutCompletion(summary);
+  const shareButton=$('completionShareWorkout');
+  shareButton.disabled=true;
+  shareButton.textContent='Preparando resumo…';
+  createWorkoutShareImageFile(summary).then(artifact=>{
+   if(!shareButton.isConnected)return;
+   shareButton.textContent='Compartilhar resumo';
+   shareButton.disabled=false;
+   shareButton.onclick=()=>shareWorkoutCompletion(artifact);
+  }).catch(error=>{
+   console.warn('Não foi possível preparar o resumo compartilhável',error);
+   if(shareButton.isConnected)shareButton.remove();
+  });
   $('completionBackToWorkouts').onclick=()=>home();
   $('completionGoHome').onclick=()=>{const homeTab=document.querySelector('.nav button[data-page="home"]');if(homeTab)homeTab.click();else home()};
  }

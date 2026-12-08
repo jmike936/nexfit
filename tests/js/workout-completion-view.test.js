@@ -44,7 +44,7 @@ test('completion markup preserves successful completion state and escaped workou
  assert.match(html,/3\/3/);
  assert.match(html,/completion-sync "/);
  assert.match(html,/Treino sincronizado com seu histórico/);
- assert.match(html,/id="completionShareWorkout">Compartilhar treino/);
+ assert.match(html,/id="completionShareWorkout">Preparando resumo…/);
 });
 
 test('completion markup preserves partial completion and offline sync messaging',()=>{
@@ -85,6 +85,7 @@ test('browser loads completion view before musculacao and caches the versioned a
  assert.match(shell,/window\.NexfitWorkoutCompletionView/);
  assert.match(shell,/renderWorkoutCompletionMarkup\(summary/);
  assert.match(shell,/completionShareWorkout/);
- assert.match(shell,/navigator\.share/);
+ assert.match(shell,/shareWorkoutImageFile\(artifact/);
+ assert.match(shell,/createWorkoutShareImageFile\(summary\)\.then/);
  assert.doesNotMatch(shell,/function renderPersonalRecordCelebration\(/);
 });
