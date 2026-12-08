@@ -8,15 +8,20 @@
  function createRestAlertController({AudioContextClass,NotificationApi,navigatorRef}={}){
   let audioContext=null,permissionRequest=null;
   function unlockFromUserGesture(){
+   let audioReady=Promise.resolve(false);
+   // Resume/create Web Audio first, while the click's transient user activation is fresh.
+   if(AudioContextClass){
+    try{
+     if(!audioContext)audioContext=new AudioContextClass();
+     if(audioContext.state==='suspended'&&typeof audioContext.resume==='function')audioReady=Promise.resolve(audioContext.resume()).then(()=>audioContext.state==='running',()=>false);
+     else audioReady=Promise.resolve(audioContext.state==='running');
+    }catch{audioReady=Promise.resolve(false)}
+   }
+   // Permission is requested in the same trusted click, after audio has been unlocked.
    if(NotificationApi?.permission==='default'&&typeof NotificationApi.requestPermission==='function'&&!permissionRequest){
     try{permissionRequest=Promise.resolve(NotificationApi.requestPermission()).catch(()=> 'denied')}catch{permissionRequest=Promise.resolve('denied')}
    }
-   if(!AudioContextClass)return Promise.resolve(false);
-   try{
-    if(!audioContext)audioContext=new AudioContextClass();
-    if(audioContext.state==='suspended'&&typeof audioContext.resume==='function')return Promise.resolve(audioContext.resume()).then(()=>audioContext.state==='running',()=>false);
-    return Promise.resolve(audioContext.state==='running');
-   }catch{return Promise.resolve(false)}
+   return audioReady;
   }
   function playCompletionSound(){
    if(!audioContext||audioContext.state!=='running')return false;
