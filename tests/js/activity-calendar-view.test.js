@@ -54,7 +54,8 @@ test('selected date shows activity summaries and opens strength history by activ
  assert.match(html,/data-view-workout="strength-id"/);
  assert.match(html,/55 min/);
  assert.match(html,/1,2 km/);
- assert.doesNotMatch(html,/NEXFIT_(?:SESSION|DURATION_SECONDS)/);\n assert.match(html,/Treino A/);
+ assert.doesNotMatch(html,/NEXFIT_(?:SESSION|DURATION_SECONDS)/);
+ assert.match(html,/Treino A/);
 });
 
 test('sport icons recognize the supported activity categories',()=>{
