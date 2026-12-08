@@ -15,11 +15,13 @@ test('activity calendar module loads before the strength shell and is cached by 
  assert.ok(index.includes('src="'+modulePath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes("'"+modulePath+"'"));
- assert.match(serviceWorker,/nexfit-app-shell-v287/);
+ assert.match(serviceWorker,/nexfit-app-shell-v288/);
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
- assert.ok(homeView.includes('data-training-tab="agenda">Calendário</button>'));
+ assert.ok(homeView.includes('data-training-tab="agenda"'));
+ assert.ok(homeView.includes('>Calendário</button>'));
+ assert.match(homeView,/role="tab" aria-controls="workout-panel" aria-selected=/);
  assert.match(shell,/renderActivityCalendarMarkup/);
  assert.match(shell,/from\('activities'\)\.select\('id,sport,activity_date,duration_minutes,distance_km,notes,created_at'\)/);
  assert.doesNotMatch(shell,/await renderWeeklySchedule\(\)/);
