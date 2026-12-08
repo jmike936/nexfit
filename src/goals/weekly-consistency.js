@@ -42,8 +42,7 @@
    return {eligible:false,reason:'invalid-goal',target:Number.isFinite(target)&&target>0?target:0,currentWeekCount:0,currentWeekPercent:0,streakWeeks:0,bestStreakWeeks:0,completedWeeks:0,eligibleWeeks:0,weeks:[]};
   }
   const currentWeekStart=mondayOf(todaySerial);
-  const creationWeekStart=mondayOf(createdSerial);
-  const firstEligibleWeek=creationWeekStart+(createdSerial===creationWeekStart?0:7);
+  const firstEligibleWeek=mondayOf(createdSerial)+7;
   const lastClosedWeek=currentWeekStart-7;
   const counts=new Map();
   const seenIds=new Set();
