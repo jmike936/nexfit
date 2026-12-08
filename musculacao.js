@@ -659,8 +659,6 @@
    #strengthPage .activity-calendar-entry small,#strengthPage .activity-calendar-entry p{color:#91a0af;font-size:12px;margin:0}
    #strengthPage .activity-calendar-entry button{border:1px solid #526b32;border-radius:9px;padding:8px 10px;background:#263444;color:#b7f34a;font-weight:700}
    #strengthPage .activity-calendar-entry-done{font-size:11px;color:#91a0af}
-   #strengthPage .next-workout-prompt{margin:0 0 16px;padding:15px;border:1px solid #536c32;border-radius:16px;background:linear-gradient(145deg,#202d20,#17211b)}
-   #strengthPage .next-workout-prompt>.eyebrow{margin-bottom:8px}
    @media(max-width:480px){#strengthPage .activity-calendar-header{flex-wrap:wrap}#strengthPage .activity-calendar-nav{width:100%;justify-content:flex-end;flex-wrap:wrap}#strengthPage .activity-calendar-day{min-height:52px}#strengthPage .activity-calendar-entry{align-items:flex-start;flex-wrap:wrap}#strengthPage .activity-calendar-entry button{margin-left:30px}}
   `;
   document.head.append(style);
