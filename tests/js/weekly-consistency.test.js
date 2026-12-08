@@ -28,20 +28,23 @@ test('starts the consistency history after the goal creation week',()=>{
  assert.equal(result.weeks[0].start,'2026-11-23');
 });
 
-test('includes the creation week when a weekly goal starts on Monday',()=>{
+test('treats the entire goal creation week as partial, even when created on Monday',()=>{
  const result=core.buildWeeklyConsistency({
   goal:{createdAt:'2026-11-16',modality:'Musculação',targetValue:2},
-  asOfDate:'2026-11-25',
+  asOfDate:'2026-12-02',
   activities:[
-   activity('monday-start-1','Musculação','2026-11-16'),
-   activity('monday-start-2','Musculação','2026-11-20')
+   activity('creation-week-1','Musculação','2026-11-16'),
+   activity('creation-week-2','Musculação','2026-11-20'),
+   activity('first-full-week-1','Musculação','2026-11-23'),
+   activity('first-full-week-2','Musculação','2026-11-28')
   ]
  });
  assert.equal(result.eligibleWeeks,1);
  assert.equal(result.completedWeeks,1);
  assert.equal(result.streakWeeks,1);
- assert.equal(result.weeks[0].start,'2026-11-16');
+ assert.equal(result.weeks[0].start,'2026-11-23');
 });
+
 
 test('formats goal creation dates using the athlete device local calendar date',()=>{
  const previousTimeZone=process.env.TZ;
