@@ -720,8 +720,26 @@
    section.insertBefore(notice,section.firstChild);
   }
   section.querySelectorAll('[data-training-tab]').forEach(b=>b.onclick=()=>{activeTrainingTab=b.dataset.trainingTab;home()});
-  $('createProgram').onclick=createProgram;$('createForAthlete').onclick=createProgramForAthlete;$('createWorkout').onclick=createWorkout;$('requestAccess').onclick=requestAccess;
-  const accountType=u.user_metadata?.account_type||'athlete';if(accountType!=='professional')$('professionalRequestControls').style.display='none';
+  if(activeTrainingTab==='agenda'){
+   await renderActivityCalendar();return;
+  }
+  if(activeTrainingTab==='evolution'){
+   const evolutionHost=$('exerciseEvolution');
+   try{
+    if(typeof window.renderNexfitExerciseEvolution!=='function'){
+     evolutionHost.textContent='Preparando histórico de evolução…';
+     await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./exercise-evolution.js?v=20261208.161';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o módulo de evolução.'));document.head.append(script)});
+    }
+    if(typeof window.renderNexfitExerciseEvolution!=='function')throw new Error('O módulo de evolução não foi inicializado.');
+    await window.renderNexfitExerciseEvolution(evolutionHost);
+   }catch(error){if(!isSameAccount())return;evolutionHost.textContent=error.message||'Não foi possível abrir a evolução. Tente novamente.'}
+   return;
+  }
+  if($('createProgram'))$('createProgram').onclick=createProgram;
+  if($('createForAthlete'))$('createForAthlete').onclick=createProgramForAthlete;
+  if($('createWorkout'))$('createWorkout').onclick=createWorkout;
+  if($('requestAccess'))$('requestAccess').onclick=requestAccess;
+  const accountType=u.user_metadata?.account_type||'athlete';if(accountType!=='professional'&&$('professionalRequestControls'))$('professionalRequestControls').style.display='none';
   // Painéis recolhidos são carregados somente quando abertos, evitando consultas que o usuário ainda não solicitou.
   const trainingDetails=$('trainingManagementDetails');let trainingManagementLoaded=false,trainingManagementLoading=false;
   trainingDetails?.addEventListener('toggle',()=>{
@@ -773,24 +791,10 @@
   }
   plans=q.data||[];
   try{localStorage.setItem('nexfit-offline-programs:'+u.id,JSON.stringify(plans))}catch(error){console.warn('Não foi possível guardar os programas offline',error)}
-  populateProgramSelectors();renderProgramManagement();if(!isSameAccount())return;
-  const evolutionView=activeTrainingTab==='evolution',agendaView=activeTrainingTab==='agenda';
-  $('exerciseEvolution').hidden=!evolutionView;$('weeklyTrainingSchedule').hidden=!agendaView;
-  $('programSearch').parentElement.hidden=evolutionView||agendaView;$('programList').hidden=evolutionView||agendaView;
-  if(agendaView){
-   await renderActivityCalendar();if(!isSameAccount())return;
-  }else if(evolutionView){
-   try{
-    if(typeof window.renderNexfitExerciseEvolution!=='function'){
-     $('exerciseEvolution').textContent='Preparando histórico de evolução…';
-     await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./exercise-evolution.js?v=20261106.8';script.onload=resolve;script.onerror=()=>reject(new Error('Não foi possível carregar o módulo de evolução.'));document.head.append(script)});
-    }
-    if(typeof window.renderNexfitExerciseEvolution!=='function')throw new Error('O módulo de evolução não foi inicializado.');
-    await window.renderNexfitExerciseEvolution($('exerciseEvolution'));if(!isSameAccount())return;
-   }catch(error){if(!isSameAccount())return;$('exerciseEvolution').textContent=error.message||'Não foi possível abrir a evolução. Tente novamente.'}
-  }else await renderProgramList();
+  if(activeTrainingTab==='mine'){populateProgramSelectors();renderProgramManagement()}if(!isSameAccount())return;
+  await renderProgramList();
   if(!isSameAccount())return;
-  $('programSearch').oninput=()=>{const term=$('programSearch').value.toLocaleLowerCase('pt-BR');section.querySelectorAll('.training-card').forEach(card=>card.style.display=card.textContent.toLocaleLowerCase('pt-BR').includes(term)?'':'none')};
+  if($('programSearch'))$('programSearch').oninput=()=>{const term=$('programSearch').value.toLocaleLowerCase('pt-BR');section.querySelectorAll('.training-card').forEach(card=>card.style.display=card.textContent.toLocaleLowerCase('pt-BR').includes(term)?'':'none')};
 
  }
  function populateProgramSelectors(){
