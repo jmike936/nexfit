@@ -38,13 +38,14 @@ test('workout home view exposes a frozen CommonJS and browser-global API',()=>{
  assert.equal(typeof view.renderWorkoutHomeMarkup,'function');
 });
 
-test('agenda view module is loaded and cached before the strength shell',()=>{
- const modulePath='./src/workouts/weekly-schedule-view.js?v='+release.build;
+test('activity calendar module is loaded and cached before the strength shell',()=>{
+ const modulePath='./src/workouts/activity-calendar-view.js?v='+release.build;
  const strengthPath='./musculacao.js?v='+release.build;
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes(modulePath));
- assert.match(shell,/NexfitWeeklyScheduleView/);
- assert.match(shell,/renderWeeklySchedule\(\)/);
+ assert.match(shell,/NexfitActivityCalendarView/);
+ assert.match(shell,/renderActivityCalendarMarkup/);
+ assert.doesNotMatch(shell,/renderWeeklySchedule\(\)/);
 });
 
 test('browser loads and caches workout home view before the strength shell',()=>{

@@ -11,7 +11,7 @@
    '<button type="button" class="'+(activeTrainingTab==='mine'?'active':'')+'" data-training-tab="mine">Meus Treinos</button>',
    '<button type="button" class="'+(activeTrainingTab==='models'?'active':'')+'" data-training-tab="models">Modelos</button>',
    '<button type="button" class="'+(activeTrainingTab==='evolution'?'active':'')+'" data-training-tab="evolution">Evolução</button>',
-   '<button type="button" class="'+(activeTrainingTab==='agenda'?'active':'')+'" data-training-tab="agenda">Agenda</button>',
+   '<button type="button" class="'+(activeTrainingTab==='agenda'?'active':'')+'" data-training-tab="agenda">Calendário</button>',
    '</div>',
    '<div id="exerciseEvolution" class="training-programs" hidden></div>\n   <div id="weeklyTrainingSchedule" hidden></div>',
    '<div class="training-toolbar"><label for="programSearch">Buscar treino</label><input id="programSearch" type="search" placeholder="Nome do treino"></div>',
