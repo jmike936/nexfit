@@ -7,8 +7,8 @@ const productionStyles=index.match(/<style>([\s\S]*?)<\/style>/)?.[1]||'';
 async function loadConsistencyCard(page){
  await page.goto('/tests/browser/fixtures/offline-sync.html');
  await page.addStyleTag({content:productionStyles});
- await page.addScriptTag({path:'/src/goals/weekly-consistency.js'});
- await page.addScriptTag({path:'/src/goals/athlete-home-consistency.js'});
+ await page.addScriptTag({path:'src/goals/weekly-consistency.js'});
+ await page.addScriptTag({path:'src/goals/athlete-home-consistency.js'});
 }
 
 test('weekly consistency card fits a narrow mobile viewport and exposes progress semantics',async({page})=>{
