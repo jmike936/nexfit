@@ -122,6 +122,6 @@ test('falls back to download after a native share failure other than cancellatio
  const artifact={blob:{type:'image/png'},filename:'nexfit.png',file:{type:'image/png'}};
  const navigator={canShare:()=>true,share:()=>Promise.reject(new Error('NotAllowedError'))};
  builder.shareWorkoutImageFile(artifact,{navigator,download:(blob,name)=>calls.push(['download',name]),onFallback:error=>calls.push(['fallback',error.message])});
- await new Promise(resolve=>setImmediate(resolve));
+ await new Promise(resolve=>{setImmediate(resolve)});
  assert.deepEqual(calls,[['download','nexfit.png'],['fallback','NotAllowedError']]);
 });
