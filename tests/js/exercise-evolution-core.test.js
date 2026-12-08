@@ -171,6 +171,8 @@ test('recent trend compares the last three sessions with the previous three',()=
  assert.equal(result.previousSessions,3);
  assert.equal(result.recentSessions,3);
  assert.ok(result.changePercent>10);
+ assert.equal(result.previousAverage,40);
+ assert.equal(result.recentAverage,46.666666666666664);
 });
 
 test('recent trend detects decline and neutral variation',()=>{
@@ -186,4 +188,20 @@ test('recent trend requires six unique valid sessions and a positive baseline',(
  const duplicated=Array.from({length:5},(_,i)=>({sessionId:'s'+i,date:'2026-01-0'+(i+1),value:10}));
  duplicated.push({...duplicated[4],value:20});
  assert.equal(summarizeRecentTrend(duplicated).eligible,false);
+});
+
+
+test('zero change remains stable even when the neutral threshold is zero',()=>{
+ const points=Array.from({length:6},(_,i)=>({sessionId:'s'+i,date:'2026-01-0'+(i+1),value:50}));
+ assert.equal(summarizeRecentTrend(points,3,0).direction,'stable');
+});
+
+test('recent trend applies the neutral threshold symmetrically',()=>{
+ const points=[
+  ...[100,100,100].map((value,i)=>({sessionId:'p'+i,date:'2026-01-0'+(i+1),value})),
+  ...[103,103,103].map((value,i)=>({sessionId:'r'+i,date:'2026-01-0'+(i+4),value}))
+ ];
+ assert.equal(summarizeRecentTrend(points,3,3).direction,'increase');
+ assert.equal(summarizeRecentTrend(points.map(point=>({...point,value:point.sessionId[0]==='p'?100:97})),3,3).direction,'decrease');
+ assert.equal(summarizeRecentTrend(points.map(point=>({...point,value:point.sessionId[0]==='p'?100:102.9})),3,3).direction,'stable');
 });
