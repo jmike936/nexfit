@@ -28,6 +28,33 @@ test('starts the consistency history after the goal creation week',()=>{
  assert.equal(result.weeks[0].start,'2026-11-23');
 });
 
+test('includes the creation week when a weekly goal starts on Monday',()=>{
+ const result=core.buildWeeklyConsistency({
+  goal:{createdAt:'2026-11-16',modality:'Musculação',targetValue:2},
+  asOfDate:'2026-11-25',
+  activities:[
+   activity('monday-start-1','Musculação','2026-11-16'),
+   activity('monday-start-2','Musculação','2026-11-20')
+  ]
+ });
+ assert.equal(result.eligibleWeeks,1);
+ assert.equal(result.completedWeeks,1);
+ assert.equal(result.streakWeeks,1);
+ assert.equal(result.weeks[0].start,'2026-11-16');
+});
+
+test('formats goal creation dates using the athlete device local calendar date',()=>{
+ const previousTimeZone=process.env.TZ;
+ process.env.TZ='America/Sao_Paulo';
+ try{
+  const lateEvening=new Date(2026,11,7,23,30,0);
+  assert.equal(core.formatLocalDate(lateEvening),'2026-12-07');
+ }finally{
+  if(previousTimeZone===undefined)delete process.env.TZ;
+  else process.env.TZ=previousTimeZone;
+ }
+});
+
 test('starts eligibility on the Monday after a Sunday goal creation',()=>{
  const result=core.buildWeeklyConsistency({
   goal:{createdAt:'2026-11-22',modality:'Musculação',targetValue:2},
