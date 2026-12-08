@@ -2,7 +2,7 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 const index=fs.readFileSync('index.html','utf8');
-const productionStyles=index.match(/<style>([\\s\\S]*?)<\\/style>/)?.[1]||'';
+const productionStyles=index.match(/<style>([\s\S]*?)<\/style>/)?.[1]||'';
 
 async function loadConsistencyCard(page){
  await page.goto('/tests/browser/fixtures/offline-sync.html');
