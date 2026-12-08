@@ -284,3 +284,8 @@ test('athlete-only body comparison uses bounded completed-session history and cl
  assert.ok(ui.includes('não comprova causalidade'));
  assert.ok(ui.includes('trainingSessionsError'));
 });
+
+test('unavailable set-log reads are not displayed as zero external training volume',()=>{
+ assert.ok(ui.includes("state.trainingSetLogsError?'—':row.volumeSets"));
+ assert.ok(ui.includes("state.trainingSetLogsError||row.externalVolumeKgReps===null?'—'"));
+});
