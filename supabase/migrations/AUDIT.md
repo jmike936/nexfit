@@ -67,7 +67,7 @@ Atualizada em 08/12/2026. Revisão estática parcial; consulte o adendo de versi
 
 - O inventário atual contém migrations posteriores às 18 entradas originalmente classificadas nesta auditoria. A tabela acima é uma análise histórica parcial, não um inventário completo do diretório atual.
 - Foi identificada colisão entre os prefixos `20261124000100` de `20261124000100_harden_public_schema_privileges.sql` e `20261124000100_optional_set_rpe_rir.sql`. O histórico Git mostra commits distintos no mesmo dia: a migration de privilégios entrou às 12:19 UTC e a migration de RPE/RIR às 17:05 UTC.
-- Correção proposta em PR: renomear somente a migration RPE/RIR para `20261124000200_optional_set_rpe_rir.sql`, mantendo seu conteúdo SQL idêntico. O SQL usa `ADD COLUMN IF NOT EXISTS` e verificações condicionais de constraints, mas qualquer eventual reaplicação em produção ainda deve ser conferida contra o histórico real de `supabase_migrations.schema_migrations` durante a reconciliação #542.
+- Correção proposta em PR: renomear somente a migration RPE/RIR para `20261124170544_optional_set_rpe_rir.sql`, mantendo seu conteúdo SQL idêntico. O SQL usa `ADD COLUMN IF NOT EXISTS` e verificações condicionais de constraints, mas qualquer eventual reaplicação em produção ainda deve ser conferida contra o histórico real de `supabase_migrations.schema_migrations` durante a reconciliação #542.
 - O workflow PostgreSQL smoke test passa a rejeitar prefixos de versão duplicados antes de aplicar as migrations, evitando recorrência.
 - Esta correção de nomes e validação é apenas no repositório. Não executa migrations, não altera o banco e não resolve a divergência de histórico da produção.
 
