@@ -1,11 +1,12 @@
 /* NEXFIT | Pure builder for a completed workout session summary. */
 (function(root,factory){
- const api=factory();
+ const loadCore=typeof module==='object'&&module.exports?require('../wellness/session-load-core.js'):null;
+ const api=factory(typeof globalThis!=='undefined'?globalThis:null,loadCore);
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(root)root.NexfitWorkoutCompletionSummaryBuilder=api;
-})(typeof globalThis!=='undefined'?globalThis:null,function(){
+})(typeof globalThis!=='undefined'?globalThis:null,function(root,loadCore){
  'use strict';
- function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced}){
+ function buildWorkoutCompletionSummary({workoutTitle,finishedAt,startedAt,totalSets,sessionSetLogs=[],sessionExerciseRows=[],progress=[],personalRecords=[],synced,sessionRpe=null}){
   const completedLogs=sessionSetLogs.filter(row=>Number(row.duration_seconds)>0||Number(row.reps_completed)>0);
   const completedSets=completedLogs.length;
   const completedExercises=progress.filter(item=>item.status==='done').length;
@@ -32,11 +33,19 @@
     bestLoadKg:loads.length?Math.max(...loads):0
    };
   }).filter(Boolean);
+  const elapsedMs=new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime();
+  const durationSeconds=Number.isFinite(elapsedMs)?Math.max(0,Math.round(elapsedMs/1000)):0;
+  const core=loadCore||root?.NexfitSessionLoadCore;
+  let validSessionRpe=null,sessionLoad=null;
+  if(core&&sessionRpe!==null&&sessionRpe!==undefined&&durationSeconds>0){
+   try{const calculated=core.calculateSessionLoad({rpe:sessionRpe,durationSeconds});validSessionRpe=calculated.rpe;sessionLoad=Math.round(calculated.load*10)/10}catch{}
+  }
   return {
    workoutTitle,
    startedAt:startedAt||finishedAt,
    finishedAt,
-   durationSeconds:Math.max(0,Math.round((new Date(finishedAt).getTime()-new Date(startedAt||finishedAt).getTime())/1000)),
+   durationSeconds,
+   sessionRpe:validSessionRpe,sessionLoad,
    completedSets,totalSets,completedExercises,totalExercises:progress.length,
    skippedExercises:progress.filter(item=>item.status!=='done').length,
    allExercisesDone:progress.length>0&&progress.every(item=>item.status==='done'),
