@@ -66,6 +66,10 @@ test('browser loads and caches workout home view before the strength shell',()=>
  assert.match(shell,/window\.NexfitWorkoutHomeView/);
  assert.match(shell,/renderWorkoutHomeMarkup\(activeTrainingTab,field\)/);
  assert.match(shell,/data-training-tab/);
+ assert.match(shell,/event\.key==='ArrowRight'/);
+ assert.match(shell,/event\.key==='ArrowLeft'/);
+ assert.match(shell,/event\.key==='Home'/);
+ assert.match(shell,/event\.key==='End'/);
  assert.match(shell,/activeTrainingTab==='agenda'[\s\S]*renderActivityCalendar\(\);return/);
  assert.match(shell,/activeTrainingTab==='evolution'[\s\S]*renderNexfitExerciseEvolution/);
 });
