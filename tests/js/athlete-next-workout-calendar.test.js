@@ -19,8 +19,8 @@ test('activity calendar module loads before the strength shell and is cached by 
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
- assert.ok(homeView.includes('data-training-tab="agenda"'));
- assert.ok(homeView.includes('>Calendário</button>'));
+ assert.ok(homeView.includes('data-training-tab=\\"agenda\\"'));
+ assert.ok(homeView.includes("['agenda','Calendário']"));
  assert.match(homeView,/role="tab" aria-controls="workout-panel" aria-selected=/);
  assert.match(shell,/renderActivityCalendarMarkup/);
  assert.match(shell,/from\('activities'\)\.select\('id,sport,activity_date,duration_minutes,distance_km,notes,created_at'\)/);
