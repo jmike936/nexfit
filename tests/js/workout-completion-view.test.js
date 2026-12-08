@@ -44,7 +44,7 @@ test('completion markup preserves successful completion state and escaped workou
  assert.match(html,/3\/3/);
  assert.match(html,/completion-sync "/);
  assert.match(html,/Treino sincronizado com seu histórico/);
- assert.match(html,/id="completionShareWorkout">Compartilhar treino/);
+ assert.match(html,/id="completionShareWorkout">Preparando resumo…/);
 });
 
 test('completion markup preserves partial completion and offline sync messaging',()=>{
