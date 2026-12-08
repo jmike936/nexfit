@@ -48,8 +48,8 @@ test('each workout tab renders only its own content',()=>{
 test('home workout recommendation uses the least recently executed workout first',()=>{
  assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
  assert.match(shell,/const nextWorkout=workouts\[0\]/);
- assert.match(shell,/SEU PRÓXIMO TREINO/);
- assert.match(shell,/cards\.slice\(1\)\.join\(''\)/);
+ assert.match(index,/class="home-workout-card"[\s\S]*?id="homeWorkoutName"[\s\S]*?id="startHomeWorkout"/);
+ assert.doesNotMatch(shell,/SEU PRÓXIMO TREINO|next-workout-prompt/);
 });
 
 test('calendar ignores stale month requests after navigation or account changes',()=>{
