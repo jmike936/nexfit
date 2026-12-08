@@ -69,3 +69,17 @@ test('browser loads and caches workout home view before the strength shell',()=>
  assert.match(shell,/activeTrainingTab==='agenda'[\s\S]*renderActivityCalendar\(\);return/);
  assert.match(shell,/activeTrainingTab==='evolution'[\s\S]*renderNexfitExerciseEvolution/);
 });
+
+test('workout tabs expose selected state and labelled tab panels',()=>{
+ for(const tab of ['mine','models','evolution','agenda']){
+  const html=view.renderWorkoutHomeMarkup(tab,field);
+  assert.ok(html.includes('role="tablist"'));
+  assert.ok(html.includes('id="workout-tab-'+tab+'" role="tab"'));
+  assert.ok(html.includes('aria-selected="true" tabindex="0"'));
+  assert.ok(html.includes('role="tabpanel" aria-labelledby="workout-tab-'+tab+'"'));
+  for(const other of ['mine','models','evolution','agenda']){
+   if(other===tab)continue;
+   assert.ok(html.includes('id="workout-tab-'+other+'" role="tab"'));
+  }
+ }
+});
