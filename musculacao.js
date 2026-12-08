@@ -1939,7 +1939,7 @@ function renderSessionStep(){
 
   $('sessionLoad').oninput=()=>{sessionLoads[loadKey]=$('sessionLoad').value;$('sessionLoad').dataset.userEdited='true';persistWorkoutState()};
   const effortType=$('sessionEffortType'),effortValue=$('sessionEffortValue');
-  const syncEffortInput=()=>{const type=effortType?.value||'none';if(effortValue){effortValue.disabled=type==='none';effortValue.min=type==='rir'?'0':'1';effortValue.max='10';effortValue.placeholder=type==='none'?'0–10':type==='rpe'?'1–10':'0–10';if(type==='none')effortValue.value='';}persistWorkoutState()};
+  const syncEffortInput=()=>{const type=effortType?.value||'none';if(effortValue){effortValue.disabled=type==='none';effortValue.min=type==='rir'?'0':'1';effortValue.max='10';effortValue.placeholder=type==='none'?'0–10':type==='rpe'?'1–10':'0–10';effortValue.setAttribute('aria-describedby','sessionEffortHelp');if(type==='none')effortValue.value='';}const help=$('sessionEffortHelp');if(help)help.textContent=type==='rpe'?'RPE: quanto mais difícil foi a série? 10 representa esforço máximo; 8 indica que foi muito difícil.':type==='rir'?'RIR: quantas repetições você ainda conseguiria fazer ao terminar a série? 0 significa nenhuma; 2 significa cerca de duas.':'Opcional. Registre como a série foi percebida para acompanhar seu esforço ao longo do tempo.';persistWorkoutState()};
   if(effortType)effortType.onchange=syncEffortInput;if(effortValue)effortValue.oninput=persistWorkoutState;syncEffortInput();
   if($('sessionReps'))$('sessionReps').oninput=()=>{renderVelocityInputs(Number($('sessionReps').value)||0);persistWorkoutState()};
   $('loadDown').onclick=()=>adjustLoad(loadKey,-2.5);$('loadUp').onclick=()=>adjustLoad(loadKey,2.5);
