@@ -267,3 +267,17 @@ test('athlete can generate a private printable report from loaded assessment dat
  assert.ok(ui.includes('NexfitAthleteAssessmentReport'));
  assert.ok(ui.includes("addEventListener('click',exportAssessmentReport)"));
 });
+
+test('athlete-only body comparison uses bounded completed-session history and clearly avoids causal claims',()=>{
+ const asset='./src/measurements/athlete-training-body-correlation.js?v='+release.build;
+ const uiAsset='./src/measurements/athlete-assessment-ui.js?v='+release.build;
+ assert.ok(index.includes('id="assessmentTrainingBodyCorrelationContent"'));
+ assert.ok(index.includes('Treinos e medidas corporais'));
+ assert.ok(index.indexOf('src="'+asset+'"')<index.indexOf('src="'+uiAsset+'"'));
+ assert.ok(worker.includes(asset));
+ assert.ok(ui.includes("from('training_sessions').select('id,started_at,finished_at,status')"));
+ assert.ok(ui.includes(".eq('athlete_id',userId).eq('status','completed')"));
+ assert.ok(ui.includes("state.assessments.slice(0,12)"));
+ assert.ok(ui.includes('A comparação descreve períodos e não comprova'));
+ assert.ok(ui.includes('trainingSessionsError'));
+});
