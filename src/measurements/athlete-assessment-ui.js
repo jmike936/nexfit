@@ -428,7 +428,7 @@
    const metricCells=metricKeys.map(key=>{const value=row.metrics[key];return '<td>'+(value?esc(Number(value.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(value.unit):'—')+'</td>'}).join('');
    return '<tr><th scope="row">'+esc(formatAssessmentDate(row.date))+'</th>'+metricCells+'<td>'+row.sessionCount+'</td><td>'+row.trainingDays+'</td><td>'+row.totalDurationMinutes.toLocaleString('pt-BR',{maximumFractionDigits:1})+' min</td></tr>';
   }).join('');
-  host.innerHTML='<div class="table-wrap assessment-training-body-table"><table><thead><tr><th scope="col">Avaliação</th>'+headers+'<th scope="col">Treinos · 28 dias</th><th scope="col">Dias ativos</th><th scope="col">Duração total</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="assessment-comparison-footnote">Considera os 28 dias de calendário anteriores a cada avaliação. A comparação descreve períodos e não comprova que os treinos causaram mudanças nas medidas corporais.</p>';
+  host.innerHTML='<div class="assessment-photo-metrics-table-wrap"><table class="assessment-photo-metrics-table"><thead><tr><th scope="col">Avaliação</th>'+headers+'<th scope="col">Treinos · 28 dias</th><th scope="col">Dias ativos</th><th scope="col">Duração total</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="assessment-comparison-footnote">Considera os 28 dias de calendário anteriores a cada avaliação. A comparação descreve períodos e não comprova que os treinos causaram mudanças nas medidas corporais.</p>';
  }
  function renderOwner(){
   const summary=$('assessmentSummaryLast'),count=$('assessmentSummaryCount'),trend=$('assessmentSummaryTrend');
