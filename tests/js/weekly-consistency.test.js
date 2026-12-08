@@ -191,6 +191,40 @@ test('counts current-week progress only from the goal creation date',()=>{
  assert.equal(result.currentWeekPercent,50);
 });
 
+test('keeps date-only weekly boundaries stable across spring-forward and fall-back DST transitions',()=>{
+ const previousTimeZone=process.env.TZ;
+ process.env.TZ='America/New_York';
+ try{
+  const spring=core.buildWeeklyConsistency({
+   goal:{createdAt:'2026-02-23',modality:'Musculação',targetValue:2},
+   asOfDate:'2026-03-16',
+   activities:[
+    activity('spring-a','Musculação','2026-03-02'),
+    activity('spring-b','Musculação','2026-03-05'),
+    activity('spring-c','Musculação','2026-03-09'),
+    activity('spring-d','Musculação','2026-03-14')
+   ]
+  });
+  assert.deepEqual(spring.weeks.map(week=>week.start),['2026-03-02','2026-03-09']);
+  assert.equal(spring.streakWeeks,2);
+  const fall=core.buildWeeklyConsistency({
+   goal:{createdAt:'2026-10-19',modality:'Musculação',targetValue:2},
+   asOfDate:'2026-11-09',
+   activities:[
+    activity('fall-a','Musculação','2026-10-26'),
+    activity('fall-b','Musculação','2026-10-29'),
+    activity('fall-c','Musculação','2026-11-02'),
+    activity('fall-d','Musculação','2026-11-07')
+   ]
+  });
+  assert.deepEqual(fall.weeks.map(week=>week.start),['2026-10-26','2026-11-02']);
+  assert.equal(fall.streakWeeks,2);
+ }finally{
+  if(previousTimeZone===undefined)delete process.env.TZ;
+  else process.env.TZ=previousTimeZone;
+ }
+});
+
 test('rejects date strings with non-date suffixes',()=>{assert.equal(core.parseDateOnly('2026-11-25oops'),null)});
 
 
