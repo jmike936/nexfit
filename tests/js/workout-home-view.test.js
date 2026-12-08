@@ -58,6 +58,15 @@ test('my workouts tab retains program list and management controls',()=>{
  assert.deepEqual(fieldCalls.map(args=>args[0]),['programTitle','athleteEmail','workoutTitle','professionalEmail']);
 });
 
+test('next workout suggestion belongs to the athlete dashboard and starts directly',()=>{
+ assert.ok(index.includes('class="home-workout-card"'));
+ assert.ok(index.includes('id="homeWorkoutName"'));
+ assert.ok(index.includes('id="homeWorkoutProgram"'));
+ assert.ok(index.includes('id="startHomeWorkout"'));
+ assert.match(shell,/updateDashboardWorkoutSuggestion\(nextWorkout\?\.workout,nextWorkout\?\.program/);
+ assert.doesNotMatch(shell,/next-workout-prompt|SEU PRÓXIMO TREINO/);
+});
+
 test('browser loads and caches workout home view before the strength shell',()=>{
  const modulePath='./src/workouts/workout-home-view.js?v='+release.build;
  const strengthPath='./musculacao.js?v='+release.build;

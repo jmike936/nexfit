@@ -463,6 +463,15 @@
  tab.onclick=go;
  const field=(id,label,placeholder='',type='text')=>renderBasicField(id,label,placeholder,type);
  function shell(title,body){section.classList.remove('training-gallery');section.innerHTML=`<div class="sectionhead"><div><div class="eyebrow">TREINAMENTO DE FORÇA</div><h2>${title}</h2></div><button class="btn alt" id="refresh">Atualizar</button></div>${body}`;const b=$('refresh');if(b)b.onclick=home}
+ function updateDashboardWorkoutSuggestion(workout,program,start){
+  const title=$('homeWorkoutName'),copy=$('homeWorkoutProgram'),button=$('startHomeWorkout');
+  if(!title||!copy||!button)return;
+  if(!workout){title.textContent='Nenhum treino disponível';copy.textContent='Acesse Meus Treinos para organizar seu programa.';button.textContent='Ver treinos →';button.onclick=()=>go();return}
+  title.textContent=normalizeHumanText(workout.title||'Treino');
+  copy.textContent=normalizeHumanText(program?.title||'Programa');
+  button.textContent='Iniciar treino →';
+  button.onclick=()=>runWorkoutStart(button,async()=>{if(typeof window.go==='function')window.go('strengthPage');else go();return start()});
+ }
  async function renderProgramList(){
   const host=$('programList');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
@@ -489,6 +498,8 @@
   if(!navigator.onLine||window.__nexfitOfflineMode){
    let cached=[];try{cached=JSON.parse(localStorage.getItem('nexfit-offline-workouts:'+String(renderUserId))||'[]')}catch{}
    cached=filterOfflineSnapshotsForPersonalForks(cached,plans,renderUserId);
+   const offlineSuggestion=cached[0];
+   updateDashboardWorkoutSuggestion(offlineSuggestion?.subworkout,offlineSuggestion?.program,()=>startOfflineWorkout(offlineSuggestion?.subworkout?.id,renderUserId));
    if(!cached.length){host.innerHTML='<div class="training-empty"><h3>Treinos disponíveis offline</h3><p class="muted">Abra esta tela com internet pelo menos uma vez para guardar seus programas neste aparelho.</p></div>';return}
    host.innerHTML='<p class="muted">Modo offline · programas guardados neste aparelho</p><div class="training-list">'+cached.map(x=>renderOfflineWorkoutCardMarkup(x,{normalizeHumanText,escapeHtml:esc})).join('')+'</div>';
    host.querySelectorAll('[data-offline-workout]').forEach(b=>b.onclick=()=>runWorkoutStart(b,()=>startOfflineWorkout(b.dataset.offlineWorkout,renderUserId)));
@@ -551,10 +562,8 @@
    return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
   const nextWorkout=workouts[0];
-  const nextMarkup=nextWorkout&&cards.length
-   ?'<section class="next-workout-prompt"><div class="eyebrow">SEU PRÓXIMO TREINO</div><p class="muted" style="margin:0 0 8px">'+esc(nextWorkout.program.title||'Programa')+' · '+esc(nextWorkout.workout.title||'Treino')+'</p>'+cards[0]+'</section>'
-   :'';
-  host.innerHTML=cards.length?nextMarkup+'<div class="training-list">'+cards.slice(1).join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
+  updateDashboardWorkoutSuggestion(nextWorkout?.workout,nextWorkout?.program,()=>startListedWorkout(nextWorkout?.program?.id,nextWorkout?.program?.current_version_id,nextWorkout?.workout?.id));
+  host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
@@ -650,8 +659,6 @@
    #strengthPage .activity-calendar-entry small,#strengthPage .activity-calendar-entry p{color:#91a0af;font-size:12px;margin:0}
    #strengthPage .activity-calendar-entry button{border:1px solid #526b32;border-radius:9px;padding:8px 10px;background:#263444;color:#b7f34a;font-weight:700}
    #strengthPage .activity-calendar-entry-done{font-size:11px;color:#91a0af}
-   #strengthPage .next-workout-prompt{margin:0 0 16px;padding:15px;border:1px solid #536c32;border-radius:16px;background:linear-gradient(145deg,#202d20,#17211b)}
-   #strengthPage .next-workout-prompt>.eyebrow{margin-bottom:8px}
    @media(max-width:480px){#strengthPage .activity-calendar-header{flex-wrap:wrap}#strengthPage .activity-calendar-nav{width:100%;justify-content:flex-end;flex-wrap:wrap}#strengthPage .activity-calendar-day{min-height:52px}#strengthPage .activity-calendar-entry{align-items:flex-start;flex-wrap:wrap}#strengthPage .activity-calendar-entry button{margin-left:30px}}
   `;
   document.head.append(style);
