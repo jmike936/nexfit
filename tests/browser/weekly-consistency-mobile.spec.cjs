@@ -20,6 +20,7 @@ test('weekly consistency card fits a narrow mobile viewport and exposes progress
   const activities=[
    {id:'week-one-a',sport:'Musculação',date:'2026-11-23'},
    {id:'week-one-b',sport:'Musculação',date:'2026-11-26'},
+   {id:'week-one-c',sport:'Musculação',date:'2026-11-27'},
    {id:'current-a',sport:'Musculação',date:'2026-12-01'},
    {id:'current-b',sport:'Musculação',date:'2026-12-02'}
   ];
