@@ -72,5 +72,5 @@ test('athlete home does not show a hardcoded monthly activity goal',()=>{
  assert.doesNotMatch(index,/class="home-progress"|goalPct|goalBar|weeklyChart/);
  assert.doesNotMatch(index,/Registrar 12 atividades no mês|monthCount/);
  assert.match(index,/id="athleteWeeklyConsistency"/);
- assert.match(shell,/renderAthleteHomeConsistency\(\)/);
+ assert.match(index,/function renderAthleteHomeConsistency\(\)/);
 });
