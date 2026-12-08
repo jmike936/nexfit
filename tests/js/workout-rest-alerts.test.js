@@ -3,7 +3,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const alerts=require('../../src/workouts/workout-rest-alerts.js');
 const shell=require('node:fs').readFileSync('musculacao.js','utf8');
-const home=require('../../src/goals/athlete-home-consistency.js');
+const index=require('node:fs').readFileSync('index.html','utf8');
+const serviceWorker=require('node:fs').readFileSync('sw.js','utf8');
+const release=JSON.parse(require('node:fs').readFileSync('version.json','utf8'));
 
 test('rest alert unlock requests notification permission and resumes audio from a user gesture',async()=>{
  let permissionRequests=0,resumes=0;
@@ -58,4 +60,14 @@ test('home empty-goal card uses period-neutral copy',()=>{
  assert.match(source,/Crie sua meta/);
  assert.match(source,/por dia, semana ou mês/);
  assert.doesNotMatch(source,/Crie sua meta semanal/);
+});
+
+test('rest alert module is loaded before the workout shell and included in the current offline cache',()=>{
+ const modulePath='./src/workouts/workout-rest-alerts.js?v='+release.build;
+ const strengthPath='./musculacao.js?v='+release.build;
+ assert.equal(release.version,'1.5.173');
+ assert.ok(index.includes('src="'+modulePath+'"'));
+ assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
+ assert.ok(serviceWorker.includes("'"+modulePath+"'"));
+ assert.match(serviceWorker,/nexfit-app-shell-v298/);
 });
