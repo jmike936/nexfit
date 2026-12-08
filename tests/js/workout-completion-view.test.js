@@ -85,6 +85,7 @@ test('browser loads completion view before musculacao and caches the versioned a
  assert.match(shell,/window\.NexfitWorkoutCompletionView/);
  assert.match(shell,/renderWorkoutCompletionMarkup\(summary/);
  assert.match(shell,/completionShareWorkout/);
- assert.match(shell,/navigator\.share/);
+ assert.match(shell,/shareWorkoutImageFile\(artifact/);
+ assert.match(shell,/createWorkoutShareImageFile\(summary\)\.then/);
  assert.doesNotMatch(shell,/function renderPersonalRecordCelebration\(/);
 });
