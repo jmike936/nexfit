@@ -2270,6 +2270,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   renderExercisePicker();
  }
  function showWorkoutDialog({title,message,confirmLabel='Confirmar',cancelLabel='Cancelar',danger=false,input=null}){
+  const inputType=input?.type==='text'?'text':'number';
   return new Promise(resolve=>{
    const old=$('workoutActionDialog');if(old)old.remove();
    const overlay=document.createElement('div');overlay.id='workoutActionDialog';overlay.className='workout-dialog-backdrop';
