@@ -278,6 +278,9 @@ test('athlete-only body comparison uses bounded completed-session history and cl
  assert.ok(ui.includes("from('training_sessions').select('id,started_at,finished_at,status')"));
  assert.ok(ui.includes(".eq('athlete_id',userId).eq('status','completed')"));
  assert.ok(ui.includes("state.assessments.slice(0,12)"));
- assert.ok(ui.includes('A comparação descreve períodos e não comprova'));
+ assert.ok(ui.includes('Volume externo'));
+ assert.ok(ui.includes("from('training_set_logs').select('session_id,exercise_id,set_number,reps_completed,load_kg')"));
+ assert.ok(ui.includes('setLogs:state.trainingSetLogs'));
+ assert.ok(ui.includes('não comprova causalidade'));
  assert.ok(ui.includes('trainingSessionsError'));
 });
