@@ -7,7 +7,8 @@ const {
  aggregateWeeklyActivity,
  aggregateWeeklyVolume,
  estimateOneRepMax,
- compareCalendarActivity
+ compareCalendarActivity,
+ summarizeRecentTrend
 }=require('../../src/evolution/exercise-evolution-core.js');
 
 test('weekStartKey groups Sunday and Monday on the correct Monday-based weeks',()=>{
@@ -155,4 +156,34 @@ test('calendar summaries reject impossible dates instead of normalizing them',()
  const result=compareCalendarActivity({asOfDate:'2026-02-30',logs:[]});
  assert.equal(result.eligible,false);
  assert.deepEqual(result.month.current,{sessions:0,exercises:0,sets:0});
+});
+
+
+test('recent trend compares the last three sessions with the previous three',()=>{
+ const points=[
+  {sessionId:'s1',date:'2026-01-01',value:40},{sessionId:'s2',date:'2026-01-02',value:42},
+  {sessionId:'s3',date:'2026-01-03',value:38},{sessionId:'s4',date:'2026-01-04',value:45},
+  {sessionId:'s5',date:'2026-01-05',value:48},{sessionId:'s6',date:'2026-01-06',value:47}
+ ];
+ const result=summarizeRecentTrend(points);
+ assert.equal(result.eligible,true);
+ assert.equal(result.direction,'increase');
+ assert.equal(result.previousSessions,3);
+ assert.equal(result.recentSessions,3);
+ assert.ok(result.changePercent>10);
+});
+
+test('recent trend detects decline and neutral variation',()=>{
+ const base=Array.from({length:6},(_,i)=>({sessionId:'s'+i,date:'2026-01-0'+(i+1),value:i<3?100:90}));
+ assert.equal(summarizeRecentTrend(base).direction,'decrease');
+ const stable=base.map((point,i)=>({...point,value:i<3?100:101}));
+ assert.equal(summarizeRecentTrend(stable).direction,'stable');
+});
+
+test('recent trend requires six unique valid sessions and a positive baseline',()=>{
+ assert.equal(summarizeRecentTrend([{sessionId:'a',value:10},{sessionId:'b',value:11}]).eligible,false);
+ assert.equal(summarizeRecentTrend(Array.from({length:6},(_,i)=>({sessionId:'s'+i,date:'2026-01-0'+(i+1),value:0}))).eligible,false);
+ const duplicated=Array.from({length:5},(_,i)=>({sessionId:'s'+i,date:'2026-01-0'+(i+1),value:10}));
+ duplicated.push({...duplicated[4],value:20});
+ assert.equal(summarizeRecentTrend(duplicated).eligible,false);
 });
