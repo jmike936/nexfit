@@ -39,7 +39,7 @@
   function notifyRestFinished({title='Descanso finalizado',body='',tag='nexfit-rest',onClick}={}){
    let notification=null;
    if(NotificationApi&&NotificationApi.permission==='granted'){
-    try{notification=new NotificationApi(title,{body,tag});if(typeof onClick==='function')notification.onclick=onClick}catch{}
+    try{notification=new NotificationApi(title,{body,tag,silent:false});if(typeof onClick==='function')notification.onclick=onClick}catch{}
    }
    const soundPlayed=playCompletionSound();
    try{navigatorRef?.vibrate?.([180,80,180])}catch{}
