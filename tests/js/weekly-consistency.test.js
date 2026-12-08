@@ -92,7 +92,7 @@ test('counts the current week separately and does not close it early',()=>{
 });
 
 test('calculates consecutive completed weeks and breaks a streak after a missed week',()=>{
- const goal={createdAt:'2026-11-09',modality:'Corrida',targetValue:2};
+ const goal={createdAt:'2026-11-10',modality:'Corrida',targetValue:2};
  const achieved=core.buildWeeklyConsistency({
   goal,asOfDate:'2026-12-02',
   activities:[
@@ -139,7 +139,7 @@ test('handles calendar week boundaries and year transitions without UTC offset d
  assert.equal(core.formatDate(core.mondayOf(core.parseDateOnly('2026-03-08'))),'2026-03-02');
  assert.equal(core.formatDate(core.mondayOf(core.parseDateOnly('2026-03-09'))),'2026-03-09');
  const result=core.buildWeeklyConsistency({
-  goal:{createdAt:'2025-12-22',modality:'Musculação',targetValue:1},
+  goal:{createdAt:'2025-12-23',modality:'Musculação',targetValue:1},
   asOfDate:'2026-01-07',
   activities:[activity('year-end','Musculação','2025-12-29')]
  });
@@ -223,7 +223,7 @@ test('keeps date-only weekly boundaries stable across spring-forward and fall-ba
  process.env.TZ='America/New_York';
  try{
   const spring=core.buildWeeklyConsistency({
-   goal:{createdAt:'2026-02-23',modality:'Musculação',targetValue:2},
+   goal:{createdAt:'2026-02-24',modality:'Musculação',targetValue:2},
    asOfDate:'2026-03-16',
    activities:[
     activity('spring-a','Musculação','2026-03-02'),
@@ -235,7 +235,7 @@ test('keeps date-only weekly boundaries stable across spring-forward and fall-ba
   assert.deepEqual(spring.weeks.map(week=>week.start),['2026-03-02','2026-03-09']);
   assert.equal(spring.streakWeeks,2);
   const fall=core.buildWeeklyConsistency({
-   goal:{createdAt:'2026-10-19',modality:'Musculação',targetValue:2},
+   goal:{createdAt:'2026-10-20',modality:'Musculação',targetValue:2},
    asOfDate:'2026-11-09',
    activities:[
     activity('fall-a','Musculação','2026-10-26'),
