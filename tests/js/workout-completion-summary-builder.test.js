@@ -22,10 +22,13 @@ test('builds the completion summary preserving workout totals, duration and shar
  ];
  const summary=builder.buildWorkoutCompletionSummary({
   workoutTitle:'Treino A',startedAt:'2026-12-01T10:00:00.000Z',finishedAt:'2026-12-01T10:45:30.000Z',
-  totalSets:8,sessionSetLogs,sessionExerciseRows,
+  totalSets:8,sessionSetLogs,sessionExerciseRows,sessionRpe:7,
   progress:[{status:'done'},{status:'done'},{status:'partial'}],personalRecords,synced:true
  });
  assert.equal(summary.durationSeconds,2730);
+ assert.equal(summary.sessionRpe,7);
+ assert.equal(summary.sessionLoad,318.5);
+ assert.equal(summary.sessionLoad,require('../../src/wellness/session-load-core.js').calculateSessionLoad({rpe:7,durationSeconds:2730}).load);
  assert.equal(summary.completedSets,3);
  assert.equal(summary.totalVolumeKg,1240);
  assert.equal(summary.totalTimedSeconds,30);
@@ -47,6 +50,8 @@ test('preserves fallback title, zero duration, empty progress and offline state'
   totalSets:0,sessionSetLogs:[],sessionExerciseRows:[],progress:[],personalRecords:[],synced:false
  });
  assert.equal(summary.durationSeconds,0);
+ assert.equal(summary.sessionRpe,null);
+ assert.equal(summary.sessionLoad,null);
  assert.equal(summary.startedAt,summary.finishedAt);
  assert.equal(summary.completedSets,0);
  assert.equal(summary.totalVolumeKg,0);
@@ -80,6 +85,15 @@ test('marks all exercises done only for a non-empty fully completed list',()=>{
   totalSets:1,sessionSetLogs:[{reps_completed:1}],progress:[{status:'done'}],personalRecords:[],synced:true
  });
  assert.equal(summary.allExercisesDone,true);
+});
+
+test('uses the shared session-load core and rejects invalid or absent session RPE',()=>{
+ const base={workoutTitle:'D',startedAt:'2026-12-01T10:00:00Z',finishedAt:'2026-12-01T10:30:00Z',totalSets:0,progress:[],synced:true};
+ for(const sessionRpe of [null,0,11,'invalid','']){
+  const summary=builder.buildWorkoutCompletionSummary({...base,sessionRpe});
+  assert.equal(summary.sessionRpe,null);
+  assert.equal(summary.sessionLoad,null);
+ }
 });
 
 test('exposes a frozen CommonJS and browser-global API',()=>{

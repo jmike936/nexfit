@@ -2369,7 +2369,7 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
   const summary=buildWorkoutCompletionSummary({
    workoutTitle:subworkouts.find(item=>String(item.id)===String(session.subworkout_id))?.title||'Treino',
    finishedAt,startedAt:session.started_at,totalSets:sessionPlan.length,
-   sessionSetLogs,sessionExerciseRows,progress,personalRecords,synced:!!synced
+   sessionSetLogs,sessionExerciseRows,progress,personalRecords,synced:!!synced,sessionRpe:session.session_rpe??null
   });
   if(synced)clearPersistedWorkout(userId);
   session=null;sessionPlan=[];sessionExerciseRows=[];sessionSetLogs=[];
