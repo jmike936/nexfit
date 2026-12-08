@@ -97,12 +97,9 @@
  const workoutHomeView=window.NexfitWorkoutHomeView;
  if(!workoutHomeView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a tela de treinos.';return}
  const {renderWorkoutHomeMarkup}=workoutHomeView;
- const weeklyScheduleView=window.NexfitWeeklyScheduleView;
- if(!weeklyScheduleView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a agenda semanal.';return}
- const {getWeekRange,renderWeeklyScheduleMarkup}=weeklyScheduleView;
- const weeklyAdherenceEngine=window.NexfitWeeklyProgramAdherence;
- if(!weeklyAdherenceEngine){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o cálculo de aderência semanal.';return}
- const {summarizeWeeklyAdherence}=weeklyAdherenceEngine;
+ const activityCalendarView=window.NexfitActivityCalendarView;
+ if(!activityCalendarView){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar o calendário de atividades.';return}
+ const {renderActivityCalendarMarkup,monthBounds,shiftMonth}=activityCalendarView;
  const workoutListSorting=window.NexfitWorkoutListSorting;
  if(!workoutListSorting){window.__nexfitStrengthLoading=false;window.__nexfitStrengthError='Não foi possível preparar a ordenação dos treinos.';return}
  const {sortWorkoutsByLastExecution}=workoutListSorting;
@@ -553,7 +550,11 @@
    const lastDate=dateLabel(last);
    return renderOwnedWorkoutCardMarkup({program:p,workout,exercises,thumbnail:thumb,category,lastDate},{normalizeHumanText,escapeHtml:esc});
   });
-  host.innerHTML=cards.length?'<div class="training-list">'+cards.join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
+  const nextWorkout=workouts[0];
+  const nextMarkup=nextWorkout&&cards.length
+   ?'<section class="next-workout-prompt"><div class="eyebrow">SEU PRÓXIMO TREINO</div><p class="muted" style="margin:0 0 8px">'+esc(nextWorkout.program.title||'Programa')+' · '+esc(nextWorkout.workout.title||'Treino')+'</p>'+cards[0]+'</section>'
+   :'';
+  host.innerHTML=cards.length?nextMarkup+'<div class="training-list">'+cards.slice(1).join('')+'</div>':'<div class="training-empty"><h3>Nenhum treino cadastrado</h3><p class="muted">Os programas ativos ainda não possuem treinos.</p></div>';
   host.querySelectorAll('[data-start-training]').forEach(button=>button.onclick=()=>runWorkoutStart(button,()=>startListedWorkout(button.dataset.startTraining,button.dataset.version,button.dataset.workout)));
  }
  async function copyPublicProgram(id,expectedUserId=userRef()?.id,expectedDb=dbRef()){
@@ -613,194 +614,96 @@
  }
 
 
- let weeklyScheduleWeekOffset=0,weeklyScheduleAthleteId='';
- async function renderWeeklySchedule(){
+ let activityCalendarMonth='',activityCalendarSelectedDate='',activityCalendarRenderGeneration=0;
+ const activityCalendarCache=new Map();
+ function ensureActivityCalendarStyles(){
+  if(document.getElementById('nexfitActivityCalendarStyles'))return;
+  const style=document.createElement('style');style.id='nexfitActivityCalendarStyles';
+  style.textContent=`
+   #strengthPage .activity-calendar{display:grid;gap:16px}
+   #strengthPage .activity-calendar-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+   #strengthPage .activity-calendar-header h3{margin:4px 0;text-transform:capitalize}
+   #strengthPage .activity-calendar-header p{margin:0;color:#91a0af;font-size:13px;text-transform:capitalize}
+   #strengthPage .activity-calendar-nav{display:flex;gap:6px}
+   #strengthPage .activity-calendar-nav button{min-width:38px;height:36px;border:1px solid #354454;border-radius:10px;background:#202c39;color:#f4f7fa}
+   #strengthPage .activity-calendar-nav [data-calendar-refresh]{min-width:auto;padding:0 10px;white-space:nowrap}
+   #strengthPage .activity-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+   #strengthPage .activity-calendar-weekday{text-align:center;color:#91a0af;font-size:11px;padding:5px 0}
+   #strengthPage .activity-calendar-day{min-width:0;min-height:62px;border:1px solid #2b3948;border-radius:11px;background:#18212b;color:#f4f7fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:5px}
+   #strengthPage .activity-calendar-day.outside{visibility:hidden}
+   #strengthPage .activity-calendar-day.has-activity{border-color:#536c32;background:#202d20}
+   #strengthPage .activity-calendar-day.selected{outline:2px solid #b7f34a;outline-offset:1px}
+   #strengthPage .activity-calendar-number{font-size:13px}
+   #strengthPage .activity-calendar-marker{font-size:19px;line-height:1.1}
+   #strengthPage .activity-calendar-marker.nexfit{width:24px;height:24px;object-fit:contain;background:transparent;border-radius:5px}
+   #strengthPage .activity-calendar-legend{display:flex;gap:12px;flex-wrap:wrap;color:#91a0af;font-size:11px}
+   #strengthPage .activity-calendar-legend b{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:5px;background:#b7f34a;color:#17200b}
+   #strengthPage .activity-calendar-hint,#strengthPage .activity-calendar-notice,#strengthPage .activity-calendar-empty{color:#91a0af;font-size:13px;margin:0}
+   #strengthPage .activity-calendar-empty{padding:13px 15px;border:1px dashed #354454;border-radius:12px;background:#18212b}
+   #strengthPage .activity-calendar-details{padding:15px;background:#18212b;border:1px solid #2b3948;border-radius:14px}
+   #strengthPage .activity-calendar-details>header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+   #strengthPage .activity-calendar-details h3{margin:3px 0}
+   #strengthPage .activity-calendar-details>header>span{color:#91a0af;font-size:12px}
+   #strengthPage .activity-calendar-entry{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #2b3948}
+   #strengthPage .activity-calendar-entry-icon{font-size:20px}
+   #strengthPage .activity-calendar-entry>div{min-width:0;flex:1;display:grid;gap:3px}
+   #strengthPage .activity-calendar-entry small,#strengthPage .activity-calendar-entry p{color:#91a0af;font-size:12px;margin:0}
+   #strengthPage .activity-calendar-entry button{border:1px solid #526b32;border-radius:9px;padding:8px 10px;background:#263444;color:#b7f34a;font-weight:700}
+   #strengthPage .activity-calendar-entry-done{font-size:11px;color:#91a0af}
+   #strengthPage .next-workout-prompt{margin:0 0 16px;padding:15px;border:1px solid #536c32;border-radius:16px;background:linear-gradient(145deg,#202d20,#17211b)}
+   #strengthPage .next-workout-prompt>.eyebrow{margin-bottom:8px}
+   @media(max-width:480px){#strengthPage .activity-calendar-header{flex-wrap:wrap}#strengthPage .activity-calendar-nav{width:100%;justify-content:flex-end;flex-wrap:wrap}#strengthPage .activity-calendar-day{min-height:52px}#strengthPage .activity-calendar-entry{align-items:flex-start;flex-wrap:wrap}#strengthPage .activity-calendar-entry button{margin-left:30px}}
+  `;
+  document.head.append(style);
+ }
+ async function renderActivityCalendar(){
   const host=$('weeklyTrainingSchedule'),u=userRef(),db=dbRef();
   if(!host||!u||!db)return;
   const renderUserId=u.id,isSameAccount=()=>userRef()?.id===renderUserId;
-  const detectedTimeZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
-  const isProfessional=(u.user_metadata?.account_type||'athlete')==='professional';
-  let targetAthleteId=renderUserId,professionalAthleteIds=[];
-  host.hidden=false;
-  if(isProfessional){
-   const accessQuery=await db.from('athlete_professional_access').select('athlete_id')
-    .eq('professional_id',renderUserId).eq('status','active').eq('can_view_history',true).order('athlete_id');
-   if(!isSameAccount())return;
-   if(accessQuery.error){
-    const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
-    host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os vínculos profissionais autorizados para consultar agendas.'});return;
-   }
-   professionalAthleteIds=[...new Set((accessQuery.data||[]).map(link=>String(link.athlete_id||'')).filter(Boolean))];
-   if(!professionalAthleteIds.length){
-    const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
-    host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Nenhum atleta com vínculo ativo e permissão de consulta ao histórico.'});return;
-   }
-   if(!professionalAthleteIds.includes(weeklyScheduleAthleteId))weeklyScheduleAthleteId=professionalAthleteIds[0];
-   targetAthleteId=weeklyScheduleAthleteId;
-  }
+  const renderGeneration=++activityCalendarRenderGeneration;
+  ensureActivityCalendarStyles();host.hidden=false;
+  const now=new Date(),today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  if(!activityCalendarMonth)activityCalendarMonth=today.slice(0,7);
+  const renderMonth=activityCalendarMonth,renderSelectedDate=activityCalendarSelectedDate;
+  const isCurrent=()=>isSameAccount()&&renderGeneration===activityCalendarRenderGeneration&&activityCalendarMonth===renderMonth;
+  const bounds=monthBounds(renderMonth),cacheKey=renderUserId+'|'+renderMonth;
   if(!navigator.onLine||window.__nexfitOfflineMode){
-   const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,detectedTimeZone);
-   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'A agenda precisa de conexão para carregar os dados com segurança. Ela não usa uma cópia offline compartilhada entre contas.'});
+   if(isCurrent())host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,notice:'O calendário histórico precisa de conexão para consultar as atividades com segurança.'});
    return;
   }
-  host.innerHTML='<div class="training-empty">Carregando agenda semanal…</div>';
-  const preferenceQuery=await db.from('athlete_time_zone_preferences').select('time_zone').eq('athlete_id',targetAthleteId).maybeSingle();
-  if(!isSameAccount())return;
-  const missingTimeZoneTable=preferenceQuery.error&&/athlete_time_zone_preferences|PGRST205|42P01|schema cache/i.test(preferenceQuery.error.message||'');
-  const timeZone=preferenceQuery.error?'':(preferenceQuery.data?.time_zone||'');
-  const week=getWeekRange(new Date(),weeklyScheduleWeekOffset,timeZone||detectedTimeZone);
-  const allPrograms=isProfessional?[]:plans.filter(p=>String(p.athlete_id)===String(targetAthleteId));
-  const programs=allPrograms.filter(p=>p.status==='active'&&p.current_version_id);
-  const versionIds=[...new Set(programs.map(p=>String(p.current_version_id)))];
-  const slotsQuery=await db.from('training_schedule_slots')
-   .select('id,athlete_id,program_id,version_id,subworkout_id,planned_for,status')
-   .eq('athlete_id',targetAthleteId).gte('planned_for',week.start).lte('planned_for',week.end).order('planned_for');
-  if(!isSameAccount())return;
-  if(slotsQuery.error){
-   const missing=/training_schedule_slots|PGRST205|42P01|schema cache/i.test(slotsQuery.error.message||'');
-   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:missing?'A agenda está preparada, mas a estrutura segura ainda aguarda ativação no banco. Nenhum dado foi gravado.':'Não foi possível consultar a agenda. Verifique a conexão e tente novamente.'});
-   return;
+  let activities=activityCalendarCache.get(cacheKey);
+  if(!activities){
+   if(isCurrent())host.innerHTML='<div class="training-empty">Carregando histórico do mês…</div>';
+   const query=await db.from('activities').select('id,sport,activity_date,duration_minutes,distance_km,notes,created_at')
+    .eq('user_id',renderUserId).gte('activity_date',bounds.start).lte('activity_date',bounds.end)
+    .order('activity_date',{ascending:true}).order('created_at',{ascending:true});
+   if(!isCurrent())return;
+   if(query.error){
+    host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,notice:'Não foi possível carregar o histórico. Verifique a conexão e tente novamente.'});
+    return;
+   }
+   activities=Array.isArray(query.data)?query.data:[];
+   activityCalendarCache.set(cacheKey,activities);
   }
-  if(!Array.isArray(slotsQuery.data)){
-   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os dados da agenda. Nenhum cálculo parcial foi exibido.'});return;
-  }
-  const slotRows=slotsQuery.data;
-  const allVersionIds=[...new Set(versionIds.concat(slotRows.map(slot=>String(slot.version_id))))];
-  const workoutsQuery=!isProfessional&&allVersionIds.length
-   ?await db.from('training_subworkouts').select('id,title,version_id').in('version_id',allVersionIds).order('position')
-   :{data:[],error:null};
-  if(!isSameAccount())return;
-  if(workoutsQuery.error){
-   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível carregar os treinos dos programas ativos.'});
-   return;
-  }
-  const programById=new Map(allPrograms.map(p=>[String(p.id),p]));
-  const programByVersion=new Map(programs.map(p=>[String(p.current_version_id),p]));
-  if(!Array.isArray(workoutsQuery.data)){
-   host.innerHTML=renderWeeklyScheduleMarkup({week,notice:'Não foi possível confirmar os treinos dos programas.'});return;
-  }
-  const subworkouts=workoutsQuery.data;
-  const subworkoutById=new Map(subworkouts.map(w=>[String(w.id),w]));
-  const workouts=subworkouts.map(w=>({id:w.id,title:w.title,version_id:w.version_id,program_id:programByVersion.get(String(w.version_id))?.id})).filter(w=>w.program_id);
-  const slots=slotRows.map(slot=>({
-   ...slot,
-   program_title:isProfessional?'Programa do atleta':(programById.get(String(slot.program_id))?.title||'Programa arquivado'),
-   workout_title:isProfessional?'Treino planejado':(subworkoutById.get(String(slot.subworkout_id))?.title||'Treino')
-  }));
-  let adherence=null;
-  if(timeZone){
-   const fromDate=weeklyScheduleView.shiftDate(week.start,-1),toDate=weeklyScheduleView.shiftDate(week.end,1);
-   const sessionsQuery=await db.from('training_sessions')
-    .select('id,started_at,status,subworkout_id')
-    .eq('athlete_id',targetAthleteId).eq('status','completed')
-    .gte('started_at',fromDate+'T00:00:00Z').lte('started_at',toDate+'T23:59:59Z');
-   if(!isSameAccount())return;
-   if(sessionsQuery.error||!Array.isArray(sessionsQuery.data))adherence={available:false,reason:'incomplete-data'};
-   else adherence=summarizeWeeklyAdherence({
-    plannedSessions:slots.filter(slot=>slot.status!=='cancelled').map(slot=>({date:slot.planned_for,subworkoutId:slot.subworkout_id})),
-    completedSessions:sessionsQuery.data,referenceDate:new Date(),timeZone
-   });
-  }
-  const weekIsEditable=week.end>=week.today;
-  const canEdit=!isProfessional&&weekIsEditable&&Boolean(timeZone);
-  const notices=[];
-  if(isProfessional)notices.push('Visualização somente leitura. O planejamento permanece sob controle do atleta.');
-  if(!weekIsEditable)notices.push('Semanas anteriores são somente para consulta. O histórico não pode ser reescrito.');
-  else if(!timeZone&&!preferenceQuery.error)notices.push('Confirme seu fuso horário para adicionar, remarcar ou cancelar treinos.');
-  if(missingTimeZoneTable)notices.push('A preferência de fuso horário ainda aguarda ativação no banco; a aderência não será calculada.');
-  else if(preferenceQuery.error)notices.push('Não foi possível consultar a preferência de fuso horário.');
-  host.innerHTML=(isProfessional?weeklyScheduleView.renderProfessionalAthleteSelector(professionalAthleteIds,targetAthleteId):'')+renderWeeklyScheduleMarkup({
-   week,slots,programs,workouts,canEdit,canManageExisting:!isProfessional&&Boolean(timeZone)&&canEdit,notice:notices.join(' '),
-   timeZone,detectedTimeZone,showTimeZoneSetup:!isProfessional&&!preferenceQuery.error,timeZoneReadOnly:isProfessional,adherence
+  if(!isCurrent())return;
+  host.innerHTML=renderActivityCalendarMarkup({month:renderMonth,activities,selectedDate:renderSelectedDate});
+  host.querySelector('[data-calendar-refresh]')?.addEventListener('click',()=>{
+   if(!isCurrent())return;
+   activityCalendarCache.delete(cacheKey);
+   renderActivityCalendar();
   });
-  const athleteSelect=$('weeklyScheduleAthleteSelect');
-  if(athleteSelect)athleteSelect.onchange=()=>{weeklyScheduleAthleteId=athleteSelect.value;weeklyScheduleWeekOffset=0;renderWeeklySchedule()};
-  host.querySelectorAll('[data-agenda-week]').forEach(button=>button.onclick=()=>{
-   const delta=Number(button.dataset.agendaWeek);
-   weeklyScheduleWeekOffset=delta===0?0:weeklyScheduleWeekOffset+delta;
-   renderWeeklySchedule();
+  host.querySelectorAll('[data-calendar-month]').forEach(button=>button.onclick=()=>{
+   if(!isCurrent())return;
+   const delta=Number(button.dataset.calendarMonth);
+   activityCalendarMonth=delta===0?today.slice(0,7):shiftMonth(renderMonth,delta);
+   activityCalendarSelectedDate='';
+   renderActivityCalendar();
   });
-  host.querySelectorAll('[data-agenda-reschedule]').forEach(form=>form.addEventListener('submit',async event=>{
-   event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
-   const date=form.querySelector('[data-agenda-reschedule-date]').value;
-   if(!date||date<week.start||date<=week.today||date>week.end){
-    await showWorkoutDialog({title:'Data indisponível',message:'Só é possível remarcar para outro dia futuro desta semana.',confirmLabel:'Entendi'});return;
-   }
-   const save=form.querySelector('button[type="submit"]');if(save)save.disabled=true;
-   const result=await db.from('training_schedule_slots').update({planned_for:date}).eq('id',form.dataset.agendaReschedule);
-   if(!isSameAccount())return;
-   if(result.error){
-    await showWorkoutDialog({title:'Não foi possível remarcar',message:result.error.message||'Somente treinos futuros podem ser remarcados.',confirmLabel:'Entendi',danger:true});
-    if(save)save.disabled=false;return;
-   }
-   await renderWeeklySchedule();
-  }));
-  host.querySelectorAll('[data-agenda-cancel]').forEach(button=>button.onclick=async()=>{
-   if(!isSameAccount()||!navigator.onLine)return;
-   if(await showWorkoutDialog({title:'Cancelar treino planejado?',message:'O treino será marcado como cancelado. O registro ficará preservado e não contará como planejamento ativo.',confirmLabel:'Cancelar treino',cancelLabel:'Manter na agenda'})!==true)return;
-   const result=await db.from('training_schedule_slots').update({status:'cancelled'}).eq('id',button.dataset.agendaCancel);
-   if(!isSameAccount())return;
-   if(result.error){
-    await showWorkoutDialog({title:'Não foi possível cancelar',message:result.error.message||'Somente treinos futuros podem ser cancelados.',confirmLabel:'Entendi',danger:true});return;
-   }
-   await renderWeeklySchedule();
+  host.querySelectorAll('[data-calendar-date]').forEach(button=>button.onclick=()=>{
+   if(!isCurrent())return;
+   activityCalendarSelectedDate=button.dataset.calendarDate;
+   renderActivityCalendar();
   });
-  const timeZoneForm=$('weeklyScheduleTimeZoneForm');
-  if(timeZoneForm)timeZoneForm.addEventListener('submit',async event=>{
-   event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
-   const zone=$('weeklyScheduleTimeZone').value.trim();
-   try{new Intl.DateTimeFormat('en-US',{timeZone:zone}).format(new Date())}
-   catch{await showWorkoutDialog({title:'Fuso horário inválido',message:'Informe um nome IANA válido, como America/Fortaleza ou America/Sao_Paulo.',confirmLabel:'Entendi'});return}
-   const save=timeZoneForm.querySelector('button[type="submit"]');if(save)save.disabled=true;
-   const result=preferenceQuery.data
-    ?await db.from('athlete_time_zone_preferences').update({time_zone:zone}).eq('athlete_id',renderUserId)
-    :await db.from('athlete_time_zone_preferences').insert({athlete_id:renderUserId,time_zone:zone});
-   if(!isSameAccount())return;
-   if(result.error){
-    await showWorkoutDialog({title:'Não foi possível salvar o fuso',message:result.error.message||'Tente novamente.',confirmLabel:'Entendi',danger:true});
-    if(save)save.disabled=false;return;
-   }
-   weeklyScheduleWeekOffset=0;
-   await renderWeeklySchedule();
-  });
-  const form=$('weeklyScheduleForm');
-  if(!form)return;
-  const programSelect=$('weeklyScheduleProgram'),workoutSelect=$('weeklyScheduleWorkout');
-  const filterWorkouts=()=>{
-   const options=Array.from(workoutSelect.options).filter(option=>option.value);
-   options.forEach(option=>{option.hidden=option.dataset.programId!==programSelect.value});
-   const available=options.find(option=>option.dataset.programId===programSelect.value);
-   workoutSelect.value=available?.value||'';
-  };
-  programSelect.onchange=filterWorkouts;
-  filterWorkouts();
-  form.onsubmit=async event=>{
-   event.preventDefault();
-   if(!isSameAccount()||!navigator.onLine)return;
-   const date=$('weeklyScheduleDate').value,selected=workoutSelect.selectedOptions[0];
-   if(!date||date<week.start||date>week.end||!selected||selected.dataset.programId!==programSelect.value){
-    await showWorkoutDialog({title:'Confira o planejamento',message:'Selecione uma data desta semana, um programa e um treino válido.',confirmLabel:'Entendi'});return;
-   }
-   const save=$('weeklyScheduleSave');if(save)save.disabled=true;
-   const requestedWeeks=Number($('weeklyScheduleRepeat')?.value||1);
-   const repeatWeeks=Math.min(12,Math.max(1,Number.isFinite(requestedWeeks)?Math.floor(requestedWeeks):1));
-   const newSlots=Array.from({length:repeatWeeks},(_,index)=>({
-    athlete_id:renderUserId,program_id:programSelect.value,version_id:selected.dataset.versionId,
-    subworkout_id:selected.value,planned_for:weeklyScheduleView.shiftDate(date,index*7),created_by:renderUserId
-   }));
-   const result=await db.from('training_schedule_slots').insert(newSlots);
-   if(!isSameAccount())return;
-   if(result.error){
-    const duplicate=result.error.code==='23505';
-    await showWorkoutDialog({title:'Não foi possível adicionar o treino',message:duplicate?'Uma das semanas já contém esse treino nessa data. Nenhum dos slots foi adicionado; escolha outra data ou treino.':(result.error.message||'Tente novamente.'),confirmLabel:'Entendi',danger:true});
-    if(save)save.disabled=false;return;
-   }
-   await showWorkoutDialog({title:'Treino planejado',message:newSlots.length===1?'O treino foi adicionado à sua agenda semanal.':newSlots.length+' treinos foram adicionados às próximas semanas.',confirmLabel:'Continuar'});
-   if(!isSameAccount())return;
-   await renderWeeklySchedule();
-  };
  }
  async function home(){
   const db=dbRef(),u=userRef();if(!db||!u){shell('Meus Treinos','<div class="panel muted">Faça login para acessar seus programas.</div>');return}
@@ -860,7 +763,7 @@
    try{plans=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+u.id)||'[]')}catch{plans=[]}
    if(activeTrainingTab==='agenda'){
     $('weeklyTrainingSchedule').hidden=false;$('exerciseEvolution').hidden=true;$('programSearch').parentElement.hidden=true;$('programList').hidden=true;
-    await renderWeeklySchedule();return;
+    await renderActivityCalendar();return;
    }
    if(!plans.length){$('programList').textContent='Não foi possível carregar os programas. Conecte-se à internet e tente novamente.';return}
    $('programList').innerHTML='<p class="muted">Modo offline · programas salvos neste aparelho.</p>';
@@ -875,7 +778,7 @@
   $('exerciseEvolution').hidden=!evolutionView;$('weeklyTrainingSchedule').hidden=!agendaView;
   $('programSearch').parentElement.hidden=evolutionView||agendaView;$('programList').hidden=evolutionView||agendaView;
   if(agendaView){
-   await renderWeeklySchedule();if(!isSameAccount())return;
+   await renderActivityCalendar();if(!isSameAccount())return;
   }else if(evolutionView){
    try{
     if(typeof window.renderNexfitExerciseEvolution!=='function'){
@@ -1939,7 +1842,7 @@ function renderSessionStep(){
 
   $('sessionLoad').oninput=()=>{sessionLoads[loadKey]=$('sessionLoad').value;$('sessionLoad').dataset.userEdited='true';persistWorkoutState()};
   const effortType=$('sessionEffortType'),effortValue=$('sessionEffortValue');
-  const syncEffortInput=()=>{const type=effortType?.value||'none';if(effortValue){effortValue.disabled=type==='none';effortValue.min=type==='rir'?'0':'1';effortValue.max='10';effortValue.placeholder=type==='none'?'0–10':type==='rpe'?'1–10':'0–10';if(type==='none')effortValue.value='';}persistWorkoutState()};
+  const syncEffortInput=()=>{const type=effortType?.value||'none';if(effortValue){effortValue.disabled=type==='none';effortValue.min=type==='rir'?'0':'1';effortValue.max='10';effortValue.placeholder=type==='none'?'0–10':type==='rpe'?'1–10':'0–10';effortValue.setAttribute('aria-describedby','sessionEffortHelp');if(type==='none')effortValue.value='';}const help=$('sessionEffortHelp');if(help)help.textContent=type==='rpe'?'RPE: quanto mais difícil foi a série? 10 representa esforço máximo; 8 indica que foi muito difícil.':type==='rir'?'RIR: quantas repetições você ainda conseguiria fazer ao terminar a série? 0 significa nenhuma; 2 significa cerca de duas.':'Opcional. Registre como a série foi percebida para acompanhar seu esforço ao longo do tempo.';persistWorkoutState()};
   if(effortType)effortType.onchange=syncEffortInput;if(effortValue)effortValue.oninput=persistWorkoutState;syncEffortInput();
   if($('sessionReps'))$('sessionReps').oninput=()=>{renderVelocityInputs(Number($('sessionReps').value)||0);persistWorkoutState()};
   $('loadDown').onclick=()=>adjustLoad(loadKey,-2.5);$('loadUp').onclick=()=>adjustLoad(loadKey,2.5);
