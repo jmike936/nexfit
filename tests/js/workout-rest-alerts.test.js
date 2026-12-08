@@ -48,7 +48,7 @@ test('rest completion still plays an audible cue when notification permission is
 
 test('workout rest completion sends a notification, plays sound and announces the next exercise',()=>{
  assert.match(shell,/prepareRestAlertsFromGesture/);
- assert.match(shell,/pointerdown',prepareRestAlertsFromGesture,true/);
+ assert.match(shell,/click',prepareRestAlertsFromGesture,true/);
  assert.match(shell,/restAlertController\?\.notifyRestFinished\(/);
  assert.match(shell,/É hora de iniciar o exercício\./);
  assert.doesNotMatch(shell,/notificationsAllowed/);
