@@ -16,7 +16,7 @@ test('activity calendar module loads before the strength shell and is cached by 
  assert.ok(index.includes('src="'+modulePath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes("'"+modulePath+"'"));
- assert.match(serviceWorker,/nexfit-app-shell-v296/);
+ assert.match(serviceWorker,/nexfit-app-shell-v297/);
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
@@ -65,4 +65,12 @@ test('calendar ignores stale month requests after navigation or account changes'
 test('calendar date selection opens the activity detail and strength history actions use activity ids',()=>{
  assert.match(shell,/\[data-calendar-date\]/);
  assert.match(calendar,/data-view-workout/);
+});
+
+
+test('athlete home does not show a hardcoded monthly activity goal',()=>{
+ assert.doesNotMatch(index,/class="home-progress"|goalPct|goalBar|weeklyChart/);
+ assert.doesNotMatch(index,/Registrar 12 atividades no mês|monthCount/);
+ assert.match(index,/id="athleteWeeklyConsistency"/);
+ assert.match(shell,/renderAthleteHomeConsistency\(\)/);
 });
