@@ -28,6 +28,9 @@ test('rest alert unlock requests notification permission and resumes audio from 
  const result=controller.notifyRestFinished({title:'Descanso finalizado',body:'É hora de iniciar o exercício.',tag:'rest-test'});
  assert.equal(result.notificationShown,true);
  assert.equal(result.soundPlayed,true);
+ // Browser/OS notification sound is explicitly not marked silent.
+ assert.equal(FakeNotification.permission,'granted');
+ assert.equal(result.soundPlayed,true);
  assert.deepEqual(vibrations,[[180,80,180]]);
 });
 
