@@ -18,7 +18,7 @@
   const calculator=engine?.buildWeeklyConsistency;
   if(typeof calculator!=='function')return '';
   const goal=(Array.isArray(goals)?goals:[]).find(weeklyGoal);
-  if(!goal)return '<section class="athlete-weekly-card athlete-weekly-empty" aria-label="Consistência semanal"><div><strong>Crie sua meta semanal</strong><p>Escolha quantos treinos deseja concluir por semana e acompanhe sua sequência.</p></div><button type="button" class="athlete-weekly-action" onclick="openProfileSection(\'goals\')">Definir meta</button></section>';
+  if(!goal)return '<section class="athlete-weekly-card athlete-weekly-empty" aria-label="Meta de atividade"><div><strong>Crie sua meta</strong><p>Defina seu objetivo e escolha a frequência que combina com sua rotina: por dia, semana ou mês.</p></div><button type="button" class="athlete-weekly-action" onclick="openProfileSection(\'goals\')">Definir meta</button></section>';
   const result=calculator({goal,activities,asOfDate});
   if(!result?.eligible)return '';
   const target=Number(result.target)||0;

@@ -453,9 +453,17 @@
  const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const executionFeedbackController=createExecutionFeedbackController({getElement:$,setTimeoutFn:setTimeout,clearTimeoutFn:clearTimeout});
  const setExecutionFeedback=executionFeedbackController.setExecutionFeedback;
- let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,notificationsAllowed=false,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
+ let plans=[],current=null,version=null,subworkouts=[],session=null,timer=null,activeRest=null,activeExerciseTimer=null,lastExerciseTimerPersistedSecond=-1,activeTrainingTab='mine',editorSubworkoutId=null,savingSetOwner=null,finishingSessionOwner=null,workoutSyncCoordinator=workoutSyncCore.createSyncCoordinator();
  const actionLocks=new Set();
  const dbRef=()=>window.db||db, userRef=()=>window.currentUser||currentUser;
+ const restAlertController=window.NexfitWorkoutRestAlerts?.createRestAlertController({AudioContextClass:window.AudioContext||window.webkitAudioContext,NotificationApi:window.Notification,navigatorRef:navigator});
+ function prepareRestAlertsFromGesture(event){
+  const target=event.target?.closest?.('#startHomeWorkout,[data-start-training],[data-offline-workout],[data-start-selected],[data-start]');
+  if(!target||!restAlertController)return;
+  // A interação explícita do atleta libera o áudio e solicita permissão para a notificação do sistema.
+  restAlertController.unlockFromUserGesture().catch(()=>{});
+ }
+ document.addEventListener('click',prepareRestAlertsFromGesture,true);
  function canManageProgramLocally(p){return canManageProgram(p,userRef())}
  const editIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
  const trashIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>';
@@ -1899,8 +1907,13 @@ function renderSessionStep(){
   const rest=activeRest;
   if(!rest.notified){
    rest.notified=true;persistWorkoutState();
-   if(notificationsAllowed){try{const notice=new Notification('Descanso finalizado',{body:rest.nextText,tag:'nexfit-rest-'+(session?.id||'active')});notice.onclick=()=>{try{window.focus()}catch{};if(session)tickRestTimer();else home()}}catch{}}
-   if(navigator.vibrate)navigator.vibrate([180,80,180]);
+   const alertResult=restAlertController?.notifyRestFinished({title:'Descanso finalizado',body:'É hora de iniciar o exercício. '+rest.nextText,tag:'nexfit-rest-'+(session?.id||'active'),onClick:()=>{try{window.focus()}catch{};if(session)tickRestTimer();else home()}});
+   if(!alertResult?.notificationShown){
+    const inAppNotice=document.createElement('div');inAppNotice.className='toast show';inAppNotice.setAttribute('role','status');inAppNotice.setAttribute('aria-live','assertive');
+    inAppNotice.textContent='Descanso finalizado. É hora de iniciar o exercício. '+rest.nextText;document.body.append(inAppNotice);
+    setTimeout(()=>inAppNotice.remove(),5000);
+   }
+   if(!restAlertController&&navigator.vibrate)navigator.vibrate([180,80,180]);
    const text=$('nextStepText');if(text)text.textContent='Descanso concluído. '+rest.nextText;
   }
   rest.advance();

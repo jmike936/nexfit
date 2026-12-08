@@ -23,10 +23,12 @@ test('does not select non-weekly, completed, or non-session goals',()=>{
   {type:'objective',targetPeriod:'week',targetValue:3,targetUnit:'kg',modality:'Musculação'},
   {type:'objective',targetPeriod:'week',targetValue:3,targetUnit:'treinos',completedAt:'2026-12-01'}
  ],engine});
- assert.match(html,/Crie sua meta semanal/);
+ assert.match(html,/Crie sua meta/);
+ assert.match(html,/por dia, semana ou mês/);
+ assert.doesNotMatch(html,/Crie sua meta semanal/);
 });
 
-test('offers a path to create a weekly goal when none exists',()=>{
+test('offers a generic path to create a goal when none exists',()=>{
  const html=view.buildAthleteHomeConsistency({goals:[],engine});
  assert.match(html,/Definir meta/);
  assert.match(html,/openProfileSection/);
