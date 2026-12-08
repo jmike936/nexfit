@@ -1907,7 +1907,12 @@ function renderSessionStep(){
   const rest=activeRest;
   if(!rest.notified){
    rest.notified=true;persistWorkoutState();
-   restAlertController?.notifyRestFinished({title:'Descanso finalizado',body:'É hora de iniciar o exercício. '+rest.nextText,tag:'nexfit-rest-'+(session?.id||'active'),onClick:()=>{try{window.focus()}catch{};if(session)tickRestTimer();else home()}});
+   const alertResult=restAlertController?.notifyRestFinished({title:'Descanso finalizado',body:'É hora de iniciar o exercício. '+rest.nextText,tag:'nexfit-rest-'+(session?.id||'active'),onClick:()=>{try{window.focus()}catch{};if(session)tickRestTimer();else home()}});
+   if(!alertResult?.notificationShown){
+    const inAppNotice=document.createElement('div');inAppNotice.className='toast show';inAppNotice.setAttribute('role','status');inAppNotice.setAttribute('aria-live','assertive');
+    inAppNotice.textContent='Descanso finalizado. É hora de iniciar o exercício. '+rest.nextText;document.body.append(inAppNotice);
+    setTimeout(()=>inAppNotice.remove(),5000);
+   }
    if(!restAlertController&&navigator.vibrate)navigator.vibrate([180,80,180]);
    const text=$('nextStepText');if(text)text.textContent='Descanso concluído. '+rest.nextText;
   }
