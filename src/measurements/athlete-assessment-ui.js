@@ -166,7 +166,7 @@
    state.photos=signedPhotos.filter(Boolean);
    state.trainingSessions=[];state.trainingSessionsError=false;
    const correlationCore=root.NexfitAthleteTrainingBodyCorrelation;
-   const assessmentDates=state.assessments.map(row=>String(row.measured_at||'')).filter(value=>correlationCore?.parseDateOnly(value)!==null).sort();
+   const assessmentDates=state.assessments.slice(0,12).map(row=>String(row.measured_at||'')).filter(value=>correlationCore?.parseDateOnly(value)!==null).sort();
    if(assessmentDates.length&&correlationCore){
     const queryStart=correlationCore.shiftDay(assessmentDates[0],-29),queryEnd=correlationCore.shiftDay(assessmentDates[assessmentDates.length-1],2);
     const trainingRows=await db.from('training_sessions').select('id,started_at,finished_at,status').eq('athlete_id',userId).eq('status','completed').gte('finished_at',queryStart+'T00:00:00.000Z').lt('finished_at',queryEnd+'T00:00:00.000Z').order('finished_at',{ascending:true}).limit(1000);
@@ -401,7 +401,7 @@
   try{
    html=builder.buildHtml({
     athleteName:state.user?.user_metadata?.full_name||state.user?.email||'Atleta',
-    assessments:state.assessments,measurements:state.measurements,photos:state.photos,
+    assessments:state.assessments.slice(0,12),measurements:state.measurements,photos:state.photos,
     performanceAssessments:state.performanceAssessments,performanceTests:state.performanceTests,
     catalog:root.NexfitAthleteMeasurementCatalog,returnUrl:root.location?.href||'./',logoUrl:new URL('./assets/nexfit-neon-logo.svg',root.location?.href||'./').href
    });
@@ -422,11 +422,11 @@
   try{rows=core.buildTrainingBodyCorrelation({assessments:state.assessments,measurements:state.measurements,sessions:state.trainingSessions,timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'})}catch{host.innerHTML='<p class="muted">Não foi possível calcular a comparação com segurança.</p>';return}
   const metricKeys=['body_mass','waist','abdomen','hip','body_fat_percent'].filter(key=>rows.some(row=>row.metrics[key]));
   if(!rows.length||!metricKeys.length){host.innerHTML='<div class="assessment-empty-state"><strong>Comparação ainda não disponível</strong><p>Registre avaliações com medidas corporais para relacionar os períodos com seu histórico de treinos.</p></div>';return}
-  const metricFor=key=>catalog.find(metric=>metric.key===key);
+  const metricFor=key=>catalog.find(metric=>metric.key===key),formatAssessmentDate=value=>{const date=new Date(value+'T12:00:00');return Number.isNaN(date.getTime())?'—':date.toLocaleDateString('pt-BR')};
   const headers=metricKeys.map(key=>'<th scope="col">'+esc(metricFor(key)?.label||key)+'</th>').join('');
   const body=rows.map(row=>{
    const metricCells=metricKeys.map(key=>{const value=row.metrics[key];return '<td>'+(value?esc(Number(value.value).toLocaleString('pt-BR',{maximumFractionDigits:2}))+' '+esc(value.unit):'—')+'</td>'}).join('');
-   return '<tr><th scope="row">'+esc(dateLabel(row.date))+'</th>'+metricCells+'<td>'+row.sessionCount+'</td><td>'+row.trainingDays+'</td><td>'+row.totalDurationMinutes.toLocaleString('pt-BR',{maximumFractionDigits:1})+' min</td></tr>';
+   return '<tr><th scope="row">'+esc(formatAssessmentDate(row.date))+'</th>'+metricCells+'<td>'+row.sessionCount+'</td><td>'+row.trainingDays+'</td><td>'+row.totalDurationMinutes.toLocaleString('pt-BR',{maximumFractionDigits:1})+' min</td></tr>';
   }).join('');
   host.innerHTML='<div class="table-wrap assessment-training-body-table"><table><thead><tr><th scope="col">Avaliação</th>'+headers+'<th scope="col">Treinos · 28 dias</th><th scope="col">Dias ativos</th><th scope="col">Duração total</th></tr></thead><tbody>'+body+'</tbody></table></div><p class="assessment-comparison-footnote">Considera os 28 dias de calendário anteriores a cada avaliação. A comparação descreve períodos e não comprova que os treinos causaram mudanças nas medidas corporais.</p>';
  }
