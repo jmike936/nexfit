@@ -28,10 +28,11 @@
  function normalized(value){
   return String(value||'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
  }
- function localToday(){
-  const date=new Date();
+ function formatLocalDate(date=new Date()){
+  if(!(date instanceof Date)||Number.isNaN(date.getTime()))return null;
   return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
  }
+ function localToday(){return formatLocalDate(new Date())}
  function buildWeeklyConsistency({goal,activities=[],asOfDate=localToday()}={}){
   const target=Number(goal?.targetValue??goal?.targetPerWeek);
   const modality=normalized(goal?.modality);
@@ -41,7 +42,8 @@
    return {eligible:false,reason:'invalid-goal',target:Number.isFinite(target)&&target>0?target:0,currentWeekCount:0,currentWeekPercent:0,streakWeeks:0,bestStreakWeeks:0,completedWeeks:0,eligibleWeeks:0,weeks:[]};
   }
   const currentWeekStart=mondayOf(todaySerial);
-  const firstEligibleWeek=mondayOf(createdSerial)+7;
+  const creationWeekStart=mondayOf(createdSerial);
+  const firstEligibleWeek=creationWeekStart+(createdSerial===creationWeekStart?0:7);
   const lastClosedWeek=currentWeekStart-7;
   const counts=new Map();
   const seenIds=new Set();
@@ -80,5 +82,5 @@
    weeks:weeks.slice(-12)
   };
  }
- return {buildWeeklyConsistency,parseDateOnly,mondayOf,formatDate};
+ return {buildWeeklyConsistency,parseDateOnly,mondayOf,formatDate,formatLocalDate,localToday};
 });
