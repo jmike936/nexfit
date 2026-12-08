@@ -15,6 +15,7 @@ test('weekly consistency card fits a narrow mobile viewport and exposes progress
  await page.setViewportSize({width:320,height:740});
  await loadConsistencyCard(page);
  await page.evaluate(()=>{
+  document.body.classList.add('logged');
   document.body.innerHTML='<main class="app"><div id="consistencyHost"></div></main>';
   const goal={id:'weekly-mobile',type:'objective',targetPeriod:'week',targetValue:3,targetUnit:'treinos',modality:'Musculação',objective:'Manter consistência nos treinos',createdAt:'2026-11-18'};
   const activities=[
@@ -50,6 +51,7 @@ test('empty weekly goal state keeps its call to action reachable on mobile',asyn
  await page.setViewportSize({width:320,height:740});
  await loadConsistencyCard(page);
  await page.evaluate(()=>{
+  document.body.classList.add('logged');
   document.body.innerHTML='<main class="app"><div id="consistencyHost"></div></main>';
   document.querySelector('#consistencyHost').innerHTML=window.NexfitAthleteHomeConsistency.buildAthleteHomeConsistency({
    goals:[],activities:[],engine:window.NexfitWeeklyConsistency
