@@ -43,6 +43,11 @@ test('numeric dialog input keeps min, step and decimal input mode',()=>{
  assert.match(html,/placeholder="kg"/);
 });
 
+test('numeric dialog confirmation determines its input type in the dialog scope',()=>{
+ assert.match(shell,/function showWorkoutDialog\([\s\S]*?const inputType=input\?\.type==='text'\?'text':'number';[\s\S]*?if\(inputType==='number'/);
+ assert.match(shell,/if\(inputType==='text'&&!value&&!input\.allowEmpty\)/);
+});
+
 test('dialog view API is frozen and shared through CommonJS and browser global',()=>{
  assert.equal(globalThis.NexfitWorkoutDialogView,view);
  assert.equal(Object.isFrozen(view),true);
