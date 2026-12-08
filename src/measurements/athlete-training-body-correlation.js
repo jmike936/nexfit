@@ -34,7 +34,7 @@
   const year=Number(fields.year),astronomicalYear=fields.era==='BC'?1-year:year;
   return formatDay(calendarDay(astronomicalYear,Number(fields.month),Number(fields.day)));
  }
- function buildTrainingBodyCorrelation({assessments=[],measurements=[],sessions=[],timeZone='UTC'}={}){
+ function buildTrainingBodyCorrelation({assessments=[],measurements=[],sessions=[],setLogs=[],timeZone='UTC'}={}){
   if(typeof timeZone!=='string'||!timeZone.trim()||!validTimeZone(timeZone))throw new TypeError('Fuso horário inválido.');
   const assessmentRows=Array.isArray(assessments)?assessments:[];
   const measurementRows=Array.isArray(measurements)?measurements:[];
@@ -42,7 +42,7 @@
   return assessmentRows.filter(row=>row&&row.id&&parseDateOnly(String(row.measured_at||''))!==null)
    .sort((a,b)=>String(a.measured_at).localeCompare(String(b.measured_at))||String(a.id).localeCompare(String(b.id)))
    .map(assessment=>{
-    const date=String(assessment.measured_at),windowStart=shiftDay(date,-28),trainingDays=new Set(),seenSessions=new Set();
+    const date=String(assessment.measured_at),windowStart=shiftDay(date,-28),trainingDays=new Set(),seenSessions=new Set(),windowSessionIds=new Set();
     let sessionCount=0,totalDurationMinutes=0;
     for(const session of sessionRows){
      if(!session||session.status!=='completed'||!session.id||seenSessions.has(String(session.id)))continue;
@@ -51,7 +51,16 @@
      if(!Number.isFinite(started)||!Number.isFinite(finished)||finished<=started)continue;
      const sessionDay=localDayKey(session.finished_at,timeZone);
      if(sessionDay===null||sessionDay<windowStart||sessionDay>=date)continue;
-     sessionCount++;trainingDays.add(sessionDay);totalDurationMinutes+=(finished-started)/60000;
+     sessionCount++;trainingDays.add(sessionDay);windowSessionIds.add(String(session.id));totalDurationMinutes+=(finished-started)/60000;
+    }
+    const validSetLogs=Array.isArray(setLogs)?setLogs:[],seenSets=new Set();let externalVolumeKgReps=0,volumeSets=0;
+    for(const log of validSetLogs){
+     if(!log||!windowSessionIds.has(String(log.session_id)))continue;
+     const setKey=[log.session_id,log.exercise_id,log.set_number].map(value=>String(value??'')).join(':');
+     if(seenSets.has(setKey))continue;seenSets.add(setKey);
+     const reps=Number(log.reps_completed),load=Number(log.load_kg);
+     if(!Number.isFinite(reps)||reps<=0||!Number.isFinite(load)||load<=0)continue;
+     externalVolumeKgReps+=reps*load;volumeSets++;
     }
     const metrics={};
     for(const row of measurementRows){
@@ -60,7 +69,7 @@
      if(!Number.isFinite(value)||!unit)continue;
      metrics[row.metric_key]={value,unit};
     }
-    return {assessmentId:assessment.id,date,windowStart,metrics,sessionCount,trainingDays:trainingDays.size,totalDurationMinutes:Math.round(totalDurationMinutes*10)/10};
+    return {assessmentId:assessment.id,date,windowStart,metrics,sessionCount,trainingDays:trainingDays.size,totalDurationMinutes:Math.round(totalDurationMinutes*10)/10,volumeSets,externalVolumeKgReps:volumeSets?Math.round(externalVolumeKgReps*10)/10:null};
    });
  }
  return Object.freeze({parseDateOnly,shiftDay,buildTrainingBodyCorrelation});
