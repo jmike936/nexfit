@@ -8,19 +8,16 @@
  function renderWorkoutHomeMarkup(activeTrainingTab,field){
   const tabs=[
    '<div class="training-tabs" role="tablist" aria-label="Treinos">',
-   '<button type="button" class="'+(activeTrainingTab==='mine'?'active':'')+'" data-training-tab="mine">Meus Treinos</button>',
-   '<button type="button" class="'+(activeTrainingTab==='models'?'active':'')+'" data-training-tab="models">Modelos</button>',
-   '<button type="button" class="'+(activeTrainingTab==='evolution'?'active':'')+'" data-training-tab="evolution">Evolução</button>',
-   '<button type="button" class="'+(activeTrainingTab==='agenda'?'active':'')+'" data-training-tab="agenda">Calendário</button>',
+   ...[['mine','Meus Treinos'],['models','Modelos'],['evolution','Evolução'],['agenda','Calendário']].map(([key,label])=>'<button type="button" id="workout-tab-'+key+'" role="tab" aria-controls="workout-panel" aria-selected="'+(activeTrainingTab===key?'true':'false')+'" tabindex="'+(activeTrainingTab===key?'0':'-1')+'" class="'+(activeTrainingTab===key?'active':'')+'" data-training-tab="'+key+'">'+label+'</button>'),
    '</div>'
   ].join('');
-  if(activeTrainingTab==='agenda')return tabs+'<div id="weeklyTrainingSchedule"></div>';
-  if(activeTrainingTab==='evolution')return tabs+'<div id="exerciseEvolution" class="training-programs">Carregando evolução…</div>';
+  if(activeTrainingTab==='agenda')return tabs+'<div id="workout-panel" role="tabpanel" aria-labelledby="workout-tab-agenda" tabindex="0"><div id="weeklyTrainingSchedule"></div></div>';
+  if(activeTrainingTab==='evolution')return tabs+'<div id="workout-panel" role="tabpanel" aria-labelledby="workout-tab-evolution" tabindex="0"><div id="exerciseEvolution" class="training-programs">Carregando evolução…</div></div>';
   if(activeTrainingTab==='models')return tabs+
-   '<div class="training-toolbar"><label for="programSearch">Buscar modelo</label><input id="programSearch" type="search" placeholder="Nome do programa"></div>'+
-   '<div id="programList" class="training-programs">Carregando modelos…</div>';
+   '<div id="workout-panel" role="tabpanel" aria-labelledby="workout-tab-models" tabindex="0"><div class="training-toolbar"><label for="programSearch">Buscar modelo</label><input id="programSearch" type="search" placeholder="Nome do programa"></div>'+
+   '<div id="programList" class="training-programs">Carregando modelos…</div></div>';
   return tabs+
-   '<div class="training-toolbar"><label for="programSearch">Buscar treino</label><input id="programSearch" type="search" placeholder="Nome do treino"></div>'+
+   '<div id="workout-panel" role="tabpanel" aria-labelledby="workout-tab-mine" tabindex="0"><div class="training-toolbar"><label for="programSearch">Buscar treino</label><input id="programSearch" type="search" placeholder="Nome do treino"></div>'+
    '<div id="programList" class="training-programs">Carregando treinos…</div>'+
    '<details class="training-secondary"><summary>Gerenciar Programas de Treino</summary>'+
    '<div class="panel training-form-panel"><h3>Criar programa</h3><label for="programCategory">Categoria</label><select id="programCategory"><option>Musculação</option><option>Natação</option><option>Corrida</option><option>Pedal</option><option>Ciclismo</option><option>Caminhada</option><option>Funcional</option><option>Cross training</option><option>Outra</option></select>'+field('programTitle','Nome do programa','Ex.: Hipertrofia — bloco 1')+'<label for="programDesc">Descrição</label><textarea id="programDesc" rows="2" placeholder="Objetivo e observações"></textarea><button class="btn" id="createProgram">Criar programa</button><div id="professionalProgramFields" style="display:none"><hr><h3>Enviar programa a outro atleta</h3>'+field('athleteEmail','E-mail do atleta','aluno@email.com','email')+'<button class="btn alt" id="createForAthlete" type="button">Enviar programa</button></div></div>'+
