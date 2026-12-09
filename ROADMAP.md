@@ -526,3 +526,41 @@ Evolução planejada da Biblioteca NEXFIT:
 - [ ] Integração com sensores de VBT (Bluetooth) ou medição por câmera.
 - [ ] Modalidades de resistência: distância, pace, FC e zonas, parciais.
 - [ ] Integrações: Apple Health, Health Connect, Garmin, Strava.
+
+## Prioridade 12 — Integrações de saúde e atividade
+
+- [ ] Criar central de integrações com estado de conexão, última sincronização, permissões granulares, revogação e histórico de origem. Issue #711.
+- [ ] Definir contrato canônico de atividade externa, identidade por provedor, importação incremental e deduplicação entre fontes, sem alterar registros originais.
+- [ ] Apple Saúde / HealthKit: definir a estratégia de app iOS nativo ou bridge compatível; o PWA sozinho não acessa diretamente o HealthKit.
+- [ ] Strava: implementar OAuth/API oficial em ambiente de desenvolvimento, com escopos mínimos, proteção de tokens no backend, rate limits e tratamento de webhooks.
+- [ ] Zepp/Amazfit: confirmar elegibilidade e aprovação no programa oficial de parceiros antes de assumir disponibilidade ou iniciar integração.
+- [ ] Preparar arquitetura extensível para Garmin e Android Health Connect, sem prometer compatibilidade antes da validação técnica.
+- [ ] Manter sono, peso, medidas e dados fisiológicos detalhados privados por padrão e fora de superfícies sociais.
+- [ ] Validar idempotência, timezone, reprocessamento, revogação, exclusão e falhas de sincronização.
+- [ ] Dependência: backup lógico restaurável, ensaio de restauração isolada, reconciliação #542 e revisão de RLS/segredos antes de qualquer backend persistente ou migration em produção.
+
+## Prioridade 13 — Comunidade e feed social
+
+- [ ] Criar área Comunidade separada de Treinar e Evoluir, com feed cronológico de atividades publicadas voluntariamente. Issue #712.
+- [ ] Separar histórico privado da publicação social: atividade concluída ou importada nunca é publicada automaticamente.
+- [ ] Implementar visibilidade por publicação (privada, seguidores ou pública), com padrão privado e controles fáceis de alterar.
+- [ ] Implementar seguir/deixar de seguir e feed baseado nas conexões.
+- [ ] Implementar reconhecimento/Kudos e, em fase posterior, comentários com denúncia e moderação.
+- [ ] Criar perfis esportivos com informações e atividades escolhidas pelo atleta.
+- [ ] Adicionar bloqueio, denúncia, rate limits e proteção contra spam antes de ampliar o beta.
+- [ ] Em fase posterior, criar grupos por modalidade/academia/assessoria e desafios coletivos opcionais.
+- [ ] Nunca expor peso, medidas, sono, notas privadas, frequência cardíaca detalhada ou localização precisa por padrão.
+- [ ] Validar autorização no servidor em consultas, APIs, busca, notificações e cache; ocultar elementos apenas na interface não é suficiente.
+- [ ] Dependência: modelo de ameaças, matriz de permissões, backup/restore, reconciliação #542 e testes PostgREST/RLS em ambiente isolado antes de migrations em produção.
+
+## Sequência recomendada para as prioridades 12 e 13
+
+1. Descoberta técnica e matriz de capacidades dos provedores; protótipos de UX sem backend.
+2. Contrato canônico de atividades e deduplicação, com testes puros e fixtures.
+3. Protótipo navegável da central de integrações e da Comunidade, sem publicação nem conexão real.
+4. Implementar primeiro o conector com menor barreira técnica após validação de credenciais e ambiente (Strava é candidato, sujeito às regras atuais da API).
+5. Implementar a fundação social em beta fechado, somente após autorização server-side e moderação.
+6. Integrar HealthKit após decisão sobre camada iOS nativa; Zepp após aprovação de parceiro.
+7. Expandir para Garmin/Health Connect e recursos sociais avançados após validação de segurança e operação.
+
+**Regra transversal:** não executar migrations, DDL/DML ou alterações no Supabase de produção, não criar projeto pago e não modificar/excluir dados existentes sem backup restaurável, ensaio isolado e aprovação explícita das etapas que envolvam produção.
