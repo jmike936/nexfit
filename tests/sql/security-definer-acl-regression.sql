@@ -165,3 +165,44 @@ BEGIN
 END
 $$;
 RESET ROLE;
+
+
+-- Temporary relations must not shadow objects read by SECURITY DEFINER helpers.
+-- The fake rows would make the legacy unqualified implementation return true.
+CREATE TEMP TABLE training_programs (
+  id uuid,
+  athlete_id uuid,
+  created_by uuid
+);
+CREATE TEMP TABLE athlete_professional_access (
+  athlete_id uuid,
+  professional_id uuid,
+  status text,
+  can_manage_programs boolean
+);
+INSERT INTO pg_temp.training_programs(id,athlete_id,created_by)
+VALUES (
+  'f1000000-0000-4000-8000-000000000001',
+  'f2000000-0000-4000-8000-000000000001',
+  'f3000000-0000-4000-8000-000000000001'
+);
+INSERT INTO pg_temp.athlete_professional_access(athlete_id,professional_id,status,can_manage_programs)
+VALUES (
+  'f2000000-0000-4000-8000-000000000001',
+  'f3000000-0000-4000-8000-000000000001',
+  'active',
+  true
+);
+SET ROLE authenticated;
+SET request.jwt.claim.sub = 'f3000000-0000-4000-8000-000000000001';
+DO $shadowing$
+BEGIN
+  IF public.nexfit_can_manage_program('f1000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'nexfit_can_manage_program resolved a temporary shadow relation';
+  END IF;
+END
+$shadowing$;
+RESET ROLE;
+RESET request.jwt.claim.sub;
+DROP TABLE pg_temp.athlete_professional_access;
+DROP TABLE pg_temp.training_programs;
