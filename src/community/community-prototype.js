@@ -70,19 +70,38 @@
   const tabs=[...doc.querySelectorAll('[data-community-tab]')];
   const mode=doc.getElementById('communityFeedMode');
   const feed=doc.getElementById('communityFeed');
-  tabs.forEach(tab=>tab.addEventListener('click',()=>{
+  const composer=doc.getElementById('communityComposer');
+  const feedHeading=doc.getElementById('communityFeedHeading');
+  function selectTab(tab){
    tabs.forEach(item=>{
     const selected=item===tab;
     item.classList.toggle('active',selected);
     item.setAttribute('aria-selected',String(selected));
+    item.tabIndex=selected?0:-1;
    });
-   const following=tab.dataset.communityTab==='connections';
-   if(mode)mode.textContent=following
+   const connections=tab.dataset.communityTab==='connections';
+   if(composer)composer.hidden=connections;
+   if(feedHeading)feedHeading.hidden=connections;
+   if(mode)mode.textContent=connections
     ?'Prévia de Conexões — sem perfis ou relações reais.'
     :'Prévia do mural — conteúdo demonstrativo, sem dados reais.';
-   if(following&&feed){feed.replaceChildren(element('div','empty','Suas conexões aparecerão aqui quando esse recurso estiver disponível.'));}
-   else if(feed)renderDemoFeed();
-  }));
+   if(feed){
+    feed.setAttribute('aria-labelledby',tab.id);
+    if(connections)feed.replaceChildren(element('div','empty','Suas conexões aparecerão aqui quando esse recurso estiver disponível.'));
+    else renderDemoFeed();
+   }
+  }
+  tabs.forEach((tab,index)=>{
+   tab.addEventListener('click',()=>selectTab(tab));
+   tab.addEventListener('keydown',event=>{
+    if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:
+     (index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+    tabs[next]?.focus();
+    if(tabs[next])selectTab(tabs[next]);
+   });
+  });
   const form=doc.getElementById('communityComposer');
   const input=doc.getElementById('communityCaption');
   const preview=doc.getElementById('communityComposerPreview');
@@ -92,13 +111,18 @@
    form.addEventListener('submit',event=>{
     event.preventDefault();
     const value=input.value.trim();
-    if(!value){preview.hidden=true;return;}
+    if(!value){preview.hidden=true;input.focus();return;}
     output.textContent=value;
     preview.hidden=false;
    });
+   input.addEventListener('input',()=>{if(!preview.hidden)preview.hidden=true;});
    clear?.addEventListener('click',()=>{
     input.value='';output.textContent='';preview.hidden=true;input.focus();
    });
+  }
+  if(tabs.length){
+   const initial=tabs.find(tab=>tab.getAttribute('aria-selected')==='true')||tabs[0];
+   selectTab(initial);
   }
  }
  function init(){
