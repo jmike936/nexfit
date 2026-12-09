@@ -74,3 +74,40 @@ test('exposes a frozen CommonJS and browser-global API with fixed provider/type 
  assert.deepEqual(contract.PROVIDERS,['apple_health','strava','zepp','garmin','health_connect']);
  assert.ok(contract.ACTIVITY_TYPES.includes('strength'));
 });
+
+
+test('ignores caller-supplied visibility and excludes sensitive or unapproved source fields',()=>{
+ const result=contract.normalizeActivity({
+  ...valid,
+  visibility:'public',
+  published:true,
+  athleteId:'another-athlete',
+  email:'athlete@example.invalid',
+  route:{coordinates:[[0,0],[1,1]]},
+  gpsTrack:'precise-route',
+  heartRateSamples:[120,130,140],
+  hrv:42,
+  spo2:98,
+  sleepMinutes:480,
+  weightKg:80,
+  bodyMeasurements:{waist:80},
+  privateNotes:'do not publish',
+  setLogs:[{loadKg:100,repetitions:5}],
+  trainingProgram:{name:'private plan'}
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.activity.visibility,'private');
+ assert.equal(result.activity.published,false);
+ assert.deepEqual(Object.keys(result.activity),[
+  'provider','externalId','providerActivityKey','activityType','startedAt',
+  'durationSeconds','distanceMeters','caloriesKcal','elevationGainMeters',
+  'importedAt','sourceTimezone','visibility','published'
+ ]);
+ assert.equal('route' in result.activity,false);
+ assert.equal('gpsTrack' in result.activity,false);
+ assert.equal('heartRateSamples' in result.activity,false);
+ assert.equal('weightKg' in result.activity,false);
+ assert.equal('privateNotes' in result.activity,false);
+ assert.equal('setLogs' in result.activity,false);
+ assert.equal('trainingProgram' in result.activity,false);
+});
