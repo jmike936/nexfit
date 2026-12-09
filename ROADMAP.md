@@ -564,3 +564,12 @@ Evolução planejada da Biblioteca NEXFIT:
 7. Expandir para Garmin/Health Connect e recursos sociais avançados após validação de segurança e operação.
 
 **Regra transversal:** não executar migrations, DDL/DML ou alterações no Supabase de produção, não criar projeto pago e não modificar/excluir dados existentes sem backup restaurável, ensaio isolado e aprovação explícita das etapas que envolvam produção.
+
+### Gate técnico por provedor — prioridade 12
+
+- Apple Saúde/HealthKit depende de um host iOS nativo com capability HealthKit e autorização por tipo de dado; não é acessível diretamente pela PWA atual.
+- Strava é o primeiro candidato para integração cloud, mas novas aplicações começam em Single Player Mode e a ampliação para outros atletas exige acesso/revisão; solicitar somente `activity:read` ou `activity:read_all` conforme necessidade. Não pedir escrita para importação.
+- A documentação Strava indica mudança planejada da base de API para `api-v3.strava.com` a partir de 2027-01-04; manter URL configurável e validar a data antes do lançamento.
+- Zepp exige verificação empresarial, cadastro do app, aprovação de permissões e callback HTTPS; atividade FIT usa ping-pull e resumos de saúde usam push.
+- Garmin e Health Connect permanecem adaptadores posteriores até confirmar elegibilidade de parceiro e definir uma camada Android nativa, respectivamente.
+- Detalhes e referências oficiais: `docs/integrations-provider-readiness.md`.
