@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 
 test('community and integrations remain explicitly local-only prototypes', () => {
   assert.match(source, /EXEMPLO ILUSTRATIVO/);
-  assert.match(source, /Interação de demonstração/);
+  assert.match(source, /Apoio demonstrativo/);
   assert.match(html, /Prévia de interface — sem publicação real/);
   assert.match(html, /Conexões ainda não disponíveis/);
   assert.match(html, /PRÉVIA LOCAL · NÃO PUBLICADA/);
@@ -27,7 +27,18 @@ test('prototype renders provider data from the canonical readiness catalog', () 
 
 test('community preview renders user-entered text as text, not markup', () => {
   assert.match(source, /output\.textContent=value/);
-  assert.match(source, /kudos\.setAttribute\('aria-pressed'/);
+  assert.match(source, /celebrate\.setAttribute\('aria-pressed'/);
   assert.match(source, /communityClearPreview/);
-  assert.match(source, /Nenhum perfil seguido nesta prévia/);
+  assert.match(source, /Suas conexões aparecerão aqui/);
+});
+
+test('community is a first-class primary destination with its own terminology', () => {
+  assert.match(html, /data-page="communityPage" aria-label="Comunidade"/);
+  assert.match(html, /data-community-tab="wall"[^>]*>Mural/);
+  assert.match(html, /data-community-tab="connections"[^>]*>Conexões/);
+  assert.doesNotMatch(html, /Comunidade · Prévia/);
+  assert.match(html, /navTarget=target==='integrationsPage'\?'profile':target/);
+  assert.match(source, /Celebrar/);
+  assert.doesNotMatch(html, />Feed</);
+  assert.doesNotMatch(html, />Seguindo</);
 });
