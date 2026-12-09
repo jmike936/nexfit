@@ -34,9 +34,10 @@ async function request(path, subject, method = 'GET', body = null) {
   const options = { method, headers };
   if (body !== null) {
     headers['content-type'] = 'application/json';
+    headers.prefer = 'return=representation';
     options.body = JSON.stringify(body);
   }
-  if (method !== 'GET') headers.prefer = 'return=representation';
+  if (method === 'DELETE') headers.prefer = 'return=representation';
   return fetch(baseUrl + '/' + path, options);
 }
 
