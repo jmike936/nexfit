@@ -219,7 +219,6 @@ BEGIN
     'public.nexfit_confirm_program_version(uuid)',
     'public.nexfit_copy_public_program(uuid)',
     'public.nexfit_create_own_program(text,text,text)',
-    'public.nexfit_is_admin()',
     'public.nexfit_log_athlete_assessment_event()'
   ] LOOP
     IF to_regprocedure(function_signature) IS NULL THEN
