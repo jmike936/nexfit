@@ -182,7 +182,7 @@ values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-00000000
 reset role;
 reset request.jwt.claim.sub;
 insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
-values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date-2,'20000000-0000-4000-8000-000000000001');
+values ('20000000-0000-4000-8000-000000000001','a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',(now() at time zone 'America/Fortaleza')::date-2,'20000000-0000-4000-8000-000000000001');
 set role authenticated;
 set request.jwt.claim.sub = '20000000-0000-4000-8000-000000000001';
 do $past_insert_guard$
@@ -190,7 +190,7 @@ declare denied boolean := false;
 begin
  begin
   insert into public.training_schedule_slots(athlete_id,program_id,version_id,subworkout_id,planned_for,created_by)
-  values (auth.uid(),'a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',current_date-1,auth.uid());
+  values (auth.uid(),'a2000000-0000-4000-8000-000000000001','c2000000-0000-4000-8000-000000000001','d2000000-0000-4000-8000-000000000001',(now() at time zone 'America/Fortaleza')::date-1,auth.uid());
  exception when raise_exception then denied := true;
  end;
  if not denied then raise exception 'Authenticated user inserted a past schedule slot'; end if;
@@ -200,7 +200,7 @@ declare denied boolean := false;
 begin
  begin
   update public.training_schedule_slots set planned_for=current_date+3
-  where athlete_id=auth.uid() and planned_for=current_date-2;
+  where athlete_id=auth.uid() and planned_for=(now() at time zone 'America/Fortaleza')::date-2;
  exception when raise_exception then denied := true;
  end;
  if not denied then raise exception 'Past schedule slot was editable'; end if;
