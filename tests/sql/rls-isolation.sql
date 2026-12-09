@@ -204,16 +204,17 @@ VALUES
    '20000000-0000-4000-8000-000000000002',false,true,'active');
 
 INSERT INTO public.training_programs
-  (id,athlete_id,created_by,title,description,status)
+  (id,athlete_id,created_by,title,description,status,source_program_id)
 VALUES
   ('a2000000-0000-4000-8000-000000000001',
    '20000000-0000-4000-8000-000000000001',
    '20000000-0000-4000-8000-000000000002',
-   'Fonte profissional','[MODALIDADE: Funcional]','active'),
+   'Fonte profissional','[MODALIDADE: Funcional]','active',NULL),
   ('a2000000-0000-4000-8000-000000000002',
    '20000000-0000-4000-8000-000000000001',
    '20000000-0000-4000-8000-000000000001',
-   'Programa pessoal','[MODALIDADE: Musculação]','active');
+   'Programa pessoal','[MODALIDADE: Musculação]','active',
+   'a2000000-0000-4000-8000-000000000001');
 
 INSERT INTO public.training_program_versions
   (id,program_id,version_number,created_by,change_note,status)
@@ -279,6 +280,11 @@ BEGIN
   WHERE id='c2000000-0000-4000-8000-000000000001';
   GET DIAGNOSTICS changed_rows = ROW_COUNT;
   IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited source version'; END IF;
+
+  UPDATE public.training_program_versions SET change_note='Alteração indevida'
+  WHERE id='c2000000-0000-4000-8000-000000000002';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited pending source version'; END IF;
 
   BEGIN
     INSERT INTO public.training_program_versions(program_id,version_number,created_by,change_note,status)
