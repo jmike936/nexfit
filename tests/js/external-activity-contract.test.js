@@ -59,6 +59,8 @@ test('cross-provider similarity is only a review candidate and never auto-merges
  assert.equal(candidates[0].requiresAthleteReview,true);
  assert.equal(candidates[0].records.length,2);
  assert.equal(contract.findCrossProviderReviewCandidates(records).length,1);
+ const sameProvider=records.map(record=>({...record,provider:'strava'}));
+ assert.equal(contract.findCrossProviderReviewCandidates(sameProvider).length,0);
 });
 
 test('does not suggest cross-provider matches when key activity facts are missing',()=>{
