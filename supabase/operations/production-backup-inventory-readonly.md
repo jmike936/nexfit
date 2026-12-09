@@ -1,6 +1,6 @@
 # Inventário read-only para backup e restauração — produção NEXFIT
 
-**Data da coleta:** 2026-12-02 UTC  
+**Data da coleta original:** 2026-12-02 UTC; **tracker rechecado:** 2026-12-09 UTC  
 **Projeto:** `gzjikviceevnjjobhtrh` — região `us-east-2`  
 **PostgreSQL:** `17.11.0.011`  
 **Método:** consultas somente leitura via Supabase MCP. Nenhuma exportação, restauração ou escrita foi executada.
@@ -9,10 +9,8 @@
 
 - Projeto reportado como `ACTIVE_HEALTHY`.
 - Organização no plano `Free`; não presumir backup físico/PITR disponível. O caminho documentado é dump lógico externo via CLI e restore local isolado. Não criar branch/projeto pago sem orçamento e aprovação explícitos.
-- O tracker `supabase_migrations.schema_migrations` reporta somente:
-  - `20261127173903_exercise_catalog_purposes`
-  - `20261127174607_exercise_catalog_demonstration_video`
-- O repositório da PR #540 contém 27 arquivos SQL de migration. A diferença permanece sem reconciliação.
+- O tracker `supabase_migrations.schema_migrations` foi rechecado em 2026-12-09 e contém 20 versões (lista completa no relatório `production-migration-history-reconciliation.md`).
+- A main contém 47 arquivos SQL de migration. A diferença literal de versões não prova ausência de efeitos; permanece necessária reconciliação arquivo a arquivo.
 - Edge Functions listadas pelo projeto: nenhuma.
 - Extensões instaladas:
   - `pg_stat_statements 1.11`
@@ -77,4 +75,4 @@ A reconciliação também documenta 18 tabelas públicas com grant SELECT para `
 5. Reexecutar testes RLS/PostgREST e Supabase Advisors no ambiente restaurado.
 6. Documentar rollback e obter aprovação explícita antes de qualquer DDL/DML ou migration repair em produção.
 
-**Status:** inventário read-only concluído; backup ainda não executado; restore ainda não ensaiado; produção sem alterações.
+**Status:** inventário de contagens/Storage/Auth coletado originalmente em 02/12 e tracker rechecado em 09/12 (20 versões). Backup ainda não executado; restore ainda não ensaiado; produção sem alterações. Recoletar todas as contagens imediatamente antes do backup.
