@@ -27,6 +27,7 @@ test('rejects unsupported providers, missing external IDs and timestamps without
  assert.equal(contract.normalizeActivity({...valid,provider:'random'}).reason,'unsupported_provider');
  assert.equal(contract.normalizeActivity({...valid,externalId:' '}).reason,'missing_external_id');
  assert.equal(contract.normalizeActivity({...valid,startedAt:'2026-12-08T10:15:30'}).reason,'invalid_started_at');
+ assert.equal(contract.normalizeActivity({...valid,startedAt:'2026-02-31T10:15:30Z'}).reason,'invalid_started_at');
  assert.equal(contract.normalizeActivity(null).reason,'invalid_input');
 });
 
