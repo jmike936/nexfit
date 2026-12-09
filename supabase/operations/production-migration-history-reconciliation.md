@@ -1,17 +1,35 @@
 # Reconciliação do histórico de migrations — auditoria somente leitura
 
-Data da auditoria: 02/12/2026  
+Data da auditoria: 09/12/2026 (atualização do tracker e findings)  
 Projeto Supabase: NEXFIT Project (`gzjikviceevnjjobhtrh`)  
 Escopo: inventário do histórico e comparação de marcadores do schema; nenhuma escrita executada.
 
 ## Resultado executivo
 
-O tracker remoto `supabase_migrations.schema_migrations` registra somente:
+O tracker remoto `supabase_migrations.schema_migrations` foi reconsultado em 09/12/2026 e registra **20 versões** (não mais as duas observadas em 02/12):
 
 - `20261127173903_exercise_catalog_purposes`
 - `20261127174607_exercise_catalog_demonstration_video`
+- `20261204184250_athlete_assessment_persistence`
+- `20261204185940_assessment_notes_protocol_label`
+- `20261204191101_assessment_party_directory`
+- `20261204192754_assessment_update_rpc`
+- `20261204193435_forearm_circumference_metrics`
+- `20261204221502_progress_photo_view_positions`
+- `20261204223844_athlete_performance_test_results`
+- `20261204224058_performance_test_fk_indexes`
+- `20261206113638_assessment_measurement_preferences`
+- `20261206113903_expand_allowed_measurement_preferences`
+- `20261206114524_professional_assessment_entry`
+- `20261207001710_assessment_schedule_anchor_day`
+- `20261207003214_vbt_set_log_velocity`
+- `20261207103150_20261207004100_session_rpe`
+- `20261207182311_training_schedule_slots`
+- `20261207182313_training_schedule_slots_lock_history`
+- `20261207182315_athlete_time_zone_preferences`
+- `20261207182316_training_schedule_safe_cancel`
 
-O repositório contém 27 arquivos SQL de migrations após a correção do prefixo duplicado. A diferença entre o tracker e o schema real demonstra que a cadeia histórica foi aplicada por caminhos mistos (por exemplo, SQL Editor) ou que o tracker foi parcialmente preenchido. **Não é seguro executar `supabase db push`, reaplicar a cadeia, nem marcar todos os arquivos como aplicados sem uma reconciliação por migration.**
+A main atual contém 47 arquivos SQL, conforme inventário registrado na issue #542. A comparação literal anterior encontrou 33 arquivos sem versão idêntica no tracker e 7 entradas com versões diferentes das migrations equivalentes. Isso é **divergência de nomenclatura/histórico**, não prova isolada de ausência de efeitos. É necessário mapear cada arquivo para sua versão/efeito real e validar dados antes de qualquer `migration repair`. **Não executar `db push`, reaplicar a cadeia ou marcar versões em lote.**
 
 ## Evidências observadas no banco
 
@@ -31,7 +49,7 @@ Esses marcadores comprovam presença de partes do schema, não provam que cada m
 
 ### Divergências e pendências
 
-1. **Histórico incompleto:** 2 versões registradas contra 27 arquivos no repositório.
+1. **Histórico divergente:** 20 versões registradas contra 47 arquivos SQL na main. A diferença literal de prefixos não determina, sozinha, se o efeito de cada migration está presente.
 2. **Hardening de ACLs não está integralmente refletido:** 18 tabelas públicas ainda permitem `SELECT` ao papel `anon`, embora o arquivo versionado `20261124000100_harden_public_schema_privileges.sql` contenha `REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA public FROM anon`. RLS está habilitado, mas a concessão direta diverge do estado esperado pelo arquivo.
 3a. **Capacidade do executor verificada:** a sessão SQL atual é `postgres` (`rolsuper=false`), não é membro de `supabase_admin`; `supabase_admin` existe e é superuser. Portanto, a conexão disponível não consegue alterar com segurança o default ACL desse papel. A migration já emite warning nesse cenário; a correção requer executor autorizado como `supabase_admin` ou procedimento suportado pelo provedor. Não tentar contornar por grants amplos.
 3. **Privilégios padrão do executor:** o default ACL de funções para `supabase_admin` ainda contém `EXECUTE` para `anon` e `authenticated`. A própria migration registra que pode não ter permissão para alterar os defaults desse papel; isso precisa ser resolvido com o papel apropriado, sem ampliar privilégios.
@@ -60,7 +78,7 @@ A migration de RPE/RIR foi renomeada para `20261124170544_optional_set_rpe_rir.s
 6. Depois de resolver o histórico, ensaiar a migration de fork em banco descartável com Auth/PostgREST e repetir o preflight de duplicidades.
 7. Aplicar em produção somente com backup restaurável, rollback documentado e aprovação explícita.
 
-## Inventário adicional para backup e recuperação (02/12/2026)
+## Inventário adicional para backup e recuperação (coleta original 02/12/2026; tracker rechecado 09/12/2026)
 
 A organização Supabase está no plano Free; não presumir backup físico/PITR. O procedimento adotado é exportação lógica via CLI para armazenamento externo criptografado e restore local isolado, sem criar branch/projeto pago.
 
@@ -70,7 +88,7 @@ O inventário read-only complementar está em `supabase/operations/production-ba
 - Contagens de referência: 5 auth.users, 11 programas, 46 sessões, 386 set logs, 197 itens do catálogo e 1 registro em storage.objects.
 - Bucket `athlete-avatars` privado, limite 5 MiB, MIME JPEG/PNG/WebP.
 - Nenhuma Edge Function listada na consulta.
-- Findings Advisor atuais: 1 Leaked Password Protection, 44 RLS initplan, 11 SECURITY DEFINER executáveis por authenticated, 1 search_path mutável, 71 combinações de permissive policies, 20 FKs sem índice e 9 índices sem uso.
+- Findings Advisor atuais: 1 Leaked Password Protection, 44 RLS initplan, 11 SECURITY DEFINER executáveis por authenticated, 1 search_path mutável, 77 combinações de permissive policies, 20 FKs sem índice e 9 índices sem uso.
 
 O runbook foi atualizado para `supabase db dump --db-url` nos três arquivos e conferido com a documentação oficial. O dump não inclui os bytes do Storage nem configurações Auth/plataforma. **Nenhum backup foi executado e nenhum dado foi exportado.**
 
@@ -101,6 +119,10 @@ Consulta read-only `get_issues(type=all, severity=warning)` retornou:
 - 1 função com search_path mutável: `nexfit_cleanup_deleted_workout_activity()`.
 
 Esses findings foram registrados na [issue #541](https://github.com/jmike936/nexfit/issues/541). Não houve alteração de Auth, grants, funções ou policies. Não revogar EXECUTE nem consolidar policies em lote: primeiro classificar cada caso e criar testes equivalentes.
+
+## Rechecagem do tracker — 09/12/2026
+
+A consulta direta `list_migrations` confirmou as 20 versões enumeradas no início deste documento. Não foram executados `db push`, `migration repair`, `apply_migration`, DDL ou DML. Os números antigos de 2 versões/27 arquivos foram substituídos por 20/47; a classificação dos efeitos permanece pendente.
 
 ## Estado operacional
 
