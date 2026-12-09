@@ -17,6 +17,12 @@ ALTER FUNCTION public.nexfit_copy_public_program(uuid)
 ALTER FUNCTION public.nexfit_create_own_program(text, text, text)
   SET search_path = '';
 
+ALTER FUNCTION public.nexfit_create_program_for_athlete(text, text, text)
+  SET search_path = '';
+
+ALTER FUNCTION public.nexfit_request_access_by_email(text)
+  SET search_path = '';
+
 ALTER FUNCTION public.nexfit_log_athlete_assessment_event()
   SET search_path = '';
 
