@@ -160,3 +160,23 @@ A existência de uma conta privada não deve ser revelada a terceiros por mensag
 7. Solicitar aprovação explícita antes de qualquer mudança em produção.
 
 **Até a conclusão dos gates, Comunidade permanece protótipo local, sem backend, sem dados reais e sem persistência.**
+
+
+## 11. Decisões operacionais ainda pendentes (não presumir)
+
+Os itens abaixo precisam de decisão documentada antes do beta. A implementação não deve inventar valores ou transformar ausência de política em permissão implícita.
+
+- [ ] **Retenção e exclusão:** definir prazos por categoria (publicações removidas, denúncias, evidências de moderação, logs de segurança e mídia), base aplicável, responsável e comprovação de exclusão. Até lá, não implementar retenção indefinida.
+- [ ] **Moderação:** definir quem pode moderar, critérios objetivos de ocultação, trilha de auditoria, revisão de acesso privilegiado e procedimento para conflito de interesses.
+- [ ] **Denúncias:** definir categorias, campos mínimos, proteção contra abuso do canal, confirmação neutra, fluxo de triagem e como preservar a identidade do denunciante.
+- [ ] **Prazos de resposta:** estabelecer metas operacionais para triagem, risco iminente, revisão e recurso; não exibir promessa de prazo ao usuário antes de existir capacidade operacional.
+- [ ] **Recurso e transparência:** definir quando o autor é notificado, quais motivos podem ser compartilhados sem expor denunciantes ou sinais antifraude e como solicitar revisão humana.
+- [ ] **Bloqueio:** confirmar o comportamento de descoberta e interação nos dois sentidos (perfil, busca, sugestões, comentários, reações e notificações), inclusive para conteúdos públicos.
+- [ ] **Privacidade do perfil:** decidir quais campos do perfil esportivo são opcionais e visíveis em cada contexto; nome, foto e estatísticas não devem ser tratados como públicos por padrão.
+- [ ] **Mídia:** definir formatos, limites, varredura, remoção, metadados EXIF/GPS, expiração de URLs e tratamento de cópias/miniaturas.
+- [ ] **Abuso e integridade:** definir limites iniciais por ação, detecção de automação, cooldowns e processo de revisão de falsos positivos.
+- [ ] **Atendimento e incidentes:** definir canal de contato, responsável operacional, registro de incidentes e procedimento de contenção/revogação.
+
+### Critério de saída
+
+Cada item deve ter: decisão aprovada pelo responsável do produto, justificativa de privacidade/segurança, comportamento esperado na interface e teste verificável. Itens sem decisão permanecem fora do escopo do beta. Esta lista não autoriza criação de tabelas, políticas, APIs ou alteração no Supabase.
