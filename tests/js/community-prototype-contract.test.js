@@ -65,3 +65,27 @@ test('integration cards distinguish connection state, platform and next technica
   assert.match(html, /Não há sincronização em segundo plano/);
   assert.match(html, /integration-provider-badges/);
 });
+
+
+test('community preview avoids unsafe HTML insertion sinks', () => {
+  assert.doesNotMatch(source, /\\binnerHTML\\b|\\bouterHTML\\b|insertAdjacentHTML|document\\.write\\s*\\(/i);
+  assert.match(source, /node\\.textContent=text/);
+  assert.match(source, /output\\.textContent=value/);
+});
+
+test('illustrative community card uses fixed sample copy and no activity-object serialization', () => {
+  assert.match(source, /Atleta demonstrativo/);
+  assert.match(source, /Treino de força/);
+  assert.match(source, /45 min · duração ilustrativa/);
+  assert.doesNotMatch(source, /JSON\\.stringify|Object\\.assign\\([^)]*activity|\.activity\\b/);
+});
+
+test('community composer stays bounded and explicitly non-publishing', () => {
+  const communityStart = html.indexOf('id="communityPage"');
+  const integrationsStart = html.indexOf('id="integrationsPage"');
+  assert.ok(communityStart >= 0 && integrationsStart > communityStart);
+  const communityMarkup = html.slice(communityStart, integrationsStart);
+  assert.match(communityMarkup, /maxlength="500"/);
+  assert.match(communityMarkup, /não será publicada nem enviada/);
+  assert.match(communityMarkup, /PRÉVIA LOCAL · NÃO PUBLICADA/);
+});
