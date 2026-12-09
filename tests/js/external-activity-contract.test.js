@@ -1,0 +1,76 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const contract=require('../../src/integrations/external-activity-contract.js');
+
+const valid={
+ provider:'strava',externalId:'activity/123',
+ activityType:'Virtual Ride',startedAt:'2026-12-08T10:15:30-03:00',
+ durationSeconds:'3600',distanceMeters:25000,caloriesKcal:520,
+ elevationGainMeters:180,importedAt:'2026-12-08T14:00:00Z',
+ sourceTimezone:'America/Fortaleza'
+};
+
+test('normalizes a provider activity into canonical units and UTC without changing source identity',()=>{
+ const result=contract.normalizeActivity(valid);
+ assert.equal(result.ok,true);
+ assert.deepEqual(result.activity,{
+  provider:'strava',externalId:'activity/123',providerActivityKey:'strava:activity%2F123',
+  activityType:'ride',startedAt:'2026-12-08T13:15:30.000Z',
+  durationSeconds:3600,distanceMeters:25000,caloriesKcal:520,
+  elevationGainMeters:180,importedAt:'2026-12-08T14:00:00.000Z',
+  sourceTimezone:'America/Fortaleza',visibility:'private',published:false
+ });
+});
+
+test('rejects unsupported providers, missing external IDs and timestamps without explicit timezone',()=>{
+ assert.equal(contract.normalizeActivity({...valid,provider:'random'}).reason,'unsupported_provider');
+ assert.equal(contract.normalizeActivity({...valid,externalId:' '}).reason,'missing_external_id');
+ assert.equal(contract.normalizeActivity({...valid,startedAt:'2026-12-08T10:15:30'}).reason,'invalid_started_at');
+ assert.equal(contract.normalizeActivity({...valid,startedAt:'2026-02-31T10:15:30Z'}).reason,'invalid_started_at');
+ assert.equal(contract.normalizeActivity(null).reason,'invalid_input');
+});
+
+test('normalizes unknown activity types to other and invalid optional metrics to null',()=>{
+ const result=contract.normalizeActivity({...valid,activityType:'paragliding',distanceMeters:-3,caloriesKcal:'NaN'});
+ assert.equal(result.ok,true);
+ assert.equal(result.activity.activityType,'other');
+ assert.equal(result.activity.distanceMeters,null);
+ assert.equal(result.activity.caloriesKcal,null);
+});
+
+test('deduplicates only identical provider keys and preserves records from different providers',()=>{
+ const a={providerActivityKey:'strava:123',provider:'strava'};
+ const duplicate={providerActivityKey:'strava:123',provider:'strava',extra:'second copy'};
+ const b={providerActivityKey:'apple_health:123',provider:'apple_health'};
+ const result=contract.deduplicateByProviderKey([a,duplicate,b]);
+ assert.deepEqual(result.unique,[a,b]);
+ assert.deepEqual(result.duplicates,[duplicate]);
+ assert.equal(contract.deduplicateByProviderKey(null).unique.length,0);
+});
+
+test('cross-provider similarity is only a review candidate and never auto-merges records',()=>{
+ const records=[
+  {provider:'strava',activityType:'run',startedAt:'2026-12-08T10:00:10Z',durationSeconds:1800,distanceMeters:5000},
+  {provider:'apple_health',activityType:'run',startedAt:'2026-12-08T10:00:40Z',durationSeconds:1810,distanceMeters:5040}
+ ];
+ const candidates=contract.findCrossProviderReviewCandidates(records);
+ assert.equal(candidates.length,1);
+ assert.equal(candidates[0].requiresAthleteReview,true);
+ assert.equal(candidates[0].records.length,2);
+ assert.equal(contract.findCrossProviderReviewCandidates(records).length,1);
+ const sameProvider=records.map(record=>({...record,provider:'strava'}));
+ assert.equal(contract.findCrossProviderReviewCandidates(sameProvider).length,0);
+});
+
+test('does not suggest cross-provider matches when key activity facts are missing',()=>{
+ assert.equal(contract.buildCrossProviderReviewFingerprint({activityType:'run',startedAt:'2026-12-08T10:00:00Z'}),null);
+ assert.deepEqual(contract.findCrossProviderReviewCandidates([]),[]);
+});
+
+test('exposes a frozen CommonJS and browser-global API with fixed provider/type lists',()=>{
+ assert.equal(globalThis.NexfitExternalActivityContract,contract);
+ assert.equal(Object.isFrozen(contract),true);
+ assert.deepEqual(contract.PROVIDERS,['apple_health','strava','zepp','garmin','health_connect']);
+ assert.ok(contract.ACTIVITY_TYPES.includes('strength'));
+});
