@@ -235,8 +235,8 @@ BEGIN
         AND p.prosecdef
         AND EXISTS (
           SELECT 1
-          FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
-          WHERE setting IN ('search_path=""', 'search_path=')
+          FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS config(setting)
+          WHERE config.setting IN ('search_path=""', 'search_path=')
         )
     ) THEN
       RAISE EXCEPTION 'Function % is not SECURITY DEFINER with an empty search_path', function_signature;
