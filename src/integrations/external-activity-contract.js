@@ -24,7 +24,12 @@
  }
 
  function normalizeStartTime(value){
-  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return null;
+  if(typeof value!=='string')return null;
+  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/);
+  if(!match)return null;
+  const [,year,month,day,hour,minute,second]=match.map(Number);
+  const calendar=new Date(Date.UTC(year,month-1,day,hour,minute,second));
+  if(calendar.getUTCFullYear()!==year||calendar.getUTCMonth()!==month-1||calendar.getUTCDate()!==day||calendar.getUTCHours()!==hour||calendar.getUTCMinutes()!==minute||calendar.getUTCSeconds()!==second)return null;
   const timestamp=Date.parse(value);
   return Number.isFinite(timestamp)?new Date(timestamp).toISOString():null;
  }
