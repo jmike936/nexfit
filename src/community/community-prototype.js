@@ -10,6 +10,7 @@
   partner_access_confirmation_required:'Acesso ao programa de parceiros a confirmar',
   android_native_host_required:'Camada Android nativa necessária'
  };
+ const platformLabel={ios:'iOS',android:'Android',cross_platform:'Multiplataforma'};
  function element(tag,className,text){
   const node=doc.createElement(tag);
   if(className)node.className=className;
@@ -25,14 +26,20 @@
    const card=element('article','integration-provider-card');
    const top=element('div','integration-provider-top');
    const name=element('h3','',provider.name);
-   const status=element('span','integration-status','Em preparação');
-   top.append(name,status);
+   const badges=element('div','integration-provider-badges');
+   const platform=element('span','integration-provider-platform',platformLabel[provider.deviceFamily]||'Multiplataforma');
+   const status=element('span','integration-status','Não conectada');
+   status.setAttribute('aria-label',provider.name+' não está conectada');
+   badges.append(platform,status);
+   top.append(name,badges);
+   const stepLabel=element('p','integration-provider-step-label','Etapa necessária');
    const requirement=element('p','integration-provider-requirement',readinessLabel[provider.readiness]||'Preparação técnica necessária');
    const detail=element('p','integration-provider-detail',provider.nextRequirement);
-   const disabled=element('button','secondary integration-connect-disabled','Conexão indisponível');
+   const disabled=element('button','secondary integration-connect-disabled','Conectar (indisponível)');
    disabled.type='button';disabled.disabled=true;
+   disabled.setAttribute('aria-label','Conectar '+provider.name+' — indisponível nesta versão');
    disabled.setAttribute('aria-describedby','integrationPrototypeNotice');
-   card.append(top,requirement,detail,disabled);
+   card.append(top,stepLabel,requirement,detail,disabled);
    host.append(card);
   });
  }
