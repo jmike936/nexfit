@@ -29,4 +29,5 @@ test('community preview renders user-entered text as text, not markup', () => {
   assert.match(source, /output\.textContent=value/);
   assert.match(source, /kudos\.setAttribute\('aria-pressed'/);
   assert.match(source, /communityClearPreview/);
+  assert.match(source, /Nenhum perfil seguido nesta prévia/);
 });
