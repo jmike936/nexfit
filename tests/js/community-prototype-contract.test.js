@@ -67,17 +67,18 @@ test('integration cards distinguish connection state, platform and next technica
 });
 
 
+
 test('community preview avoids unsafe HTML insertion sinks', () => {
-  assert.doesNotMatch(source, /\\binnerHTML\\b|\\bouterHTML\\b|insertAdjacentHTML|document\\.write\\s*\\(/i);
-  assert.match(source, /node\\.textContent=text/);
-  assert.match(source, /output\\.textContent=value/);
+  assert.doesNotMatch(source, /\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write\s*\(/i);
+  assert.match(source, /node\.textContent=text/);
+  assert.match(source, /output\.textContent=value/);
 });
 
 test('illustrative community card uses fixed sample copy and no activity-object serialization', () => {
   assert.match(source, /Atleta demonstrativo/);
   assert.match(source, /Treino de força/);
   assert.match(source, /45 min · duração ilustrativa/);
-  assert.doesNotMatch(source, /JSON\\.stringify|Object\\.assign\\([^)]*activity|\.activity\\b/);
+  assert.doesNotMatch(source, /JSON\.stringify|Object\.assign\([^)]*activity|\.activity\b/);
 });
 
 test('community composer stays bounded and explicitly non-publishing', () => {
