@@ -53,16 +53,16 @@
   copy.append(element('strong','','Treino de força'),element('small','','45 min · duração ilustrativa'));
   const caption=element('p','community-post-caption','Consistência se constrói treino após treino.');
   const actions=element('div','community-post-actions');
-  const kudos=element('button','secondary community-kudos','♡ Kudos');
-  kudos.type='button';kudos.setAttribute('aria-pressed','false');
-  const note=element('span','community-demo-note','Interação de demonstração; nada será enviado.');
-  kudos.addEventListener('click',()=>{
-   const active=kudos.getAttribute('aria-pressed')!=='true';
-   kudos.setAttribute('aria-pressed',String(active));
-   kudos.textContent=active?'♥ Kudos':'♡ Kudos';
-   kudos.classList.toggle('is-active',active);
+  const celebrate=element('button','secondary community-celebrate','♡ Celebrar');
+  celebrate.type='button';celebrate.setAttribute('aria-pressed','false');
+  const note=element('span','community-demo-note','Apoio demonstrativo; nada será enviado.');
+  celebrate.addEventListener('click',()=>{
+   const active=celebrate.getAttribute('aria-pressed')!=='true';
+   celebrate.setAttribute('aria-pressed',String(active));
+   celebrate.textContent=active?'♥ Celebrar':'♡ Celebrar';
+   celebrate.classList.toggle('is-active',active);
   });
-  actions.append(kudos,note);
+  actions.append(celebrate,note);
   post.append(banner,header,activity,caption,actions);
   host.append(post);
  }
@@ -76,11 +76,11 @@
     item.classList.toggle('active',selected);
     item.setAttribute('aria-selected',String(selected));
    });
-   const following=tab.dataset.communityTab==='following';
+   const following=tab.dataset.communityTab==='connections';
    if(mode)mode.textContent=following
-    ?'Prévia da aba Seguindo — sem perfis ou relações reais.'
-    :'Prévia do feed — conteúdo demonstrativo, sem dados reais.';
-   if(following&&feed){feed.replaceChildren(element('div','empty','Nenhum perfil seguido nesta prévia.'));}
+    ?'Prévia de Conexões — sem perfis ou relações reais.'
+    :'Prévia do mural — conteúdo demonstrativo, sem dados reais.';
+   if(following&&feed){feed.replaceChildren(element('div','empty','Suas conexões aparecerão aqui quando esse recurso estiver disponível.'));}
    else if(feed)renderDemoFeed();
   }));
   const form=doc.getElementById('communityComposer');
