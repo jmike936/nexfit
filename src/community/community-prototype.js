@@ -69,15 +69,19 @@
  function initCommunity(){
   const tabs=[...doc.querySelectorAll('[data-community-tab]')];
   const mode=doc.getElementById('communityFeedMode');
+  const feed=doc.getElementById('communityFeed');
   tabs.forEach(tab=>tab.addEventListener('click',()=>{
    tabs.forEach(item=>{
     const selected=item===tab;
     item.classList.toggle('active',selected);
     item.setAttribute('aria-selected',String(selected));
    });
-   if(mode)mode.textContent=tab.dataset.communityTab==='following'
+   const following=tab.dataset.communityTab==='following';
+   if(mode)mode.textContent=following
     ?'Prévia da aba Seguindo — sem perfis ou relações reais.'
     :'Prévia do feed — conteúdo demonstrativo, sem dados reais.';
+   if(following&&feed){feed.replaceChildren(element('div','empty','Nenhum perfil seguido nesta prévia.'));}
+   else if(feed)renderDemoFeed();
   }));
   const form=doc.getElementById('communityComposer');
   const input=doc.getElementById('communityCaption');
