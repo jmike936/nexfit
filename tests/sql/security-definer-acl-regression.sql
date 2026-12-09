@@ -206,3 +206,41 @@ RESET ROLE;
 RESET request.jwt.claim.sub;
 DROP TABLE pg_temp.athlete_professional_access;
 DROP TABLE pg_temp.training_programs;
+
+
+-- SECURITY DEFINER functions with fully-qualified object references must pin
+-- their function-local search_path to the empty path.
+DO $search_path$
+DECLARE
+  function_signature text;
+BEGIN
+  FOREACH function_signature IN ARRAY ARRAY[
+    'public.activate_workout_plan(uuid)',
+    'public.can_access_workout_plan(uuid,boolean)',
+    'public.nexfit_can_read_program(uuid)',
+    'public.nexfit_confirm_program_version(uuid)',
+    'public.nexfit_copy_public_program(uuid)',
+    'public.nexfit_create_own_program(text,text,text)',
+    'public.nexfit_is_admin()',
+    'public.nexfit_log_athlete_assessment_event()'
+  ] LOOP
+    IF to_regprocedure(function_signature) IS NULL THEN
+      RAISE EXCEPTION 'Required function % is missing', function_signature;
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_proc p
+      WHERE p.oid = to_regprocedure(function_signature)
+        AND p.prosecdef
+        AND EXISTS (
+          SELECT 1
+          FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS setting
+          WHERE setting IN ('search_path=""', 'search_path=')
+        )
+    ) THEN
+      RAISE EXCEPTION 'Function % is not SECURITY DEFINER with an empty search_path', function_signature;
+    END IF;
+  END LOOP;
+END
+$search_path$;
