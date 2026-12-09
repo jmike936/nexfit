@@ -1,14 +1,9 @@
--- Pin the remaining SECURITY DEFINER functions whose relation references
--- are already schema-qualified. This changes function-local configuration only:
--- no function body, owner, ACL, trigger, policy, or data is changed.
+-- Pin SECURITY DEFINER functions that are present in the versioned schema
+-- and already use fully-qualified relation/function references.
+-- This changes function-local configuration only; no bodies, owners, ACLs,
+-- triggers, policies, or data rows are changed.
 
 BEGIN;
-
-ALTER FUNCTION public.activate_workout_plan(uuid)
-  SET search_path = '';
-
-ALTER FUNCTION public.can_access_workout_plan(uuid, boolean)
-  SET search_path = '';
 
 ALTER FUNCTION public.nexfit_can_read_program(uuid)
   SET search_path = '';
