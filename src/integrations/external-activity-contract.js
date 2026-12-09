@@ -94,15 +94,29 @@
  }
 
  function findCrossProviderReviewCandidates(records){
-  const groups=new Map();
-  for(const record of Array.isArray(records)?records:[]){
-   const fingerprint=buildCrossProviderReviewFingerprint(record);
-   if(!fingerprint)continue;
-   const group=groups.get(fingerprint)||[];
-   group.push(record);groups.set(fingerprint,group);
+  const items=Array.isArray(records)?records:[];
+  const candidates=[];
+  for(let i=0;i<items.length;i++){
+   const left=items[i];
+   if(!left||!left.provider||!left.activityType)continue;
+   const leftStart=Date.parse(left.startedAt);
+   const leftDuration=finiteNonNegative(left.durationSeconds);
+   const leftDistance=finiteNonNegative(left.distanceMeters);
+   if(!Number.isFinite(leftStart)||leftDuration===null)continue;
+   for(let j=i+1;j<items.length;j++){
+    const right=items[j];
+    if(!right||!right.provider||right.provider===left.provider||right.activityType!==left.activityType)continue;
+    const rightStart=Date.parse(right.startedAt);
+    const rightDuration=finiteNonNegative(right.durationSeconds);
+    const rightDistance=finiteNonNegative(right.distanceMeters);
+    if(!Number.isFinite(rightStart)||rightDuration===null)continue;
+    if(Math.abs(leftStart-rightStart)>90000||Math.abs(leftDuration-rightDuration)>120)continue;
+    if(leftDistance!==null&&rightDistance!==null&&Math.abs(leftDistance-rightDistance)>150)continue;
+    const fingerprint=[left.activityType,Math.min(leftStart,rightStart),Math.max(leftStart,rightStart)].join('|');
+    candidates.push({fingerprint,records:[left,right],requiresAthleteReview:true});
+   }
   }
-  return [...groups.entries()].filter(([,group])=>new Set(group.map(item=>item.provider)).size>1)
-   .map(([fingerprint,group])=>({fingerprint,records:group.slice(),requiresAthleteReview:true}));
+  return candidates;
  }
 
  return Object.freeze({
