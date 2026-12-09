@@ -10,7 +10,7 @@ test('community and integrations remain explicitly local-only prototypes', () =>
   assert.match(source, /EXEMPLO ILUSTRATIVO/);
   assert.match(source, /Apoio demonstrativo/);
   assert.match(html, /Prévia de interface — sem publicação real/);
-  assert.match(html, /Conexões ainda não disponíveis/);
+  assert.match(html, /Nenhuma integração ativa nesta versão/);
   assert.match(html, /PRÉVIA LOCAL · NÃO PUBLICADA/);
 });
 
@@ -53,4 +53,15 @@ test('community tabs expose the matching view and keep the local composer out of
   assert.match(source, /input\.addEventListener\('input'/);
   assert.match(html, /Prepare uma mensagem/);
   assert.match(html, /Visualizar mensagem/);
+});
+
+
+test('integration cards distinguish connection state, platform and next technical step', () => {
+  assert.match(source, /platformLabel=\{ios:'iOS',android:'Android',cross_platform:'Multiplataforma'\}/);
+  assert.match(source, /'Não conectada'/);
+  assert.match(source, /'Etapa necessária'/);
+  assert.match(source, /'Conectar \(indisponível\)'/);
+  assert.match(source, /disabled\.setAttribute\('aria-label'/);
+  assert.match(html, /Não há sincronização em segundo plano/);
+  assert.match(html, /integration-provider-badges/);
 });
