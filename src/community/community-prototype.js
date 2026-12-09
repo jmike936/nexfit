@@ -3,7 +3,6 @@
  'use strict';
  const doc=root.document;
  if(!doc)return;
- const escapeText=value=>String(value??'');
  const readinessLabel={
   native_host_required:'Camada iOS nativa necessária',
   oauth_backend_and_app_review_required:'OAuth e análise do provedor necessários',
