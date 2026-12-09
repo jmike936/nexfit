@@ -208,15 +208,13 @@ DROP TABLE pg_temp.athlete_professional_access;
 DROP TABLE pg_temp.training_programs;
 
 
--- SECURITY DEFINER functions with fully-qualified object references must pin
--- their function-local search_path to the empty path.
+-- SECURITY DEFINER functions present in the versioned schema and using
+-- fully-qualified references must pin their function-local search_path.
 DO $search_path$
 DECLARE
   function_signature text;
 BEGIN
   FOREACH function_signature IN ARRAY ARRAY[
-    'public.activate_workout_plan(uuid)',
-    'public.can_access_workout_plan(uuid,boolean)',
     'public.nexfit_can_read_program(uuid)',
     'public.nexfit_confirm_program_version(uuid)',
     'public.nexfit_copy_public_program(uuid)',
