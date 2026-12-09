@@ -20,6 +20,8 @@ BEGIN
     'public.nexfit_copy_public_program(uuid)',
     'public.nexfit_create_own_program(text,text,text)',
     'public.nexfit_create_program_for_athlete(text,text,text)',
+    'public.nexfit_request_access_by_email(text)',
+    'public.nexfit_create_program_for_athlete(text,text,text)',
     'public.nexfit_is_admin()',
     'public.nexfit_request_access_by_email(text)',
     'public.share_workout_by_email(uuid,text,text)'
