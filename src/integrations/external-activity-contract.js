@@ -24,7 +24,7 @@
  }
 
  function normalizeStartTime(value){
-  if(typeof value!=='string'||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/.test(value))return null;
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/.test(value))return null;
   const timestamp=Date.parse(value);
   return Number.isFinite(timestamp)?new Date(timestamp).toISOString():null;
  }
@@ -37,7 +37,7 @@
   if(!externalId)return {ok:false,reason:'missing_external_id'};
   const startedAt=normalizeStartTime(input.startedAt);
   if(!startedAt)return {ok:false,reason:'invalid_started_at'};
-  const rawType=String(input.activityType||'other').trim().toLowerCase().replace(/[\\s_-]/g,'');
+  const rawType=String(input.activityType||'other').trim().toLowerCase().replace(/[\s_-]/g,'');
   const activityType=TYPE_ALIASES[rawType]||'other';
   const durationSeconds=finiteNonNegative(input.durationSeconds);
   const distanceMeters=finiteNonNegative(input.distanceMeters);
