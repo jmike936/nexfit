@@ -42,3 +42,15 @@ test('community is a first-class primary destination with its own terminology', 
   assert.doesNotMatch(html, />Feed</);
   assert.doesNotMatch(html, />Seguindo</);
 });
+
+
+test('community tabs expose the matching view and keep the local composer out of connections', () => {
+  assert.match(html, /communityWallTab[^>]*aria-controls="communityFeed"/);
+  assert.match(html, /communityConnectionsTab[^>]*aria-controls="communityFeed"/);
+  assert.match(source, /if\(composer\)composer\.hidden=connections/);
+  assert.match(source, /if\(feedHeading\)feedHeading\.hidden=connections/);
+  assert.match(source, /ArrowRight','ArrowLeft','Home','End/);
+  assert.match(source, /input\.addEventListener\('input'/);
+  assert.match(html, /Prepare uma mensagem/);
+  assert.match(html, /Visualizar mensagem/);
+});
