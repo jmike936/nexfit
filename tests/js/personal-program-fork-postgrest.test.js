@@ -34,9 +34,9 @@ async function request(path, subject, method = 'GET', body = null) {
   const options = { method, headers };
   if (body !== null) {
     headers['content-type'] = 'application/json';
-    headers.prefer = 'return=representation';
     options.body = JSON.stringify(body);
   }
+  if (method !== 'GET') headers.prefer = 'return=representation';
   return fetch(baseUrl + '/' + path, options);
 }
 
@@ -105,8 +105,7 @@ async function expectNoRows(response, label) {
   await expectNoRows(exerciseUpdate, 'assigned exercise update');
 
   const exerciseDelete = await request('training_exercises?id=eq.' + exercise.id, athleteId, 'DELETE');
-  assert.ok([200, 204].includes(exerciseDelete.status), 'assigned exercise delete should be filtered by RLS');
-  if (exerciseDelete.status === 200) assert.deepEqual(await exerciseDelete.json(), [], 'assigned exercise delete must affect no rows');
+  await expectNoRows(exerciseDelete, 'assigned exercise delete');
 
   const blockedWorkoutInsert = await request('training_subworkouts', athleteId, 'POST', {
     version_id: source.current_version_id,
