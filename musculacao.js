@@ -471,10 +471,10 @@
  tab.onclick=go;
  const field=(id,label,placeholder='',type='text')=>renderBasicField(id,label,placeholder,type);
  function shell(title,body){section.classList.remove('training-gallery');section.innerHTML=`<div class="sectionhead"><div><div class="eyebrow">TREINAMENTO DE FORÇA</div><h2>${title}</h2></div><button class="btn alt" id="refresh">Atualizar</button></div>${body}`;const b=$('refresh');if(b)b.onclick=home}
- function updateDashboardWorkoutSuggestion(workout,program,start){
+ function updateDashboardWorkoutSuggestion(workout,program,start,emptyCopy,retry=false){
   const title=$('homeWorkoutName'),copy=$('homeWorkoutProgram'),button=$('startHomeWorkout');
   if(!title||!copy||!button)return;
-  if(!workout){title.textContent='Nenhum treino disponível';copy.textContent='Acesse Meus Treinos para organizar seu programa.';button.textContent='Ver treinos →';button.onclick=()=>go();return}
+  if(!workout){title.textContent='Nenhum treino disponível';copy.textContent=emptyCopy||'Acesse Meus Treinos para organizar seu programa.';button.textContent=retry?'Tentar novamente →':'Ver treinos →';button.onclick=retry?()=>refreshDashboardWorkoutSuggestion(true):()=>go();return}
   title.textContent=normalizeHumanText(workout.title||'Treino');
   copy.textContent=normalizeHumanText(program?.title||'Programa');
   button.textContent='Iniciar treino →';
