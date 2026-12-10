@@ -18,9 +18,13 @@
  });
 
  function finiteNonNegative(value){
-  if(value===null||value===undefined||value==='')return null;
-  const number=Number(value);
-  return Number.isFinite(number)&&number>=0?number:null;
+  if(value===null||value===undefined)return null;
+  if(typeof value==='string'){
+   const normalized=value.trim();
+   if(!/^[+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized))return null;
+   value=Number(normalized);
+  }else if(typeof value!=='number')return null;
+  return Number.isFinite(value)&&value>=0?value:null;
  }
 
  function normalizeStartTime(value){
