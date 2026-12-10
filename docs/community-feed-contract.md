@@ -55,6 +55,32 @@ Rules:
 - Feed queries, profile views, search, counts, notifications, media URLs and pagination cursors must not reveal inaccessible records.
 - A notification must re-check access when read; do not rely on the visibility state captured when it was queued.
 
+## Post lifecycle and revocation
+
+A post has an explicit lifecycle:
+- **Draft:** visible only to its author; excluded from feeds, public profiles, counts and notifications.
+- **Published:** eligible for reads only under its current visibility and the authorization rules above.
+- **Hidden/moderated:** excluded from feeds, profile listings, public counts and new notifications; moderation access is restricted to authorized moderators and the author receives only the status information permitted by policy.
+- **Removed:** no longer readable by other athletes and excluded from feeds, profiles, counts, search and notifications. Retain only the minimum audit/tombstone data required by a documented retention policy.
+
+A visibility reduction (public → followers/private, or followers → private) must revoke access immediately across queries, profile views, search, counts, queued notifications, cached entries and media links. Previously issued media URLs must be short-lived or otherwise revocable; a visibility change must not leave a durable public URL.
+
+## Follow approval and block transitions
+
+For private profiles, follow requests use explicit states: **pending**, **approved**, **rejected** and **cancelled**. Only approved, active relationships grant followers-only access. The owner may approve or reject a pending request; the requester may cancel it. Rejected requests do not grant access and must not create repeated notifications without rate limits.
+
+Blocking either party immediately denies access regardless of public visibility, revokes the effective follow relationship and invalidates pending requests in both directions. Unblocking does not silently restore a previous follow; a new request/approval cycle is required where applicable.
+
+## Source eligibility, deletion and retention
+
+Publishing is allowed only for an activity that is completed and owned by the requesting athlete. Revalidate ownership, completion status and publication eligibility on every create/update operation; do not trust a client-supplied activity ID or a previously cached authorization result. Store a reference to the source plus the approved projection fields, never a serialized session/activity object.
+
+If the source activity is deleted, the post must become unavailable and be removed from feeds, profiles, counts, search and notifications; do not preserve a detached copy of its workout details. Account closure and confirmed moderation removal must follow a documented deletion/retention policy, including removal of media and derived caches. Any retained audit record must be minimized, access-restricted and time-bounded.
+
+## Pagination and secondary surfaces
+
+Cursors are opaque navigation tokens, not authorization grants. Every page must re-evaluate current visibility, follow state, block state and post lifecycle on the server. Client-provided IDs, timestamps or cursor contents must never bypass these checks. Apply the same authorization to counts, search, notifications, reactions, comments and media retrieval; do not infer visibility from feed membership or stale cache entries.
+
 ## Conceptual resource boundaries (not a migration)
 
 - Athlete social settings: profile visibility, follow approval, discoverability, notification preferences.
