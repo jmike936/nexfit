@@ -9,7 +9,7 @@ if(!community)throw new Error('Community page markup not found in index.html');
 async function loadCommunity(page){
  await page.goto('/tests/browser/fixtures/offline-sync.html');
  await page.addStyleTag({content:styles});
- await page.evaluate(markup=>{document.body.innerHTML=markup;},community);
+ await page.evaluate(markup=>{document.body.innerHTML=markup;document.getElementById('communityPage')?.classList.add('active');},community);
  await page.addScriptTag({path:'src/community/community-prototype.js'});
 }
 
@@ -18,7 +18,7 @@ test('community tabs work with real Chromium keyboard and keep panel semantics s
  const wall=page.getByRole('tab',{name:'Mural'});
  const connections=page.getByRole('tab',{name:'Conexões'});
  await expect(wall).toHaveAttribute('aria-selected','true');
- await connections.focus();
+ await wall.focus();
  await page.keyboard.press('ArrowRight');
  await expect(connections).toBeFocused();
  await expect(connections).toHaveAttribute('aria-selected','true');
