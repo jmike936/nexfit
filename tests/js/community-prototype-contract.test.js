@@ -97,3 +97,14 @@ test('community preview never reads sensitive athlete or location fields', () =>
   assert.doesNotMatch(source, sensitiveField);
   assert.doesNotMatch(source, /(?:activity|workout|session)\s*\[\s*['"][^'"]+['"]\s*\]/i);
 });
+
+
+test('community composer preview is local, dismissible, and never submits a post', () => {
+  assert.match(source, /form\.addEventListener\('submit',event=>\{\s*event\.preventDefault\(\)/);
+  assert.match(source, /const value=input\.value\.trim\(\)/);
+  assert.match(source, /if\(!value\)\{preview\.hidden=true;input\.focus\(\);return;\}/);
+  assert.match(source, /output\.textContent=value;\s*preview\.hidden=false/);
+  assert.match(source, /input\.addEventListener\('input',\(\)=>\{if\(!preview\.hidden\)preview\.hidden=true;\}\)/);
+  assert.match(source, /input\.value='';output\.textContent='';preview\.hidden=true;input\.focus\(\)/);
+  assert.doesNotMatch(source, /form\.submit\s*\(|community.*\.insert\s*\(/i);
+});
