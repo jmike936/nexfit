@@ -564,6 +564,13 @@
   })();
   dashboardSuggestionPending={userId:renderUserId,promise:task};
   try{return await task}
+  catch(error){
+   if(isCurrent()){
+    console.warn('Não foi possível atualizar a sugestão de próximo treino',error);
+    updateDashboardWorkoutSuggestion(null,null,null,'Não foi possível carregar a sugestão. Toque para tentar novamente.',true);
+   }
+   return false;
+  }
   finally{if(dashboardSuggestionPending?.promise===task)dashboardSuggestionPending=null}
  }
  window.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion;
