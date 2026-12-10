@@ -90,3 +90,10 @@ test('community composer stays bounded and explicitly non-publishing', () => {
   assert.match(communityMarkup, /não será publicada nem enviada/);
   assert.match(communityMarkup, /PRÉVIA LOCAL · NÃO PUBLICADA/);
 });
+
+
+test('community preview never reads sensitive athlete or location fields', () => {
+  const sensitiveField = /(?:\\.|\\[['"])(?:weight|bodyMeasurements|measurements|sleep|heartRate|heart_rate|hrv|spo2|oxygenSaturation|gps|latitude|longitude|coordinates|privateNotes|medicalNotes|bloodPressure)(?:\\b|['"]\\])/i;
+  assert.doesNotMatch(source, sensitiveField);
+  assert.doesNotMatch(source, /(?:activity|workout|session)\\s*\\[\\s*['"][^'"]+['"]\\s*\\]/i);
+});
