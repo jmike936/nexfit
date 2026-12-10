@@ -75,7 +75,6 @@ test('exposes a frozen CommonJS and browser-global API with fixed provider/type 
  assert.ok(contract.ACTIVITY_TYPES.includes('strength'));
 });
 
-
 test('ignores caller-supplied visibility and excludes sensitive or unapproved source fields',()=>{
  const result=contract.normalizeActivity({
   ...valid,
@@ -110,4 +109,34 @@ test('ignores caller-supplied visibility and excludes sensitive or unapproved so
  assert.equal('privateNotes' in result.activity,false);
  assert.equal('setLogs' in result.activity,false);
  assert.equal('trainingProgram' in result.activity,false);
+});
+
+test('rejects booleans, blank strings and non-decimal strings as optional metrics',()=>{
+ const result=contract.normalizeActivity({
+  ...valid,
+  durationSeconds:true,
+  distanceMeters:'   ',
+  caloriesKcal:'0x20',
+  elevationGainMeters:'Infinity'
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.activity.durationSeconds,null);
+ assert.equal(result.activity.distanceMeters,null);
+ assert.equal(result.activity.caloriesKcal,null);
+ assert.equal(result.activity.elevationGainMeters,null);
+});
+
+test('accepts finite non-negative numeric values and decimal numeric strings',()=>{
+ const result=contract.normalizeActivity({
+  ...valid,
+  durationSeconds:0,
+  distanceMeters:' 1250.5 ',
+  caloriesKcal:'5e2',
+  elevationGainMeters:12.25
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.activity.durationSeconds,0);
+ assert.equal(result.activity.distanceMeters,1250.5);
+ assert.equal(result.activity.caloriesKcal,500);
+ assert.equal(result.activity.elevationGainMeters,12.25);
 });
