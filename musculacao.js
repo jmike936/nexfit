@@ -1811,7 +1811,7 @@ async function loadExerciseCatalog(expectedDb=dbRef()){
    window.resetNexfitExerciseEvolutionUserState?.();
   $('programEditorModal')?.classList.remove('show');
   if(session)persistWorkoutState();
-  plans=[];activeTrainingTab='mine';showArchivedPlans=false;window.__nexfitOfflineMode=false;
+  plans=[];activeTrainingTab='mine';showArchivedPlans=false;window.__nexfitOfflineMode=false;dashboardSuggestionGeneration++;dashboardSuggestionLoadedUserId=null;dashboardSuggestionPending=null;
   ['programList','programManagement','trainingManagement','exerciseEvolution','accessList','notifications'].forEach(id=>{const node=$(id);if(node)node.replaceChildren()});
   restoreGeneration++;restoreAttempted=false;restoreUserId=null;restorePromise=null;
   if(timer)clearInterval(timer);timer=null;activeRest=null;restSnapshot=null;
