@@ -52,6 +52,23 @@ test('home workout recommendation uses the least recently executed workout first
  assert.doesNotMatch(shell,/SEU PRÓXIMO TREINO|next-workout-prompt/);
 });
 
+test('dashboard loads the next-workout suggestion without requiring the athlete to open Treinos',()=>{
+ assert.match(index,/renderAthleteHomeConsistency\(\);window\.refreshDashboardWorkoutSuggestion\?\.\(\)/);
+ assert.match(index,/if\(target==='home'\)window\.refreshDashboardWorkoutSuggestion\?\.\(true\)/);
+ assert.match(shell,/window\.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion/);
+ assert.match(shell,/from\('training_programs'\)\.select\('\*'\)/);
+ assert.match(shell,/from\('training_subworkouts'\)[\s\S]*?from\('training_program_versions'\)/);
+ assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
+ assert.match(shell,/dashboardSuggestionLoadedUserId=renderUserId/);
+});
+
+test('dashboard suggestion leaves loading state on empty programs and offers retry on read errors',()=>{
+ assert.match(shell,/Você ainda não tem um programa ativo com treinos/);
+ assert.match(shell,/Seu programa ativo ainda não possui treinos cadastrados/);
+ assert.match(shell,/Tentar novamente →/);
+ assert.match(shell,/refreshDashboardWorkoutSuggestion\(true\)/);
+});
+
 test('calendar ignores stale month requests after navigation or account changes',()=>{
  assert.match(shell,/activityCalendarRenderGeneration=0/);
  assert.match(shell,/const renderGeneration=\+\+activityCalendarRenderGeneration/);
