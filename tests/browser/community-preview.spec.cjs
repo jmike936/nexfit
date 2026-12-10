@@ -2,8 +2,8 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 const index=fs.readFileSync('index.html','utf8');
-const styles=index.match(/<style>([\s\\S]*?)<\/style>/)?.[1]||'';
-const community=index.match(/<section class="page prototype-page" id="communityPage"[\s\\S]*?<\/section>/)?.[0];
+const styles=index.match(/<style>([\s\S]*?)<\/style>/)?.[1]||'';
+const community=index.match(/<section class="page prototype-page" id="communityPage"[\s\S]*?<\/section>/)?.[0];
 if(!community)throw new Error('Community page markup not found in index.html');
 
 async function loadCommunity(page){
