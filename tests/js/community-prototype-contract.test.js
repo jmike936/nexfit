@@ -121,7 +121,7 @@ test('community tabs and panel preserve accessible tab semantics', () => {
   assert.match(markup, /id="communityFeed" role="tabpanel" aria-labelledby="communityWallTab" aria-live="polite"/);
   assert.match(source, /item\.setAttribute\('aria-selected',String\(selected\)\)/);
   assert.match(source, /item\.tabIndex=selected\?0:-1/);
-  assert.match(source, /tabs\[next\]\.focus\(\)/);
+  assert.match(source, /tabs\[next\]\?\.focus\(\)/);
 });
 
 
