@@ -140,3 +140,46 @@ test('accepts finite non-negative numeric values and decimal numeric strings',()
  assert.equal(result.activity.caloriesKcal,500);
  assert.equal(result.activity.elevationGainMeters,12.25);
 });
+
+
+test('rejects coercible objects, arrays, binary strings and overflowing numeric strings',()=>{
+ const result=contract.normalizeActivity({
+  ...valid,
+  durationSeconds:[1],
+  distanceMeters:{valueOf:()=>2},
+  caloriesKcal:'0b1010',
+  elevationGainMeters:'1e999'
+ });
+ assert.equal(result.ok,true);
+ assert.equal(result.activity.durationSeconds,null);
+ assert.equal(result.activity.distanceMeters,null);
+ assert.equal(result.activity.caloriesKcal,null);
+ assert.equal(result.activity.elevationGainMeters,null);
+});
+
+test('accepts decimal boundary forms but rejects negative and locale-formatted metrics',()=>{
+ const accepted=contract.normalizeActivity({
+  ...valid,
+  durationSeconds:'+1.',
+  distanceMeters:'.5',
+  caloriesKcal:'1e+2',
+  elevationGainMeters:Number.MAX_VALUE
+ });
+ assert.equal(accepted.ok,true);
+ assert.equal(accepted.activity.durationSeconds,1);
+ assert.equal(accepted.activity.distanceMeters,0.5);
+ assert.equal(accepted.activity.caloriesKcal,100);
+ assert.equal(accepted.activity.elevationGainMeters,Number.MAX_VALUE);
+ const rejected=contract.normalizeActivity({
+  ...valid,
+  durationSeconds:'-0.1',
+  distanceMeters:'1,5',
+  caloriesKcal:-1,
+  elevationGainMeters:Infinity
+ });
+ assert.equal(rejected.ok,true);
+ assert.equal(rejected.activity.durationSeconds,null);
+ assert.equal(rejected.activity.distanceMeters,null);
+ assert.equal(rejected.activity.caloriesKcal,null);
+ assert.equal(rejected.activity.elevationGainMeters,null);
+});
