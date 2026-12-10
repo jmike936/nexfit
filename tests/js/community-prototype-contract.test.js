@@ -123,3 +123,10 @@ test('community tabs and panel preserve accessible tab semantics', () => {
   assert.match(source, /item\.tabIndex=selected\?0:-1/);
   assert.match(source, /tabs\[next\]\.focus\(\)/);
 });
+
+
+test('community prototype cannot gain alternate network or browser persistence channels', () => {
+  assert.doesNotMatch(source, /\bWebSocket\b|\bEventSource\b|navigator\.sendBeacon|\bfetch\s*\(|\bXMLHttpRequest\b/i);
+  assert.doesNotMatch(source, /document\.cookie|\bcaches\.open\s*\(|\bCacheStorage\b|serviceWorker\.register|\bBroadcastChannel\b/i);
+  assert.doesNotMatch(source, /\bpostMessage\s*\(/i);
+});
