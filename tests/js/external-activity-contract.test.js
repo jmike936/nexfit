@@ -209,3 +209,32 @@ test('allows review comparison when one provider omits distance but never invent
  assert.equal(candidates[0].requiresAthleteReview,true);
  assert.equal(candidates[0].records[0].distanceMeters,null);
 });
+
+test('cross-provider review rejects unknown providers, unsupported activity types and invalid calendar timestamps',()=>{
+ const validLeft={provider:'strava',activityType:'run',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800,distanceMeters:5000};
+ const validRight={...validLeft,provider:'garmin',startedAt:'2026-12-08T10:00:30Z'};
+ assert.equal(contract.findCrossProviderReviewCandidates([
+  validLeft,{...validRight,provider:'unlisted_provider'}
+ ]).length,0);
+ assert.equal(contract.findCrossProviderReviewCandidates([
+  validLeft,{...validRight,activityType:'unknown_type'}
+ ]).length,0);
+ assert.equal(contract.findCrossProviderReviewCandidates([
+  validLeft,{...validRight,startedAt:'2026-02-31T10:00:30Z'}
+ ]).length,0);
+ assert.equal(contract.findCrossProviderReviewCandidates([
+  {...validLeft,startedAt:'not-a-date'},validRight
+ ]).length,0);
+});
+
+test('cross-provider fingerprint requires a canonical supported activity and valid calendar timestamp',()=>{
+ assert.equal(contract.buildCrossProviderReviewFingerprint({
+  activityType:'unknown_type',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800
+ }),null);
+ assert.equal(contract.buildCrossProviderReviewFingerprint({
+  activityType:'run',startedAt:'2026-02-31T10:00:00Z',durationSeconds:1800
+ }),null);
+ assert.equal(contract.buildCrossProviderReviewFingerprint({
+  activityType:'run',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800
+ }),'run|29707200|30|unknown-distance');
+});
