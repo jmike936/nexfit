@@ -93,7 +93,7 @@ test('community composer stays bounded and explicitly non-publishing', () => {
 
 
 test('community preview never reads sensitive athlete or location fields', () => {
-  const sensitiveField = /(?:\\.|\\[['"])(?:weight|bodyMeasurements|measurements|sleep|heartRate|heart_rate|hrv|spo2|oxygenSaturation|gps|latitude|longitude|coordinates|privateNotes|medicalNotes|bloodPressure)(?:\\b|['"]\\])/i;
+  const sensitiveField = /(?:\.|\[['"])(?:weight|bodyMeasurements|measurements|sleep|heartRate|heart_rate|hrv|spo2|oxygenSaturation|gps|latitude|longitude|coordinates|privateNotes|medicalNotes|bloodPressure)(?:\b|['"]\])/i;
   assert.doesNotMatch(source, sensitiveField);
-  assert.doesNotMatch(source, /(?:activity|workout|session)\\s*\\[\\s*['"][^'"]+['"]\\s*\\]/i);
+  assert.doesNotMatch(source, /(?:activity|workout|session)\s*\[\s*['"][^'"]+['"]\s*\]/i);
 });
