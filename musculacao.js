@@ -484,7 +484,7 @@
  async function refreshDashboardWorkoutSuggestion(force=false){
   if(!$('homeWorkoutName'))return;
   const renderUserId=userRef()?.id,renderDb=dbRef();
-  if(!renderUserId||!renderDb)return;
+  if(!renderUserId||!renderDb){dashboardSuggestionLoadedUserId=null;return}
   if(dashboardSuggestionPending?.userId===renderUserId)return dashboardSuggestionPending.promise;
   if(!force&&dashboardSuggestionLoadedUserId===renderUserId)return;
   const generation=++dashboardSuggestionGeneration;
