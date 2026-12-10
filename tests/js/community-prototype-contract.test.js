@@ -65,3 +65,68 @@ test('integration cards distinguish connection state, platform and next technica
   assert.match(html, /Não há sincronização em segundo plano/);
   assert.match(html, /integration-provider-badges/);
 });
+
+
+
+test('community preview avoids unsafe HTML insertion sinks', () => {
+  assert.doesNotMatch(source, /\binnerHTML\b|\bouterHTML\b|insertAdjacentHTML|document\.write\s*\(/i);
+  assert.match(source, /node\.textContent=text/);
+  assert.match(source, /output\.textContent=value/);
+});
+
+test('illustrative community card uses fixed sample copy and no activity-object serialization', () => {
+  assert.match(source, /Atleta demonstrativo/);
+  assert.match(source, /Treino de força/);
+  assert.match(source, /45 min · duração ilustrativa/);
+  assert.doesNotMatch(source, /JSON\.stringify|Object\.assign\([^)]*activity|\.activity\b/);
+});
+
+test('community composer stays bounded and explicitly non-publishing', () => {
+  const communityStart = html.indexOf('id="communityPage"');
+  const integrationsStart = html.indexOf('id="integrationsPage"');
+  assert.ok(communityStart >= 0 && integrationsStart > communityStart);
+  const communityMarkup = html.slice(communityStart, integrationsStart);
+  assert.match(communityMarkup, /maxlength="500"/);
+  assert.match(communityMarkup, /não será publicada nem enviada/);
+  assert.match(communityMarkup, /PRÉVIA LOCAL · NÃO PUBLICADA/);
+});
+
+
+test('community preview never reads sensitive athlete or location fields', () => {
+  const sensitiveField = /(?:\.|\[['"])(?:weight|bodyMeasurements|measurements|sleep|heartRate|heart_rate|hrv|spo2|oxygenSaturation|gps|latitude|longitude|coordinates|privateNotes|medicalNotes|bloodPressure)(?:\b|['"]\])/i;
+  assert.doesNotMatch(source, sensitiveField);
+  assert.doesNotMatch(source, /(?:activity|workout|session)\s*\[\s*['"][^'"]+['"]\s*\]/i);
+});
+
+
+test('community composer preview is local, dismissible, and never submits a post', () => {
+  assert.match(source, /form\.addEventListener\('submit',event=>\{\s*event\.preventDefault\(\)/);
+  assert.match(source, /const value=input\.value\.trim\(\)/);
+  assert.match(source, /if\(!value\)\{preview\.hidden=true;input\.focus\(\);return;\}/);
+  assert.match(source, /output\.textContent=value;\s*preview\.hidden=false/);
+  assert.match(source, /input\.addEventListener\('input',\(\)=>\{if\(!preview\.hidden\)preview\.hidden=true;\}\)/);
+  assert.match(source, /input\.value='';output\.textContent='';preview\.hidden=true;input\.focus\(\)/);
+  assert.doesNotMatch(source, /form\.submit\s*\(|community.*\.insert\s*\(/i);
+});
+
+
+test('community tabs and panel preserve accessible tab semantics', () => {
+  const communityStart = html.indexOf('id="communityPage"');
+  const integrationsStart = html.indexOf('id="integrationsPage"');
+  assert.ok(communityStart >= 0 && integrationsStart > communityStart);
+  const markup = html.slice(communityStart, integrationsStart);
+  assert.match(markup, /role="tablist"[^>]*aria-label="Seções da comunidade"/);
+  assert.match(markup, /id="communityWallTab"[^>]*role="tab"[^>]*aria-controls="communityFeed"[^>]*aria-selected="true"[^>]*tabindex="0"/);
+  assert.match(markup, /id="communityConnectionsTab"[^>]*role="tab"[^>]*aria-controls="communityFeed"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
+  assert.match(markup, /id="communityFeed" role="tabpanel" aria-labelledby="communityWallTab" aria-live="polite"/);
+  assert.match(source, /item\.setAttribute\('aria-selected',String\(selected\)\)/);
+  assert.match(source, /item\.tabIndex=selected\?0:-1/);
+  assert.match(source, /tabs\[next\]\?\.focus\(\)/);
+});
+
+
+test('community prototype cannot gain alternate network or browser persistence channels', () => {
+  assert.doesNotMatch(source, /\bWebSocket\b|\bEventSource\b|navigator\.sendBeacon|\bfetch\s*\(|\bXMLHttpRequest\b/i);
+  assert.doesNotMatch(source, /document\.cookie|\bcaches\.open\s*\(|\bCacheStorage\b|serviceWorker\.register|\bBroadcastChannel\b/i);
+  assert.doesNotMatch(source, /\bpostMessage\s*\(/i);
+});
