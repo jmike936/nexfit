@@ -42,3 +42,19 @@ test('returns defensive copies and does not expose mutable catalog state',()=>{
  assert.equal(Object.isFrozen(catalog),true);
  assert.equal(globalThis.NexfitIntegrationProviderCatalog,catalog);
 });
+
+
+test('listProviders returns isolated copies without exposing frozen catalog entries',()=>{
+ const providers=catalog.listProviders();
+ providers[0].name='Changed';
+ providers[0].implemented=true;
+ providers[0].connectable=true;
+ providers.pop();
+ const fresh=catalog.listProviders();
+ assert.equal(fresh.length,5);
+ assert.equal(fresh[0].name,'Apple Saúde');
+ assert.equal(fresh[0].implemented,false);
+ assert.equal(fresh[0].connectable,false);
+ assert.equal(catalog.isProviderConnectable('apple_health'),false);
+ assert.equal(Object.isFrozen(catalog.PROVIDERS[0]),true);
+});
