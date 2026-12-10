@@ -54,6 +54,7 @@ test('home workout recommendation uses the least recently executed workout first
 
 test('dashboard loads the next-workout suggestion without requiring the athlete to open Treinos',()=>{
  assert.match(index,/renderAthleteHomeConsistency\(\);window\.refreshDashboardWorkoutSuggestion\?\.\(\)/);
+ assert.match(index,/musculacao\.js\\?v=20261210\.180.*onload=.*refreshDashboardWorkoutSuggestion/);
  assert.match(index,/if\(target==='home'\)window\.refreshDashboardWorkoutSuggestion\?\.\(true\)/);
  assert.match(shell,/window\.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion/);
  assert.match(shell,/from\('training_programs'\)\.select\('\*'\)/);
