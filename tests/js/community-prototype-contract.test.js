@@ -108,3 +108,18 @@ test('community composer preview is local, dismissible, and never submits a post
   assert.match(source, /input\.value='';output\.textContent='';preview\.hidden=true;input\.focus\(\)/);
   assert.doesNotMatch(source, /form\.submit\s*\(|community.*\.insert\s*\(/i);
 });
+
+
+test('community tabs and panel preserve accessible tab semantics', () => {
+  const communityStart = html.indexOf('id="communityPage"');
+  const integrationsStart = html.indexOf('id="integrationsPage"');
+  assert.ok(communityStart >= 0 && integrationsStart > communityStart);
+  const markup = html.slice(communityStart, integrationsStart);
+  assert.match(markup, /role="tablist"[^>]*aria-label="Seções da comunidade"/);
+  assert.match(markup, /id="communityWallTab"[^>]*role="tab"[^>]*aria-controls="communityFeed"[^>]*aria-selected="true"[^>]*tabindex="0"/);
+  assert.match(markup, /id="communityConnectionsTab"[^>]*role="tab"[^>]*aria-controls="communityFeed"[^>]*aria-selected="false"[^>]*tabindex="-1"/);
+  assert.match(markup, /id="communityFeed" role="tabpanel" aria-labelledby="communityWallTab" aria-live="polite"/);
+  assert.match(source, /item\.setAttribute\('aria-selected',String\(selected\)\)/);
+  assert.match(source, /item\.tabIndex=selected\?0:-1/);
+  assert.match(source, /tabs\[next\]\.focus\(\)/);
+});
