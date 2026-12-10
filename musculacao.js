@@ -492,8 +492,10 @@
   const task=(async()=>{
    const offlineKey='nexfit-offline-workouts:'+String(renderUserId);
    const readOffline=()=>{
-    let cached=[];try{const value=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(value))cached=value}catch{}
-    return filterOfflineSnapshotsForPersonalForks(cached,plans,renderUserId);
+    let cached=[],offlinePrograms=plans;
+    try{const value=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(value))cached=value}catch{}
+    if(!offlinePrograms.length){try{const saved=JSON.parse(localStorage.getItem('nexfit-offline-programs:'+String(renderUserId))||'[]');if(Array.isArray(saved))offlinePrograms=saved}catch{}}
+    return filterOfflineSnapshotsForPersonalForks(cached,offlinePrograms,renderUserId);
    };
    if(!navigator.onLine||window.__nexfitOfflineMode){
     const cached=readOffline(),entry=cached[0];
