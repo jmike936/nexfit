@@ -236,5 +236,5 @@ test('cross-provider fingerprint requires a canonical supported activity and val
  }),null);
  assert.equal(contract.buildCrossProviderReviewFingerprint({
   activityType:'run',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800
- }),'run|29707200|30|unknown-distance');
+ }),'run|29945400|30|unknown-distance');
 });
