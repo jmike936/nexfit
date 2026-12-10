@@ -183,3 +183,29 @@ test('accepts decimal boundary forms but rejects negative and locale-formatted m
  assert.equal(rejected.activity.caloriesKcal,null);
  assert.equal(rejected.activity.elevationGainMeters,null);
 });
+
+
+test('applies inclusive cross-provider review thresholds without automatic reconciliation',()=>{
+ const base={provider:'strava',activityType:'run',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800,distanceMeters:5000};
+ const atThreshold={...base,provider:'apple_health',startedAt:'2026-12-08T10:01:30Z',durationSeconds:1920,distanceMeters:5150};
+ const candidates=contract.findCrossProviderReviewCandidates([base,atThreshold]);
+ assert.equal(candidates.length,1);
+ assert.equal(candidates[0].requiresAthleteReview,true);
+ assert.deepEqual(candidates[0].records,[base,atThreshold]);
+ for(const outside of [
+  {...atThreshold,startedAt:'2026-12-08T10:01:31Z'},
+  {...atThreshold,startedAt:'2026-12-08T10:00:00Z',durationSeconds:1921},
+  {...atThreshold,startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800,distanceMeters:5151}
+ ]){
+  assert.equal(contract.findCrossProviderReviewCandidates([base,outside]).length,0);
+ }
+});
+
+test('allows review comparison when one provider omits distance but never invents a distance match',()=>{
+ const left={provider:'strava',activityType:'ride',startedAt:'2026-12-08T10:00:00Z',durationSeconds:3600,distanceMeters:null};
+ const right={provider:'garmin',activityType:'ride',startedAt:'2026-12-08T10:00:30Z',durationSeconds:3650,distanceMeters:42000};
+ const candidates=contract.findCrossProviderReviewCandidates([left,right]);
+ assert.equal(candidates.length,1);
+ assert.equal(candidates[0].requiresAthleteReview,true);
+ assert.equal(candidates[0].records[0].distanceMeters,null);
+});
