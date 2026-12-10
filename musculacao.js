@@ -480,6 +480,91 @@
   button.textContent='Iniciar treino →';
   button.onclick=()=>runWorkoutStart(button,async()=>{if(typeof window.go==='function')window.go('strengthPage');else go();return start()});
  }
+ let dashboardSuggestionGeneration=0,dashboardSuggestionLoadedUserId=null,dashboardSuggestionPending=null;
+ async function refreshDashboardWorkoutSuggestion(force=false){
+  if(!$('homeWorkoutName'))return;
+  const renderUserId=userRef()?.id,renderDb=dbRef();
+  if(!renderUserId||!renderDb)return;
+  if(dashboardSuggestionPending?.userId===renderUserId)return dashboardSuggestionPending.promise;
+  if(!force&&dashboardSuggestionLoadedUserId===renderUserId)return;
+  const generation=++dashboardSuggestionGeneration;
+  const isCurrent=()=>generation===dashboardSuggestionGeneration&&userRef()?.id===renderUserId;
+  const task=(async()=>{
+   const offlineKey='nexfit-offline-workouts:'+String(renderUserId);
+   const readOffline=()=>{
+    let cached=[];try{const value=JSON.parse(localStorage.getItem(offlineKey)||'[]');if(Array.isArray(value))cached=value}catch{}
+    return filterOfflineSnapshotsForPersonalForks(cached,plans,renderUserId);
+   };
+   if(!navigator.onLine||window.__nexfitOfflineMode){
+    const cached=readOffline(),entry=cached[0];
+    if(!isCurrent())return;
+    updateDashboardWorkoutSuggestion(entry?.subworkout,entry?.program,()=>startOfflineWorkout(entry?.subworkout?.id,renderUserId),'Nenhum treino salvo para uso offline.');
+    dashboardSuggestionLoadedUserId=renderUserId;return;
+   }
+   const programsQuery=await renderDb.from('training_programs').select('*').order('updated_at',{ascending:false});
+   if(!isCurrent())return;
+   if(programsQuery.error){
+    const cached=readOffline(),entry=cached[0];
+    updateDashboardWorkoutSuggestion(entry?.subworkout,entry?.program,()=>startOfflineWorkout(entry?.subworkout?.id,renderUserId),'Não foi possível carregar a sugestão. Toque para tentar novamente.',true);
+    return;
+   }
+   const programs=filterProgramsForPersonalForks(programsQuery.data||[],renderUserId).filter(program=>canManageProgramLocally(program)&&program.status==='active'&&program.current_version_id);
+   if(!programs.length){
+    updateDashboardWorkoutSuggestion(null,null,null,'Você ainda não tem um programa ativo com treinos.');
+    dashboardSuggestionLoadedUserId=renderUserId;return;
+   }
+   const versionIds=[...new Set(programs.map(program=>program.current_version_id).filter(Boolean))];
+   const [workoutsQuery,versionsQuery]=await Promise.all([
+    renderDb.from('training_subworkouts').select('id,title,description,position,version_id,identity_id,training_exercises(*)').in('version_id',versionIds).order('position'),
+    renderDb.from('training_program_versions').select('*').in('id',versionIds)
+   ]);
+   if(!isCurrent())return;
+   if(workoutsQuery.error||versionsQuery.error){
+    updateDashboardWorkoutSuggestion(null,null,null,'Não foi possível carregar os treinos. Toque para tentar novamente.',true);return;
+   }
+   const workoutsByVersion=new Map(),versionById=new Map((versionsQuery.data||[]).map(row=>[String(row.id),row]));
+   for(const workout of workoutsQuery.data||[]){
+    const key=String(workout.version_id);
+    if(!workoutsByVersion.has(key))workoutsByVersion.set(key,[]);
+    workoutsByVersion.get(key).push(workout);
+   }
+   const offlineData=buildWorkoutOfflineSnapshots(programs,workoutsByVersion,versionById,readOffline());
+   const workouts=offlineData.workouts;
+   try{localStorage.setItem(offlineKey,JSON.stringify(offlineData.offlineSnapshots))}catch(error){console.warn('Não foi possível atualizar o cache offline do treino',error)}
+   if(!isCurrent())return;
+   if(!workouts.length){
+    updateDashboardWorkoutSuggestion(null,null,null,'Seu programa ativo ainda não possui treinos cadastrados.');
+    dashboardSuggestionLoadedUserId=renderUserId;return;
+   }
+   const activitiesQuery=await renderDb.from('activities').select('activity_date,notes').eq('user_id',renderUserId).eq('sport','Musculação').order('activity_date',{ascending:false}).limit(500);
+   if(!isCurrent())return;
+   if(activitiesQuery.error){
+    updateDashboardWorkoutSuggestion(null,null,null,'Não foi possível consultar seu histórico para sugerir o próximo treino.',true);return;
+   }
+   const activityDateBySession=buildActivityDateBySession(activitiesQuery.data||[]);
+   const sessionIds=[...activityDateBySession.keys()];
+   const history=sessionIds.length?await renderDb.from('training_sessions').select('id,program_id,subworkout_id').eq('athlete_id',renderUserId).eq('status','completed').not('finished_at','is',null).in('id',sessionIds):{data:[],error:null};
+   if(!isCurrent())return;
+   if(history.error){
+    updateDashboardWorkoutSuggestion(null,null,null,'Não foi possível consultar seu histórico para sugerir o próximo treino.',true);return;
+   }
+   const historicalIds=[...new Set((history.data||[]).map(item=>item.subworkout_id).filter(Boolean))];
+   const historicalWorkouts=historicalIds.length?await renderDb.from('training_subworkouts').select('id,title,identity_id').in('id',historicalIds):{data:[],error:null};
+   if(!isCurrent())return;
+   if(historicalWorkouts.error){
+    updateDashboardWorkoutSuggestion(null,null,null,'Não foi possível relacionar seu histórico de treinos.',true);return;
+   }
+   const lastExecution=buildLastExecutionIndex(history.data||[],activityDateBySession,historicalWorkouts.data||[],workoutHistoryKey);
+   sortWorkoutsByLastExecution(workouts,lastExecution,lastExecutionForWorkout);
+   const nextWorkout=workouts[0];
+   updateDashboardWorkoutSuggestion(nextWorkout?.workout,nextWorkout?.program,()=>startListedWorkout(nextWorkout?.program?.id,nextWorkout?.program?.current_version_id,nextWorkout?.workout?.id));
+   dashboardSuggestionLoadedUserId=renderUserId;
+  })();
+  dashboardSuggestionPending={userId:renderUserId,promise:task};
+  try{return await task}
+  finally{if(dashboardSuggestionPending?.promise===task)dashboardSuggestionPending=null}
+ }
+ window.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion;
  async function renderProgramList(){
   const host=$('programList');if(!host)return;
   const renderUserId=userRef()?.id,renderDb=dbRef(),isSameAccount=()=>userRef()?.id===renderUserId;
