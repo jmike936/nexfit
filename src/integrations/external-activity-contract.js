@@ -21,15 +21,15 @@
   if(value===null||value===undefined)return null;
   if(typeof value==='string'){
    const normalized=value.trim();
-   if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalized))return null;
-   value=normalized;
+   if(!/^[+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(normalized))return null;
+   value=Number(normalized);
   }else if(typeof value!=='number')return null;
   return Number.isFinite(value)&&value>=0?value:null;
  }
 
  function normalizeStartTime(value){
   if(typeof value!=='string')return null;
-  const match=value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/);
+  const match=value.match(/^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$/);
   if(!match)return null;
   const [,year,month,day,hour,minute,second]=match.map(Number);
   const calendar=new Date(Date.UTC(year,month-1,day,hour,minute,second));
@@ -46,7 +46,7 @@
   if(!externalId)return {ok:false,reason:'missing_external_id'};
   const startedAt=normalizeStartTime(input.startedAt);
   if(!startedAt)return {ok:false,reason:'invalid_started_at'};
-  const rawType=String(input.activityType||'other').trim().toLowerCase().replace(/[\s_-]/g,'');
+  const rawType=String(input.activityType||'other').trim().toLowerCase().replace(/[\\s_-]/g,'');
   const activityType=TYPE_ALIASES[rawType]||'other';
   const durationSeconds=finiteNonNegative(input.durationSeconds);
   const distanceMeters=finiteNonNegative(input.distanceMeters);
