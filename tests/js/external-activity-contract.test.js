@@ -238,3 +238,26 @@ test('cross-provider fingerprint requires a canonical supported activity and val
   activityType:'run',startedAt:'2026-12-08T10:00:00Z',durationSeconds:1800
  }),'run|29945400|30|unknown-distance');
 });
+
+test('normalizes equivalent timezone offsets before cross-provider comparison and fingerprinting',()=>{
+ const utc={provider:'strava',activityType:'run',startedAt:'2026-12-08T13:00:00Z',durationSeconds:1800,distanceMeters:5000};
+ const offset={...utc,provider:'garmin',startedAt:'2026-12-08T10:00:00-03:00'};
+ const candidates=contract.findCrossProviderReviewCandidates([utc,offset]);
+ assert.equal(candidates.length,1);
+ assert.equal(
+  contract.buildCrossProviderReviewFingerprint(utc),
+  contract.buildCrossProviderReviewFingerprint(offset)
+ );
+});
+
+test('rejects impossible timezone offsets and leap-second timestamps in review fingerprints',()=>{
+ for(const startedAt of [
+  '2026-12-08T10:00:00+25:00',
+  '2026-12-08T10:00:00+01:60',
+  '2026-12-08T10:00:60Z'
+ ]){
+  assert.equal(contract.buildCrossProviderReviewFingerprint({
+   activityType:'run',startedAt,durationSeconds:1800
+  }),null);
+ }
+});
