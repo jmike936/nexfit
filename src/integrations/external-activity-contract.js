@@ -40,9 +40,13 @@
 
  function normalizeActivity(input){
   if(!input||typeof input!=='object'||Array.isArray(input))return {ok:false,reason:'invalid_input'};
-  const provider=String(input.provider||'').trim().toLowerCase();
+  if(typeof input.provider!=='string')return {ok:false,reason:'unsupported_provider'};
+  const provider=input.provider.trim().toLowerCase();
   if(!PROVIDERS.includes(provider))return {ok:false,reason:'unsupported_provider'};
-  const externalId=String(input.externalId??'').trim();
+  const externalIdType=typeof input.externalId;
+  if(externalIdType!=='string'&&externalIdType!=='number')return {ok:false,reason:'invalid_external_id'};
+  if(externalIdType==='number'&&!Number.isSafeInteger(input.externalId))return {ok:false,reason:'invalid_external_id'};
+  const externalId=String(input.externalId).trim();
   if(!externalId)return {ok:false,reason:'missing_external_id'};
   const startedAt=normalizeStartTime(input.startedAt);
   if(!startedAt)return {ok:false,reason:'invalid_started_at'};
