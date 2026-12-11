@@ -31,6 +31,17 @@ test('rejects unsupported providers, missing external IDs and timestamps without
  assert.equal(contract.normalizeActivity(null).reason,'invalid_input');
 });
 
+test('rejects coerced provider and external identifiers while preserving primitive IDs',()=>{
+ for(const provider of [null,{},[],true,123]){
+  assert.equal(contract.normalizeActivity({...valid,provider}).reason,'unsupported_provider');
+ }
+ for(const externalId of [null,{},[],true,()=> '123',Number.MAX_SAFE_INTEGER+1,Infinity]){
+  assert.equal(contract.normalizeActivity({...valid,externalId}).reason,'invalid_external_id');
+ }
+ assert.equal(contract.normalizeActivity({...valid,externalId:123}).activity.externalId,'123');
+ assert.equal(contract.normalizeActivity({...valid,externalId:'  activity-123  '}).activity.externalId,'activity-123');
+});
+
 test('normalizes unknown activity types to other and invalid optional metrics to null',()=>{
  const result=contract.normalizeActivity({...valid,activityType:'paragliding',distanceMeters:-3,caloriesKcal:'NaN'});
  assert.equal(result.ok,true);
