@@ -188,3 +188,190 @@ END $$;
 RESET ROLE;
 
 ROLLBACK;
+
+-- Assigned-program immutability contract.
+-- All fixtures are synthetic and transaction-scoped; the final ROLLBACK preserves the DB.
+BEGIN;
+
+INSERT INTO auth.users(id,email) VALUES
+  ('20000000-0000-4000-8000-000000000001','immutability-athlete@example.test'),
+  ('20000000-0000-4000-8000-000000000002','immutability-professional@example.test');
+
+INSERT INTO public.athlete_professional_access
+  (athlete_id,professional_id,can_view_history,can_manage_programs,status)
+VALUES
+  ('20000000-0000-4000-8000-000000000001',
+   '20000000-0000-4000-8000-000000000002',false,true,'active');
+
+INSERT INTO public.training_programs
+  (id,athlete_id,created_by,title,description,status,source_program_id)
+VALUES
+  ('a2000000-0000-4000-8000-000000000001',
+   '20000000-0000-4000-8000-000000000001',
+   '20000000-0000-4000-8000-000000000002',
+   'Fonte profissional','[MODALIDADE: Funcional]','active',NULL),
+  ('a2000000-0000-4000-8000-000000000002',
+   '20000000-0000-4000-8000-000000000001',
+   '20000000-0000-4000-8000-000000000001',
+   'Programa pessoal','[MODALIDADE: Musculação]','active',
+   'a2000000-0000-4000-8000-000000000001');
+
+INSERT INTO public.training_program_versions
+  (id,program_id,version_number,created_by,change_note,status)
+VALUES
+  ('c2000000-0000-4000-8000-000000000001',
+   'a2000000-0000-4000-8000-000000000001',1,
+   '20000000-0000-4000-8000-000000000002','Fonte inicial','active'),
+  ('c2000000-0000-4000-8000-000000000002',
+   'a2000000-0000-4000-8000-000000000001',2,
+   '20000000-0000-4000-8000-000000000002','Atualização pendente','pending'),
+  ('c2000000-0000-4000-8000-000000000003',
+   'a2000000-0000-4000-8000-000000000002',1,
+   '20000000-0000-4000-8000-000000000001','Programa pessoal','active');
+
+UPDATE public.training_programs
+SET current_version_id = CASE id
+  WHEN 'a2000000-0000-4000-8000-000000000001' THEN 'c2000000-0000-4000-8000-000000000001'::uuid
+  ELSE 'c2000000-0000-4000-8000-000000000003'::uuid
+END;
+
+INSERT INTO public.training_subworkouts(id,version_id,title,position) VALUES
+  ('d2000000-0000-4000-8000-000000000001',
+   'c2000000-0000-4000-8000-000000000001','Treino fonte',1),
+  ('d2000000-0000-4000-8000-000000000002',
+   'c2000000-0000-4000-8000-000000000002','Treino versão pendente',1),
+  ('d2000000-0000-4000-8000-000000000003',
+   'c2000000-0000-4000-8000-000000000003','Treino pessoal',1);
+
+INSERT INTO public.training_exercises(id,subworkout_id,name,position) VALUES
+  ('e2000000-0000-4000-8000-000000000001',
+   'd2000000-0000-4000-8000-000000000001','Exercício fonte',1),
+  ('e2000000-0000-4000-8000-000000000002',
+   'd2000000-0000-4000-8000-000000000002','Exercício versão pendente',1),
+  ('e2000000-0000-4000-8000-000000000003',
+   'd2000000-0000-4000-8000-000000000003','Exercício pessoal',1);
+
+GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT,INSERT,UPDATE,DELETE ON
+  public.athlete_professional_access,
+  public.training_programs,
+  public.training_program_versions,
+  public.training_subworkouts,
+  public.training_exercises,
+  public.training_sessions
+TO authenticated;
+
+-- Athlete can read and start the assigned source, but cannot mutate any source rows.
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000001';
+DO $immutability$
+DECLARE changed_rows integer; denied boolean := false;
+BEGIN
+  IF NOT public.nexfit_can_read_program('a2000000-0000-4000-8000-000000000001') THEN
+    RAISE EXCEPTION 'Athlete lost read access to the assigned source';
+  END IF;
+
+  UPDATE public.training_programs SET title='Alteração indevida'
+  WHERE id='a2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited professional-authored source program'; END IF;
+
+  UPDATE public.training_program_versions SET change_note='Alteração indevida'
+  WHERE id='c2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited source version'; END IF;
+
+  UPDATE public.training_program_versions SET change_note='Alteração indevida'
+  WHERE id='c2000000-0000-4000-8000-000000000002';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited pending source version'; END IF;
+
+  BEGIN
+    INSERT INTO public.training_program_versions(program_id,version_number,created_by,change_note,status)
+    VALUES ('a2000000-0000-4000-8000-000000000001',3,auth.uid(),'Versão não autorizada','pending');
+  EXCEPTION WHEN insufficient_privilege THEN denied := true;
+  END;
+  IF NOT denied THEN RAISE EXCEPTION 'Athlete created a version on professional-authored source'; END IF;
+
+  UPDATE public.training_subworkouts SET title='Alteração indevida'
+  WHERE id='d2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited source subworkout'; END IF;
+
+  DELETE FROM public.training_subworkouts WHERE id='d2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete deleted source subworkout'; END IF;
+
+  UPDATE public.training_exercises SET name='Alteração indevida'
+  WHERE id='e2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete edited source exercise'; END IF;
+
+  DELETE FROM public.training_exercises WHERE id='e2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 0 THEN RAISE EXCEPTION 'Athlete deleted source exercise'; END IF;
+
+  -- The athlete can still edit a program and its contents that they created themselves.
+  UPDATE public.training_programs SET title='Programa pessoal atualizado'
+  WHERE id='a2000000-0000-4000-8000-000000000002';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Athlete lost edit access to own program'; END IF;
+
+  UPDATE public.training_subworkouts SET title='Treino pessoal atualizado'
+  WHERE id='d2000000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Athlete lost edit access to own subworkout'; END IF;
+
+  UPDATE public.training_exercises SET name='Exercício pessoal atualizado'
+  WHERE id='e2000000-0000-4000-8000-000000000003';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Athlete lost edit access to own exercise'; END IF;
+
+  -- Confirmation remains available through the intended RPC, not direct table writes.
+  PERFORM public.nexfit_confirm_program_version('c2000000-0000-4000-8000-000000000002');
+  IF NOT EXISTS (
+    SELECT 1 FROM public.training_programs
+    WHERE id='a2000000-0000-4000-8000-000000000001'
+      AND current_version_id='c2000000-0000-4000-8000-000000000002'
+  ) THEN RAISE EXCEPTION 'Athlete could not confirm assigned program version through RPC'; END IF;
+
+  -- Read permission continues to authorize starting a session for the assigned source.
+  INSERT INTO public.training_sessions
+    (id,athlete_id,program_id,version_id,subworkout_id)
+  VALUES
+    ('f2000000-0000-4000-8000-000000000001',
+     auth.uid(),'a2000000-0000-4000-8000-000000000001',
+     'c2000000-0000-4000-8000-000000000002',
+     'd2000000-0000-4000-8000-000000000002');
+END
+$immutability$;
+RESET ROLE;
+
+-- The linked professional retains the management path for the source they authored.
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '20000000-0000-4000-8000-000000000002';
+DO $professional$
+DECLARE changed_rows integer;
+BEGIN
+  UPDATE public.training_programs SET title='Fonte gerenciada pelo profissional'
+  WHERE id='a2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Authorized professional lost source program management'; END IF;
+
+  UPDATE public.training_subworkouts SET title='Treino gerenciado pelo profissional'
+  WHERE id='d2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Authorized professional lost subworkout management'; END IF;
+
+  UPDATE public.training_exercises SET name='Exercício gerenciado pelo profissional'
+  WHERE id='e2000000-0000-4000-8000-000000000001';
+  GET DIAGNOSTICS changed_rows = ROW_COUNT;
+  IF changed_rows <> 1 THEN RAISE EXCEPTION 'Authorized professional lost exercise management'; END IF;
+
+  INSERT INTO public.training_program_versions(program_id,version_number,created_by,change_note,status)
+  VALUES ('a2000000-0000-4000-8000-000000000001',3,auth.uid(),'Nova versão profissional','pending');
+END
+$professional$;
+RESET ROLE;
+
+ROLLBACK;
