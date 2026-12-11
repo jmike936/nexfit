@@ -2312,12 +2312,16 @@ $('finishWorkout').onclick=async()=>{const unfinished=sessionExerciseRows.map((_
    if(!hasSetLog(row.exercise_id,row.set_number,sessionSetLogs))sessionSetLogs.push(row);
    delete sessionVelocityDrafts[item.exercise.id+':'+(item.setIndex+1)];
    skippedSetKeys.delete(item.exercise.id+':'+(item.setIndex+1));if(!persistWorkoutState())throw new Error('Não há espaço disponível para guardar o treino neste aparelho.');
+   // O timer de descanso depende apenas do registro local já persistido. Não aguarde
+   // a latência de rede (upsert + leitura de confirmação) para iniciar a contagem.
+   if(!isCurrent())return;
+   continueAfterRecordedSet(item);
    if(navigator.onLine&&!session.localOnly){
     try{
      const savedRow=await saveSetLogOnce(row,db);
      if(!isCurrent())return;
      sessionSetLogs=sessionSetLogs.map(x=>x.exercise_id===savedRow.exercise_id&&Number(x.set_number)===Number(savedRow.set_number)?savedRow:x);
-     setExecutionFeedback('Série registrada e sincronizada. Preparando o descanso…','success');
+     setExecutionFeedback('Série registrada e sincronizada.','success');
     }catch{if(!isCurrent())return;setExecutionFeedback('Série guardada neste aparelho; sincronização pendente.','success')}
    }else setExecutionFeedback('Série guardada neste aparelho; será sincronizada quando a conexão voltar.','success');
    if(!isCurrent())return;
