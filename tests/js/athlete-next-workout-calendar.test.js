@@ -16,7 +16,7 @@ test('activity calendar module loads before the strength shell and is cached by 
  assert.ok(index.includes('src="'+modulePath+'"'));
  assert.ok(index.indexOf('src="'+modulePath+'"')<index.indexOf('src="'+strengthPath+'"'));
  assert.ok(serviceWorker.includes("'"+modulePath+"'"));
- assert.match(serviceWorker,/nexfit-app-shell-v305/);
+ assert.match(serviceWorker,/nexfit-app-shell-v306/);
 });
 
 test('training tab presents historical calendar instead of future planning',()=>{
@@ -54,13 +54,25 @@ test('home workout recommendation uses the least recently executed workout first
 
 test('dashboard loads the next-workout suggestion without requiring the athlete to open Treinos',()=>{
  assert.match(index,/renderAthleteHomeConsistency\(\);window\.refreshDashboardWorkoutSuggestion\?\.\(\)/);
- assert.ok(index.includes('musculacao.js?v=20261210.180" onload="window.refreshDashboardWorkoutSuggestion?.()'));
+ assert.ok(index.includes('musculacao.js?v='+release.build+'" onload="window.refreshDashboardWorkoutSuggestion?.()'));
  assert.match(index,/if\(target==='home'\)window\.refreshDashboardWorkoutSuggestion\?\.\(true\)/);
  assert.match(shell,/window\.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion/);
  assert.match(shell,/from\('training_programs'\)\.select\('\*'\)/);
  assert.match(shell,/from\('training_subworkouts'\)[\s\S]*?from\('training_program_versions'\)/);
  assert.match(shell,/sortWorkoutsByLastExecution\(workouts,lastExecution,lastExecutionForWorkout\)/);
  assert.match(shell,/dashboardSuggestionLoadedUserId=renderUserId/);
+});
+
+test('dashboard program query hydrates the shared program cache before the home card can start a workout',()=>{
+ const loader=shell.slice(shell.indexOf('async function refreshDashboardWorkoutSuggestion'),shell.indexOf('window.refreshDashboardWorkoutSuggestion=refreshDashboardWorkoutSuggestion'));
+ const hydration=loader.indexOf('plans=Array.isArray(programsQuery.data)?programsQuery.data:[]');
+ const selection=loader.indexOf('filterProgramsForPersonalForks(plans,renderUserId)');
+ const suggestion=loader.indexOf('updateDashboardWorkoutSuggestion(nextWorkout?.workout,nextWorkout?.program');
+ assert.ok(hydration>=0,'the home suggestion must hydrate the shared plans state');
+ assert.ok(selection>hydration,'program filtering must use the hydrated state');
+ assert.ok(suggestion>selection,'the card must be wired only after programs are available');
+ assert.match(loader,/nexfit-offline-programs:'\+String\(renderUserId\)/);
+ assert.match(shell,/plans\.find\(p=>String\(p\.id\)===String\(programId\)&&canManageProgramLocally\(p\)&&p\.status==='active'\)/);
 });
 
 test('dashboard suggestion leaves loading state on empty programs and offers retry on read errors',()=>{
