@@ -510,7 +510,12 @@
     updateDashboardWorkoutSuggestion(entry?.subworkout,entry?.program,()=>startOfflineWorkout(entry?.subworkout?.id,renderUserId),'Não foi possível carregar a sugestão. Toque para tentar novamente.',true);
     return;
    }
-   const programs=filterProgramsForPersonalForks(programsQuery.data||[],renderUserId).filter(program=>canManageProgramLocally(program)&&program.status==='active'&&program.current_version_id);
+   // A sugestão da Home também hidrata o estado compartilhado usado por startListedWorkout.
+   // Sem isso, o card exibe o treino consultado, mas a execução falha se a aba Treinos
+   // ainda não tiver carregado `plans` nesta sessão do aplicativo.
+   plans=Array.isArray(programsQuery.data)?programsQuery.data:[];
+   try{localStorage.setItem('nexfit-offline-programs:'+String(renderUserId),JSON.stringify(plans))}catch(error){console.warn('Não foi possível guardar os programas offline',error)}
+   const programs=filterProgramsForPersonalForks(plans,renderUserId).filter(program=>canManageProgramLocally(program)&&program.status==='active'&&program.current_version_id);
    if(!programs.length){
     updateDashboardWorkoutSuggestion(null,null,null,'Você ainda não tem um programa ativo com treinos.');
     dashboardSuggestionLoadedUserId=renderUserId;return;
