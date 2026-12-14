@@ -82,8 +82,10 @@
  }
 
  function buildCrossProviderReviewFingerprint(record){
-  if(!record||!record.startedAt||!record.activityType)return null;
-  const start=Date.parse(record.startedAt);
+  if(!record||!ACTIVITY_TYPES.includes(record.activityType))return null;
+  const normalizedStart=normalizeStartTime(record.startedAt);
+  if(!normalizedStart)return null;
+  const start=Date.parse(normalizedStart);
   if(!Number.isFinite(start))return null;
   const duration=finiteNonNegative(record.durationSeconds);
   const distance=finiteNonNegative(record.distanceMeters);
@@ -102,15 +104,19 @@
   const candidates=[];
   for(let i=0;i<items.length;i++){
    const left=items[i];
-   if(!left||!left.provider||!left.activityType)continue;
-   const leftStart=Date.parse(left.startedAt);
+   if(!left||!PROVIDERS.includes(left.provider)||!ACTIVITY_TYPES.includes(left.activityType))continue;
+   const normalizedLeftStart=normalizeStartTime(left.startedAt);
+   if(!normalizedLeftStart)continue;
+   const leftStart=Date.parse(normalizedLeftStart);
    const leftDuration=finiteNonNegative(left.durationSeconds);
    const leftDistance=finiteNonNegative(left.distanceMeters);
    if(!Number.isFinite(leftStart)||leftDuration===null)continue;
    for(let j=i+1;j<items.length;j++){
     const right=items[j];
-    if(!right||!right.provider||right.provider===left.provider||right.activityType!==left.activityType)continue;
-    const rightStart=Date.parse(right.startedAt);
+    if(!right||!PROVIDERS.includes(right.provider)||right.provider===left.provider||right.activityType!==left.activityType)continue;
+    const normalizedRightStart=normalizeStartTime(right.startedAt);
+    if(!normalizedRightStart)continue;
+    const rightStart=Date.parse(normalizedRightStart);
     const rightDuration=finiteNonNegative(right.durationSeconds);
     const rightDistance=finiteNonNegative(right.distanceMeters);
     if(!Number.isFinite(rightStart)||rightDuration===null)continue;
