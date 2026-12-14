@@ -261,3 +261,41 @@ test('rejects impossible timezone offsets and leap-second timestamps in review f
   }),null);
  }
 });
+
+test('rejects coerced provider and external identity values',()=>{
+ for(const provider of [null,123,{},['strava'],true]){
+  assert.equal(contract.normalizeActivity({...valid,provider}).reason,'unsupported_provider');
+ }
+ for(const externalId of [null,undefined,{},[],true,false,-1,1.5,Number.MAX_SAFE_INTEGER+1,'\uD800']){
+  assert.equal(contract.normalizeActivity({...valid,externalId}).reason,'invalid_external_id');
+ }
+ assert.equal(contract.normalizeActivity({...valid,externalId:'   '}).reason,'missing_external_id');
+});
+
+test('preserves supported textual and safe integer external identities',()=>{
+ const textual=contract.normalizeActivity({...valid,externalId:'  activity/456  '});
+ assert.equal(textual.ok,true);
+ assert.equal(textual.activity.externalId,'activity/456');
+ const numeric=contract.normalizeActivity({...valid,externalId:9007199254740991});
+ assert.equal(numeric.ok,true);
+ assert.equal(numeric.activity.externalId,'9007199254740991');
+});
+
+
+test('does not coerce non-string activity types or invoke caller conversion hooks',()=>{
+ const hostile={toString(){throw new Error('must not be called')}};
+ for(const activityType of [hostile,[],123,true]){
+  const result=contract.normalizeActivity({...valid,activityType});
+  assert.equal(result.ok,true);
+  assert.equal(result.activity.activityType,'other');
+ }
+});
+
+
+test('does not resolve inherited object property names as activity types',()=>{
+ for(const activityType of ['constructor','__proto__','toString','hasOwnProperty']){
+  const result=contract.normalizeActivity({...valid,activityType});
+  assert.equal(result.ok,true);
+  assert.equal(result.activity.activityType,'other');
+ }
+});

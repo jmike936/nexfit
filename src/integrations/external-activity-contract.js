@@ -40,14 +40,20 @@
 
  function normalizeActivity(input){
   if(!input||typeof input!=='object'||Array.isArray(input))return {ok:false,reason:'invalid_input'};
-  const provider=String(input.provider||'').trim().toLowerCase();
+  // Identifiers are untrusted provider input: never coerce objects, arrays or booleans.
+  if(typeof input.provider!=='string')return {ok:false,reason:'unsupported_provider'};
+  const provider=input.provider.trim().toLowerCase();
   if(!PROVIDERS.includes(provider))return {ok:false,reason:'unsupported_provider'};
-  const externalId=String(input.externalId??'').trim();
+  const rawExternalId=input.externalId;
+  if(typeof rawExternalId!=='string'&&!(typeof rawExternalId==='number'&&Number.isSafeInteger(rawExternalId)&&rawExternalId>=0))return {ok:false,reason:'invalid_external_id'};
+  const externalId=String(rawExternalId).trim();
   if(!externalId)return {ok:false,reason:'missing_external_id'};
+  let providerActivityKey;
+  try{providerActivityKey=provider+':'+encodeURIComponent(externalId)}catch{return {ok:false,reason:'invalid_external_id'}}
   const startedAt=normalizeStartTime(input.startedAt);
   if(!startedAt)return {ok:false,reason:'invalid_started_at'};
-  const rawType=String(input.activityType||'other').trim().toLowerCase().replace(/[\s_-]/g,'');
-  const activityType=TYPE_ALIASES[rawType]||'other';
+  const rawType=(typeof input.activityType==='string'?input.activityType:'other').trim().toLowerCase().replace(/[\s_-]/g,'');
+  const activityType=Object.prototype.hasOwnProperty.call(TYPE_ALIASES,rawType)?TYPE_ALIASES[rawType]:'other';
   const durationSeconds=finiteNonNegative(input.durationSeconds);
   const distanceMeters=finiteNonNegative(input.distanceMeters);
   const caloriesKcal=finiteNonNegative(input.caloriesKcal);
@@ -55,7 +61,7 @@
   return {ok:true,activity:Object.freeze({
    provider,
    externalId,
-   providerActivityKey:provider+':'+encodeURIComponent(externalId),
+   providerActivityKey,
    activityType,
    startedAt,
    durationSeconds,
