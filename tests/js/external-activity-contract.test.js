@@ -35,7 +35,7 @@ test('rejects coerced provider and external identifiers while preserving primiti
  for(const provider of [null,{},[],true,123]){
   assert.equal(contract.normalizeActivity({...valid,provider}).reason,'unsupported_provider');
  }
- for(const externalId of [null,{},[],true,()=> '123',Number.MAX_SAFE_INTEGER+1,Infinity]){
+ for(const externalId of [null,{},[],true,()=> '123',Number.MAX_SAFE_INTEGER+1,Infinity,-1]){
   assert.equal(contract.normalizeActivity({...valid,externalId}).reason,'invalid_external_id');
  }
  assert.equal(contract.normalizeActivity({...valid,externalId:123}).activity.externalId,'123');
