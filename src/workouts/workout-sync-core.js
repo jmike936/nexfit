@@ -80,18 +80,10 @@
    notes:row.notes??null,completed_at:row.completed_at||fallbackCompletedAt||new Date().toISOString(),...(Array.isArray(row.velocity_reps)&&row.velocity_reps.length?{velocity_reps:row.velocity_reps,velocity_source:row.velocity_source}: {})
   }));
  }
- function resolveWorkoutActivityPeriod(pendingSession,logs=[]){
+ function resolveWorkoutActivityPeriod(pendingSession){
   if(pendingSession?.status==='in_progress'&&!pendingSession?.finished_at)return null;
-  const sessionStart=Date.parse(pendingSession?.started_at||'');
-  const sessionFinish=Date.parse(pendingSession?.finished_at||'');
-  const completed=(Array.isArray(logs)?logs:[])
-   .filter(row=>row&&row.notes!=='Série pulada pelo atleta'&&row.completed_at&&Number.isFinite(Date.parse(row.completed_at)))
-   .map(row=>Date.parse(row.completed_at)).sort((a,b)=>a-b);
-  const idleBoundaryThreshold=60*60*1000;
-  const firstSet=completed[0],lastSet=completed[completed.length-1];
-  const hasSetRange=completed.length>=2&&lastSet>firstSet;
-  const started=Number.isFinite(sessionStart)?(hasSetRange&&firstSet-sessionStart>idleBoundaryThreshold?firstSet:sessionStart):firstSet;
-  const finished=Number.isFinite(sessionFinish)?(hasSetRange&&sessionFinish-lastSet>idleBoundaryThreshold?lastSet:sessionFinish):lastSet;
+  const started=Date.parse(pendingSession?.started_at||'');
+  const finished=Date.parse(pendingSession?.finished_at||'');
   if(!Number.isFinite(started)||!Number.isFinite(finished)||finished<=started)return null;
   return {startedAt:new Date(started).toISOString(),finishedAt:new Date(finished).toISOString()};
  }
