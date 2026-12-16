@@ -61,3 +61,10 @@ Atualizada em 23/11/2026. Esta revisão inspeciona SQL, ordem de dependências, 
 - Preferir rollback por reversão do código consumidor e manutenção de colunas/tabelas aditivas. Não remover dados, aliases, identidades, colunas ou relações como rollback genérico.
 - Antes de um executor automático, criar testes de reprodução do zero em PostgreSQL/Supabase descartável, testar reexecução, conferir FKs, validar políticas com usuários distintos e comparar contagens de sessões/séries.
 - Esta auditoria não declara a sequência pronta para execução automática nem valida a segurança completa do RLS.
+
+## Adendo — colisão de versão de migration
+
+- `20261124000100_harden_public_schema_privileges.sql` e `20261124000100_optional_set_rpe_rir.sql` compartilhavam o mesmo prefixo de versão.
+- O arquivo de RPE/RIR foi renomeado para `20261124170544_optional_set_rpe_rir.sql`, preservando o conteúdo SQL byte a byte e usando o timestamp do commit original.
+- O workflow PostgreSQL agora valida prefixos únicos e executa a suíte em PostgreSQL 16 e 17.
+- Esta correção é somente no repositório/CI. Não altera o tracker remoto nem autoriza aplicar migrations em produção; a reconciliação #542 continua obrigatória.

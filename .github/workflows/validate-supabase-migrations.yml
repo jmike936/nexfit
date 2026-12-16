@@ -8,10 +8,15 @@ on:
       - '.github/workflows/validate-supabase-migrations.yml'
 jobs:
   postgres-smoke:
+    name: PostgreSQL ${{ matrix.postgres-version }} smoke
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres-version: ['16', '17']
     services:
       postgres:
-        image: postgres:16
+        image: postgres:${{ matrix.postgres-version }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: nexfit_test
@@ -38,6 +43,13 @@ jobs:
           set -euo pipefail
           mapfile -t migrations < <(find supabase/migrations -maxdepth 1 -type f -name '*.sql' ! -name 'AUDIT.md' | sort)
           test "${#migrations[@]}" -gt 0
+          versions=$(printf '%s\n' "${migrations[@]##*/}" | sed 's/_.*//' | sort)
+          duplicates=$(printf '%s\n' "$versions" | uniq -d)
+          if [[ -n "$duplicates" ]]; then
+            echo "Duplicate Supabase migration versions detected:"
+            printf '%s\n' "$duplicates"
+            exit 1
+          fi
           for migration in "${migrations[@]}"; do
             echo "::group::${migration}"
             psql -v ON_ERROR_STOP=1 -f "${migration}"
