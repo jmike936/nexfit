@@ -19,9 +19,7 @@ BEGIN
     'public.nexfit_confirm_program_version(uuid)',
     'public.nexfit_copy_public_program(uuid)',
     'public.nexfit_create_own_program(text,text,text)',
-    'public.nexfit_create_program_for_athlete(text,text,text)',
     'public.nexfit_is_admin()',
-    'public.nexfit_request_access_by_email(text)',
     'public.share_workout_by_email(uuid,text,text)'
   ] LOOP
     IF to_regprocedure(function_signature) IS NULL THEN
@@ -206,3 +204,69 @@ RESET ROLE;
 RESET request.jwt.claim.sub;
 DROP TABLE pg_temp.athlete_professional_access;
 DROP TABLE pg_temp.training_programs;
+
+-- SECURITY DEFINER functions present in the versioned schema and using
+-- fully-qualified references must pin their function-local search_path.
+DO $search_path$
+DECLARE
+  function_signature text;
+BEGIN
+  FOREACH function_signature IN ARRAY ARRAY[
+    'public.nexfit_can_read_program(uuid)',
+    'public.nexfit_confirm_program_version(uuid)',
+    'public.nexfit_copy_public_program(uuid)',
+    'public.nexfit_create_own_program(text,text,text)',
+    'public.nexfit_create_program_for_athlete(text,text,text)',
+    'public.nexfit_request_access_by_email(text)',
+    'public.nexfit_log_athlete_assessment_event()'
+  ] LOOP
+    IF to_regprocedure(function_signature) IS NULL THEN
+      RAISE EXCEPTION 'Required function % is missing', function_signature;
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_proc p
+      WHERE p.oid = to_regprocedure(function_signature)
+        AND p.prosecdef
+        AND EXISTS (
+          SELECT 1
+          FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS config(setting)
+          WHERE config.setting IN ('search_path=""', 'search_path=')
+        )
+    ) THEN
+      RAISE EXCEPTION 'Function % is not SECURITY DEFINER with an empty search_path', function_signature;
+    END IF;
+  END LOOP;
+END
+$search_path$;
+
+-- Legacy functions are optional in clean installs. If a legacy signature exists
+-- (as it does in upgraded production databases), require SECURITY DEFINER and
+-- a pinned empty search_path after the conditional hardening migration.
+DO $legacy_search_path$
+DECLARE
+  function_signature text;
+BEGIN
+  FOREACH function_signature IN ARRAY ARRAY[
+    'public.activate_workout_plan(uuid)',
+    'public.can_access_workout_plan(uuid,boolean)',
+    'public.nexfit_is_admin()',
+    'public.share_workout_by_email(uuid,text,text)'
+  ] LOOP
+    IF to_regprocedure(function_signature) IS NOT NULL AND NOT EXISTS (
+      SELECT 1
+      FROM pg_proc p
+      WHERE p.oid = to_regprocedure(function_signature)
+        AND p.prosecdef
+        AND EXISTS (
+          SELECT 1
+          FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS config(setting)
+          WHERE config.setting IN ('search_path=""', 'search_path=')
+        )
+    ) THEN
+      RAISE EXCEPTION 'Legacy function % does not have SECURITY DEFINER with an empty search_path', function_signature;
+    END IF;
+  END LOOP;
+END
+$legacy_search_path$;
